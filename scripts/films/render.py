@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""엔딩 3편과 공통 오프닝을 다시 만든다.
+"""엔딩 3편과 오프닝 3편을 다시 만든다.
 
-  python3 scripts/films/render.py guardian            # 보존관 엔딩 (luddite, draw, common, all)
+  python3 scripts/films/render.py guardian            # 보존관 엔딩 (luddite, draw, common, opening_guardian, opening_luddite, all)
   python3 scripts/films/render.py draw --still 47 55  # 그 시각(초)의 화면만 PNG로
   python3 scripts/films/render.py draw --publish      # 만든 뒤 저장소의 영상까지 바꾸기
 
@@ -14,24 +14,29 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 WORK = ROOT / 'output/work'
-FILMS = ('guardian', 'luddite', 'draw', 'common')
+FILMS = ('guardian', 'luddite', 'draw', 'common', 'opening_guardian', 'opening_luddite')
+OPENINGS = {'common': 'title', 'opening_guardian': 'opening_guardian', 'opening_luddite': 'opening_luddite'}  # film: module with picture(t) and CUT
 # film: (full-quality file, file the classroom TV plays)
 PUBLISH = {
     'guardian': ('output/endings/original/guardian-v7.mp4', 'output/endings/guardian.mp4'),
     'luddite': ('output/endings/original/luddite-v5.mp4', 'output/endings/luddite.mp4'),
     'draw': ('output/endings/original/draw-v4.mp4', 'output/endings/draw.mp4'),
     'common': ('output/openings/common-v4/common-v4-sound.mp4', None),
+    'opening_guardian': ('output/openings/guardian-v2/guardian-v2-sound.mp4', None),
+    'opening_luddite': ('output/openings/luddite-v14/luddite-v14-sound.mp4', None),
 }
+# film: file name (without extension) the students' screens play
+STUDENT = {'opening_guardian': 'public/openings/guardian', 'opening_luddite': 'public/openings/luddite'}
 TV_LIMIT = 25 * 1024 * 1024  # Cloudflare refuses larger static files
 
 
 def scenes(film):
     """[(first frame, frame count, function from seconds to picture)]"""
     sys.path.insert(0, str(HERE))
-    if film == 'common':
-        import title
-        edges = [round(c * title.FPS) for c in title.CUT]
-        return [(a, b - a, lambda t: title.picture(t)) for a, b in zip(edges, edges[1:])]
+    if film in OPENINGS:
+        module = __import__(OPENINGS[film])
+        edges = [round(c * 30) for c in module.CUT]
+        return [(a, b - a, lambda t: module.picture(t)) for a, b in zip(edges, edges[1:])]
     out, at = [], 0
     for maker in __import__(film).ALL:
         out.append((at, None, maker))
@@ -42,7 +47,7 @@ def scenes(film):
 def render_scene(film, number):
     import numpy as np
     first, count, make = scenes(film)[number]
-    if film == 'common':
+    if film in OPENINGS:
         picture, encode = make, ['-crf', '21', '-preset', 'medium', '-tune', 'animation']
     else:
         scene = make()
@@ -65,7 +70,7 @@ def stills(film, seconds):
     parts = scenes(film)
     (WORK / film).mkdir(parents=True, exist_ok=True)
     for t in seconds:
-        if film == 'common':
+        if film in OPENINGS:
             image = parts[0][2](t)
         else:
             left = t
@@ -113,6 +118,7 @@ def movie(film, jobs):
 
 def publish(film, source):
     original, tv = PUBLISH[film]
+    (ROOT / original).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(source, ROOT / original)
     print('바꿈:', original)
     if tv:
@@ -123,6 +129,19 @@ def publish(film, source):
             raise SystemExit(f'{small}가 25MB를 넘어 교실 TV용으로 쓸 수 없습니다.')
         shutil.copy(small, ROOT / tv)
         print('바꿈:', tv)
+
+    if film in STUDENT:
+        size = ['-vf', 'scale=1280:720:flags=area']
+        for suffix, codec in (('mp4', ['-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', '32', '-pix_fmt', 'yuv420p',
+                                       '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart']),
+                              ('webm', ['-c:v', 'libvpx-vp9', '-crf', '52', '-b:v', '0', '-deadline', 'good', '-cpu-used', '4', '-row-mt', '1',
+                                        '-c:a', 'libopus', '-b:a', '96k'])):
+            web = WORK / f'{film}-web.{suffix}'
+            run('ffmpeg', '-v', 'error', '-y', '-i', source, *size, *codec, web)
+            if web.stat().st_size > TV_LIMIT:
+                raise SystemExit(f'{web}가 25MB를 넘어 학생 화면에 쓸 수 없습니다.')
+            shutil.copy(web, ROOT / f'{STUDENT[film]}.{suffix}')
+            print('바꿈:', f'{STUDENT[film]}.{suffix}')
 
 
 def main():

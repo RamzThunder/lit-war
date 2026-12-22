@@ -46,4 +46,4 @@ def board(film):
 
 def opening_lines():
     text = (Path(ROOT) / 'docs/영상-3편-콘티와-대사.md').read_text(encoding='utf-8')
-    return dict(re.findall(r'^- \*\*(C\d+)\*\*: (.+?)\s*$', text, re.M))
+    return dict(re.findall(r'^- \*\*([CGL]\d+)\*\*: (.+?)\s*$', text, re.M))
