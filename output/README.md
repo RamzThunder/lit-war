@@ -6,7 +6,7 @@
 - 엔딩: [보존관](endings/guardian.mp4), [러다이트](endings/luddite.mp4), [접전](endings/draw.mp4). 교실 TV가 재생하는 파일이라 Cloudflare 제한(한 개 25MB)보다 작게 줄였다. 원본 화질은 `endings/original/`, 이전 판은 `endings/previous/`.
 
 **대사·상세 연출은 [최신 3편 통합 콘티](../docs/영상-3편-콘티와-대사.md) 한 곳에서만 수정한다.**
-재제작: `python3 scripts/openings/storyboard.py render guardian` (대상: `common`, `guardian`, `luddite`, `all`). `common`은 이전 공통 v3을 만든다. 공통 v4와 새 엔딩의 제작 코드는 아직 저장소에 없다.
+재제작: `python3 scripts/openings/storyboard.py render guardian` (대상: `common`, `guardian`, `luddite`, `all`). `common`은 이전 공통 v3을 만든다. 공통 v4와 새 엔딩은 `python3 scripts/films/render.py [대상] --publish`로 만든다.
 기존 MP4는 문서 저장만으로 바뀌지 않는다. 연출·시간 변경에는 제작 코드 수정이 필요하다.
 
 제작 원본은 `assets/openings/`, 코드는 `scripts/openings/`에 있다.

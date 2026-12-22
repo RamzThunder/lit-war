@@ -7,3 +7,6 @@ build/
 build-worker/
 .claude/settings.local.json
 .claude/dev.log
+output/work/
+# 재배포 조건이 불분명해 각자 받는 글꼴
+scripts/films/fonts/GriunMyoeunHeullim.*

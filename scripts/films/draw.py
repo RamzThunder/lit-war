@@ -1,0 +1,214 @@
+import guardian; from guardian import *
+from luddite import comp
+from closing import out,gl,mask,A1,A2,INK,X as NX,Y as NY
+B=board('draw'); DC=R+'endings/cuts/draw/'
+GC,LC_=(186,212,255),(255,150,146)
+def say(t):
+    """(speaker, words) - the label becomes side and colour"""
+    for n,k in (('보존관:','g'),('러다이트:','l')):
+        if t.startswith(n): return k,t[len(n):].strip()
+    return None,t
+def wrap(t,f,mx=1690):
+    o=[]
+    for r in t.split('|'):
+        if f.getlength(r)<=mx: o.append(r); continue
+        w=r.split(' '); L=lambda a:f.getlength(' '.join(a)); b=min((i for i in range(1,len(w)) if max(L(w[:i]),L(w[i:]))<=mx),key=lambda i:abs(L(w[:i])-L(w[i:]))-(420 if w[i-1][-1]==',' else 0)); o+=[' '.join(w[:b]),' '.join(w[b:])]
+    return o
+def txt(t,who=None,col=None):
+    f=F('r',65); rs=wrap(t,f,1620); c=col or {'g':GC,'l':LC_,None:(255,252,245)}[who]
+    def d(q,im):
+        y=H-62-len(rs)*88
+        for s_,fl in ((5,(8,9,14)),(0,c)):
+            for i,r in enumerate(rs):
+                w=f.getlength(r); x={'g':130,'l':W-130-w,None:(W-w)/2}[who]; q.text((x,y+i*88+44),r,font=f,fill=fl,anchor='lm',stroke_width=s_,stroke_fill=(8,9,14))
+    a=layer(d); return a[0][650:],a[1][650:]
+def cap_on(im,l,o,g=1.): 
+    over(im,GR,.92*g,0,650)
+    if o>0: over(im,l,o,0,650)
+def redglow(im):
+    a=im.astype(np.int16); m=((a[...,2]>150)&(a[...,2]>1.7*np.maximum(a[...,0],a[...,1]))).astype(np.float32); return gl_(m)
+def gl_(m): q=cv2.resize(m,(418,235),interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(q,(0,0),3)*.8+cv2.GaussianBlur(q,(0,0),12)*1.4,(1672,941)).clip(0,1)
+class Fall:
+    """petals or leaves drifting through the shot"""
+    def __init__(s,n,cols,size,seed): r=np.random.default_rng(seed); s.p=r.random((n,6)); s.c=cols; s.z=size
+    def draw(s,im,t,k=1.):
+        for i,(a,b,c,d,e,f) in enumerate(s.p):
+            if i/len(s.p)>k: break
+            v=.05+.06*c; y=((b+t*v)%1.1-.05)*H; x=((a+t*(.02+.03*d)+.018*math.sin(t*(1+e)+f*6))%1.1-.05)*W; z=s.z*(.6+.8*c); an=math.degrees(t*(1+2*d)+e*6); sq=.25+.6*abs(math.sin(t*(1.2+e)+f*6))
+            col=tuple(int(q*(.7+.3*c)) for q in s.c[i%len(s.c)][::-1]); cv2.ellipse(im,((x,y),(z*2,z*2*sq),an),col,-1,cv2.LINE_AA)
+class D0:
+    dur=3.6
+    def __init__(s):
+        a=cv2.imread(R+'concept/logos/human-logo-white-glow.png',cv2.IMREAD_UNCHANGED); ys,xs=np.where(a[...,3]>30); a=a[ys.min():ys.max()+1,xs.min():xs.max()+1].astype(np.float32); h=300; a=cv2.resize(a,(int(h*a.shape[1]/a.shape[0]),h),interpolation=cv2.INTER_AREA); s.l=(a[...,:3],a[...,3]/255); s.t=layer(lambda d,im:d.text((W/2,690),B['무승부'][0],font=F('d',112),fill=(232,238,246),anchor='mm'))
+    def f(s,t):
+        bg=np.array((22,16,14),np.float32); im=np.full((H,W,3),bg,np.float32).astype(np.uint8); g=np.array((246,238,232),np.float32)
+        for ins,al,w in ((62,.5,3),(76,.22,2)):        # two halves close in from either side and meet
+            p=ss(0,1.0,t); c=tuple(float(v) for v in bg+(g-bg)*al)
+            for sx in (0,1):
+                x=ins if sx==0 else W-ins; e=int(x+(1-2*sx)*(W/2-ins)*p); cv2.line(im,(x,ins),(x,H-ins),c,w)
+                for y in (ins,H-ins): cv2.line(im,(x,y),(e,y),c,w)
+        h,w=s.l[1].shape; over(im,s.l,ss(.5,1.3,t),W//2-w//2,330-h//2); over(im,s.t,ss(1.1,1.9,t)); return fade(im,min(1,t/.3)*(1-ss(3.2,3.6,t)))
+class D1:
+    dur=6.2
+    def __init__(s):
+        s.i=ld(DC+'01.png'); g=np.zeros((941,1672),np.uint8); reg=np.zeros_like(g); cv2.fillPoly(reg,[np.array([(1165,583),(1190,640),(1205,600),(1238,535),(1240,505),(1280,488),(1385,470),(1390,500),(1330,516),(1255,545),(1228,590),(1275,578),(1278,592),(1225,625),(1240,640),(1208,672),(1190,692),(1152,646),(1150,632),(1180,640)])],255)
+        bg=cv2.medianBlur(s.i,31).astype(int); df=np.abs(s.i.astype(int)-bg).max(2); hsv=cv2.cvtColor(s.i,cv2.COLOR_BGR2HSV); warm=(s.i[...,1].astype(int)>s.i[...,0]+4)|(df>48); g=((reg>0)&warm&(YY<676)).astype(np.uint8)*255; g=cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((3,3))); s.m=cv2.GaussianBlur(g,(3,3),0).astype(np.float32)/255; s.p=cv2.inpaint(s.i,cv2.dilate(g,np.ones((5,5))),5,cv2.INPAINT_TELEA)
+        d=np.clip((YY-330)/600,0,1).astype(np.float32); d[:330]=0; cv2.fillPoly(d,[np.array([(0,700),(420,680),(730,840),(730,941),(0,941)])],1.); s.d=cv2.GaussianBlur(d,(0,0),18); s.dust=Dust(50,(300,450,1850,1000),(255,214,180)); s.sun=np.exp(-(((XX-1560)/420)**2+((YY-240)/170)**2)).astype(np.float32)
+        n=B['01']; s.t=[layer(lambda d,im,r=r,k=k:(setattr(d,'fontmode','1'),d.text)[1]((W/2,330+k*110),r,font=F('m',72 if k<len(n)-1 else 48),fill=(250,244,236) if k<len(n)-1 else (206,216,236),anchor='mm')) for k,r in enumerate(n)]
+    def f(s,t):
+        h=np.clip((676-YY)/195,0,1.05); sw=(math.sin(t*1.25)*8+math.sin(t*2.7+1)*3+4)*h**1.7; mx=(XX-sw).astype(np.float32); my=(YY-.14*np.abs(sw)*h).astype(np.float32)
+        im=comp(s.p,cv2.remap(s.i,mx,my,cv2.INTER_LINEAR),cv2.remap(s.m,mx,my,cv2.INTER_LINEAR)); k=ss(1.2,6,t); im=shade(im,lerp(1.,.84,k)*np.ones((941,1672),np.float32)); im=addglow(im,s.sun,(255,140,100),.12*(1-.5*k))
+        u=ss(0,6.2,t); im=view(im,lerp(880,990,u),lerp(470,500,u),lerp(1.05,1.24,u),s.d,lerp(-12,12,u),0); s.dust.draw(im,t,.7)
+        v=ss(1.2,1.9,t)*np.clip(1-np.abs(OY[:,:1]-385)/430,0,1); im=(im*(1-.60*v[...,None])).astype(np.uint8)
+        for j,l in enumerate(s.t): over(im,l,ss([1.4,2.6,3.6][j],[2.1,3.2,4.2][j],t))
+        return fade(im,ss(0,.5,t)*(1-ss(5.8,6.2,t)))
+class D2:
+    dur=7.4
+    def __init__(s):
+        i=ld(DC+'02.png'); s.i=i; s.q=[]
+        for k,Q in enumerate(([(254,396),(566,394),(544,570),(230,558)],[(1134,394),(1489,398),(1509,567),(1152,572)])):
+            Q=np.float32(Q); P=cv2.getPerspectiveTransform(np.float32([(0,0),(640,0),(640,360),(0,360)]),Q); a=cv2.warpPerspective(i,np.linalg.inv(P),(640,360),flags=cv2.INTER_LINEAR).astype(np.float32)
+            red=(a[...,2]>1.5*a[...,0]); a[red]=np.array([150,112,100],np.float32)*(a[red].max(1)/215)[:,None]
+            r=np.random.default_rng(5+k); lum=a.mean(2); bad=np.stack([lum*.10+34,lum*.08+30,lum*.30+150],2); o=r.random((9,16)).astype(np.float32)*.55+.45*np.linspace(0,1,16,dtype=np.float32)[None][:,::(1 if k else -1)]; o=(o-o.min())/(o.max()-o.min())
+            cell=np.kron(o,np.ones((40,40),np.float32)); m=np.zeros((941,1672),np.float32); cv2.fillPoly(m,[Q.astype(np.int32)],1.); s.q.append((P,a,bad,cell,cv2.GaussianBlur(m,(3,3),0)))
+        s.rl=[np.exp(-(((XX-x)/330)**2+((YY-640)/230)**2)).astype(np.float32) for x in (400,1320)]
+        d=np.full((941,1672),.3,np.float32); d[620:]=.8; d[370:620,200:620]=.6; d[370:620,1080:1560]=.6; s.d=cv2.GaussianBlur(d,(0,0),20); a,b=B['02']; s.c=[(.4,3.6,txt(a)),(3.75,7.2,txt(b))]
+    @staticmethod
+    def lv(t,k):
+        K=((0,.04),(1.0,.04),(2.0,.62),(2.5,.62),(3.3,.05),(4.0,.05),(4.7,.55),(5.1,.12),(5.8,.70),(6.4,.30),(7.4,.42)) if k==0 else ((0,.58),(.7,.62),(1.7,.10),(2.3,.10),(3.2,.66),(3.8,.66),(4.5,.16),(5.0,.60),(5.6,.10),(6.3,.58),(7.4,.42))
+        return float(np.interp(t,[a for a,_ in K],[b for _,b in K]))
+    def f(s,t):
+        im=s.i.copy(); sh=[]
+        for k,(P,a,bad,cell,m) in enumerate(s.q):
+            v=s.lv(t,k)*1.04; dv=s.lv(t,k)-s.lv(max(0,t-.12),k); on=(cell<v)[...,None]; sc=np.where(on,bad,a); near=(np.abs(cell-v)<.035)[...,None]
+            if abs(dv)>.01: sc=np.where(near,np.array([170,160,255] if dv>0 else [255,250,240],np.float32),sc)
+            im=comp(im,cv2.warpPerspective(np.clip(sc,0,255).astype(np.uint8),P,(1672,941),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE),m); im=addglow(im,s.rl[k],(255,40,44),.13*v); im=addglow(im,s.rl[k],(120,160,255),.07*(1-v))
+        u=ss(0,7.4,t); im=view(im,836,lerp(500,520,u),lerp(1.04,1.20,u),s.d,lerp(-10,10,u),0)
+        for a,b,l in s.c: 
+            if a-.25<t<b: cap_on(im,l,ss(a,a+.2,t)*(1-ss(b-.15,b,t)),1)
+        return fade(im,ss(0,.4,t)*(1-ss(7.1,7.4,t)))
+class D3:
+    dur=7.0; SHUT=1.15
+    def __init__(s):
+        s.i=ld(DC+'03.png'); s.c=[]; w=Image.new('L',(163*6,24*6),0); ImageDraw.Draw(w).text((163*3,24*3),'WARNING',font=F('g',120),fill=255,anchor='mm'); w=cv2.resize(np.asarray(w),(163,24),interpolation=cv2.INTER_AREA).astype(np.float32)/255; s.w=np.zeros((941,1672),np.float32); s.w[88:112,783:946]=w
+        s.red=np.clip(np.exp(-(((XX-864)/360)**2+((YY-110)/330)**2)),0,1).astype(np.float32); s.wide=np.clip(1.1-np.hypot((XX-864)/1000,(YY-200)/800),0,1).astype(np.float32); s.flr=poly([(792,782),(928,782),(950,941),(770,941)],9)
+        s.hd,*s.rs=B['03']; mono=font('GalmuriMono11'); s.f1=ImageFont.truetype(mono,72); s.f0=ImageFont.truetype(mono,48); s.x0=int(W/2-max(s.f1.getlength(q) for q in s.rs)/2)
+    def f(s,t):
+        im=s.i.copy(); e=min(1,max(0,(t-s.SHUT)/.62)); e=e*e*(1.0 if e<1 else 1); k=int(round(45*e))
+        if k>0:
+            L_,R_=s.i[150:779,566:813],s.i[150:779,904:1151]; n=im[150:779]
+            n[:,566:566+k]=s.i[150:779,581:582]; n[:,566+k:813+k]=L_; n[:,1151-k:1151]=s.i[150:779,1136:1137]; n[:,904-k:1151-k]=R_
+        im=shade(im,1-.62*s.flr*e); al=.5+.5*math.sin((t-.2)*5.2); on=t>.35
+        if on: im=comp(im,np.full_like(im,(28,10,22)),s.w*(.55+.45*al)); im=addglow(im,s.red,(255,30,34),.10+.20*al); im=addglow(im,s.wide,(255,20,26),.03+.06*al)
+        u=ss(.2,6.6,t); hit=t-s.SHUT-.62; sh=5*math.exp(-hit*10)*math.sin(hit*75) if hit>0 else 0
+        im=view(im,864,lerp(470,400,u)+sh,lerp(1.04,1.34,u))
+        o=ss(1.95,2.15,t)
+        if o>0:
+            hh=int(188*o); y0,y1=540-hh,540+hh; im[y0:y1]=(im[y0:y1]*.16+np.array([14,5,20])*.84).astype(np.uint8)
+            for y in (y0,y1): cv2.line(im,(0,y),(W,y),(72,66,235),3)
+            if o>=1:
+                c=int((t-2.2)*18); p=Image.fromarray(im[352:728,:,::-1]); q=ImageDraw.Draw(p); q.fontmode='1'; q.text((s.x0,62),s.hd,font=s.f0,fill=(255,120,112) if int(t*2.2)%2==0 or t<2.3 else (150,60,58),anchor='lm'); n=c
+                for i,r in enumerate(s.rs):
+                    k=max(0,min(len(r),n)); q.text((s.x0,168+i*108),r[:k],font=s.f1,fill=(255,86,82),anchor='lm'); last=(0<=n<=len(r)) or (i==len(s.rs)-1 and n>len(r))
+                    if last and (n<len(r) or int(t*2.5)%2): x=s.x0+int(s.f1.getlength(r[:k]))+10; q.rectangle((x,168+i*108-32,x+34,168+i*108+32),fill=(255,86,82))
+                    n-=len(r)+5
+                im[352:728]=np.asarray(p)[...,::-1]
+        return fade(im,ss(0,.3,t)*(1-ss(6.65,7,t)))
+class Shots:
+    """hard cuts between key drawings; each shot: image, seconds, camera from/to, caption, fall density"""
+    def setup(s,shots,fall):
+        s.im={}; s.s=[]; t=0
+        for sh in shots:
+            for n in sh['img'] if isinstance(sh['img'],tuple) else (sh['img'],):
+                if n not in s.im: a=ld(DC+n); s.im[n]=(a,redglow(a))
+            w,x=say(sh['cap']) if sh.get('cap') else (None,None); s.s.append((t,sh,txt(x,w) if x else None)); t+=sh['d']
+        s.dur=t; s.fall=fall
+    def f(s,t):
+        i=max(j for j,x in enumerate(s.s) if x[0]<=t+1e-6); t0,sh,l=s.s[i]; u=t-t0; q=u/sh['d']; pulse=.5+.5*math.sin(t*3.1)
+        if isinstance(sh['img'],tuple):
+            (a,ga),(b,gb)=(s.im[n] for n in sh['img']); k=ss(sh['d']*.30,sh['d']*.74,u); im=cv2.addWeighted(a,1-k,b,k,0); g=ga*(1-k)+gb*k; dens=(1-ss(sh['d']*.2,sh['d']*.55,u),ss(sh['d']*.5,sh['d']*.8,u))
+        else: im,g=s.im[sh['img']]; im=im.copy(); dens=sh.get('fall',(0,1))
+        im=addglow(im,g,(255,40,46),.05+.13*pulse+sum(.55*math.exp(-(u-b)*9) for b in sh.get('blip',()) if u>=b))
+        if sh.get('nights'): n=sum(math.exp(-((q-c_)/.075)**2) for c_ in (.30,.50,.70)); im=np.clip(im*(1-n*np.array([.52,.62,.70],np.float32)),0,255).astype(np.uint8)
+        c0,c1=sh['cam']; e=q; cx,cy,z=(lerp(c0[j],c1[j],e) for j in range(3)); z+=sh.get('snap',0)*math.exp(-u*13); hx=1672/z/2; hy=941/z/2; cx=min(max(cx,hx),1672-hx); cy=min(max(cy,hy),941-hy); us=u-sh.get('sd',0); sk=sh.get('shake',0)*math.exp(-us*11)*math.sin(us*80) if us>0 else 0
+        im=view(im,cx,cy+sk,z)
+        for F_,k in zip(s.fall,dens):
+            if k>0: F_.draw(im,t,k)
+        if l is not None: a=sh.get('lag',.10); cap_on(im,l,ss(a,a+.08,u),1)
+        else: over(im,GR,.92,0,650)          # the shade stays through silent shots too
+        return fade(im,(ss(0,.35,t) if s.fin else 1)*((1-ss(s.dur-.65,s.dur,t)) if s.fout else 1))
+PET=lambda:(Fall(30,((255,200,214),(244,170,190),(255,222,230)),7,3),Fall(9,((150,96,58),(118,78,52),(168,116,70)),8,4))
+class D4(Shots):
+    fin,fout=True,False
+    def __init__(s):
+        a=[B['04'+k][0] for k in 'abcd']; G_,S_,L_='04-02-hq-guardian-points.png','04-02-hq-both-still.png','04-02-hq-luddite-points.png'; p=(1,0)
+        s.setup([dict(img='04.png',d=2.9,cam=((836,470,1.02),(836,450,1.07)),cap=a[0],lag=.7,fall=p),dict(img=G_,d=2.5,cam=((800,330,1.42),(830,330,1.46)),cap=a[1],snap=.10,fall=p),dict(img=S_,d=1.35,cam=((1330,300,1.95),(1330,296,1.98)),cap=a[2],snap=.05,lag=.2,fall=p),dict(img=L_,d=3.1,cam=((900,350,1.38),(860,350,1.44)),cap=a[3],snap=.10,fall=p)],PET())
+class D5(Shots):
+    fin,fout=False,True
+    def __init__(s):
+        c=lambda k:B['이음'+k][0]; S_='04-02-hq-both-still.png'; pa,wr,si,em='04-03-d-guardian-paper-v2.png','04-03-d-guardian-writing-v2.png','04-03-d-luddite-sits-v3.png','04-03-c-empty.png'; p,q=(1,0),(0,1)
+        A_,B_='04-03-a.png','04-03-b.png'
+        s.setup([dict(img=A_,d=1.5,cam=((836,470,1.0),(836,470,1.014)),fall=p),
+            dict(img=S_,d=1.25,cam=((1118,384,4.3),(1118,384,4.4)),blip=(.15,.42),fall=(.3,0)),dict(img=S_,d=1.45,cam=((842,300,2.7),(842,300,2.76)),blip=(.18,),shake=16,sd=.18,fall=(.5,0)),
+            dict(img=A_,d=2.5,cam=((836,470,1.0),(836,470,1.02)),cap=c('4'),lag=.35,fall=p),
+            dict(img=(A_,B_),d=5.2,cam=((836,470,1.02),(836,470,1.06)),cap=c('5'),lag=2.5,nights=True),
+            dict(img=B_,d=2.5,cam=((1330,310,1.80),(1330,306,1.85)),cap=c('6'),lag=1.1,fall=q),dict(img=B_,d=2.1,cam=((430,310,1.80),(430,306,1.84)),cap=c('7'),lag=.45,fall=q),
+            dict(img=B_,d=1.8,cam=((836,470,1.0),(836,470,1.012)),fall=q)],PET())
+class D6:
+    """one held view of the bench; the drawings melt into each other in place, then two close cuts and the two pages"""
+    KEY=((0,'04-03-d-guardian-paper-v2.png',0),(2.9,'04-03-d-guardian-writing-v2.png',1.0),(11.2,'04-03-d-luddite-sits-v3.png',.75),(13.1,'05-v2.png',1.1)); TA=19.0
+    def __init__(s):
+        c=lambda k:B['05'+k][0]; ref=ld(DC+s.KEY[1][1]); g0=cv2.cvtColor(ref,cv2.COLOR_BGR2GRAY); bgm=np.zeros((941,1672),np.uint8); bgm[20:560,500:1180]=255; s.k=[]
+        for t,n,d in s.KEY:
+            i=ld(DC+n)
+            if n!=s.KEY[1][1]:
+                cc,M=cv2.findTransformECC(g0,cv2.cvtColor(i,cv2.COLOR_BGR2GRAY),np.eye(2,3,dtype=np.float32),cv2.MOTION_AFFINE,(3,120,1e-6),bgm,5); print(n,'ecc',round(cc,4),np.round(M,3).tolist()); i=cv2.warpAffine(i,M,(1672,941),flags=cv2.INTER_CUBIC|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
+                A,R_=i[bgm>0].astype(np.float32),ref[bgm>0].astype(np.float32); i=np.clip((i.astype(np.float32)-A.mean(0))*(R_.std(0)/A.std(0))+R_.mean(0),0,255).astype(np.uint8)
+            s.k.append((t,d,i,redglow(i)))
+        s.c=[(1.4,3.0,c('a')),(3.7,6.2,c('b')),(6.45,8.2,c('c')),(8.45,10.1,c('d')),(14.2,16.4,c('f')),(16.65,18.95,c('g'))]; s.c=[(x,y,txt(*say(z)[::-1])) for x,y,z in s.c]; s.fall=PET()[1]
+        s.a=type('X',(Shots,),dict(fin=False,fout=False))(); s.a.setup([dict(img='05-v2.png',d=2.2,cam=((500,592,1.62),(500,596,1.66)),cap=c('h'),lag=.35,fall=(0,1)),dict(img='05-v2.png',d=2.3,cam=((1190,592,1.62),(1190,596,1.66)),cap=c('i'),lag=.35,fall=(0,1))],PET())
+        s.t1=s.TA+s.a.dur; s.dur=s.t1+5.0; s.pen=ld(DC+'05-pens.png'); s.cp=txt(c('j'))
+    def f(s,t):
+        if t>=s.t1: u=t-s.t1; im=view(s.pen,836,470,lerp(1.0,1.05,u/5.0)); cap_on(im,s.cp,ss(.5,.7,u),1); return fade(im,1-ss(4.6,5.0,u))
+        if t>=s.TA: return s.a.f(t-s.TA)
+        im=s.k[0][2]; g=s.k[0][3]
+        for t0,d,i,gi in s.k[1:]:
+            if t<=t0: break
+            k=ss(t0,t0+d,t); im=cv2.addWeighted(im,1-k,i,k,0) if k<1 else i; g=g*(1-k)+gi*k
+        im=addglow(im,g,(255,40,46),.05+.13*(.5+.5*math.sin((t+18)*3.1))); u=ss(0,s.TA,t); im=view(im,836,lerp(470,500,u),lerp(1.012,1.075,u)); s.fall.draw(im,t+20,1)
+        over(im,GR,.92,0,650)                # one unbroken shade for the whole conversation
+        for a,b,l in s.c:
+            if a<t<b: over(im,l,ss(a,a+.12,t)*(1-ss(b-.12,b,t)),0,650)
+        return fade(im,ss(0,.75,t))
+def ss_(v,a,b): q=np.clip((v-a)/(b-a),0,1); return (q*q*(3-2*q)).astype(np.float32)
+def ss_1(a,b,t): return min(1,max(0,(t-a)/(b-a)))
+class D7:
+    dur=9.0
+    def __init__(s):
+        s.i=ld(DC+'06-v2.png'); s.g=redglow(s.i); a=s.i.astype(int); s.r=cv2.GaussianBlur(((a[...,2]>130)&(a[...,2]>1.6*np.maximum(a[...,0],a[...,1]))&(YY<480)&(XX>450)&(XX<1200)).astype(np.float32),(0,0),1.2)
+        s.p=np.maximum(poly([(233,548),(270,562),(245,622),(211,602)],1),poly([(1424,560),(1463,545),(1481,588),(1449,620)],1)); s.pg=gl_(s.p); n=B['06']; t=n[0]+'|'+n[1]; s.c=txt(t); s.but=layer(lambda d,im:d.text((W/2,H/2),n[2],font=F('d',92),fill=(250,247,240),anchor='mm')); s.fall=PET()[1]
+    def f(s,t):
+        d=ss(2.6,5.2,t); rd=1-ss(5.5,6.1,t); pp=1-ss(6.7,7.2,t); lum=np.full((941,1672),lerp(1,.035,d),np.float32); lum=np.maximum(lum,s.r*rd*lerp(1,.9,d)); lum=np.maximum(lum,s.p*lerp(1,.82,d))*(pp if t>6.7 else 1)
+        im=shade(s.i,lum); im=addglow(im,s.g,(255,36,42),(.06+.10*(.5+.5*math.sin(t*2.6)))*rd); im=addglow(im,s.pg,(214,224,255),.16*d*pp)       # the two pages are the last things lit
+        u=ss(0,6.8,t); im=view(im,836,lerp(500,474,u),lerp(1.22,1.03,u)); s.fall.draw(im,t,max(0,1-d*1.3)); 
+        if t<6.6: o=ss(.8,1.0,t)*(1-ss(6.3,6.55,t)); cap_on(im,s.c,o,1-ss(6.2,6.6,t))
+        if t>7.2: im[:]=0
+        over(im,s.but,ss(7.6,7.9,t)*(1-ss(8.75,9,t))); return fade(im,ss(0,.35,t))
+class D9:
+    """blue from one side, red from the other"""
+    dur=6.2
+    def __init__(s): s.m=[mask(A1,86,440),mask(A2,116,590)]; s.g=gl(s.m[0],9); s.b=np.exp(-(((NX+.42)/.42)**2+((NY-.42)/.62)**2)).astype(np.float32); s.r=np.exp(-(((NX-.42)/.42)**2+((NY-.62)/.62)**2)).astype(np.float32)
+    def f(s,t):
+        v=0.
+        for a,b,l in ((.35,.43,.45),(.66,.72,.28),(.95,99,1.)):
+            if a<=t<b: v=l if l<1 else .62+.38*ss(a,a+.7,t)
+        if v==0 and t>=.35: v=.055
+        u=t-2.6; w=1-math.exp(-max(0,u)*2.4); im=s.b[...,None]*np.array([46,25,13],np.float32)*(v if v<1 else 1)*(.6+.4*ss(1,2.4,t))+s.r[...,None]*np.array([7,1,58],np.float32)*w
+        a=s.m[0][...,None]; im=im*(1-a)+a*np.maximum(INK*v,im)
+        if u>=0: b=s.m[1][...,None]; im=im*(1-b)+b*INK*(.35+.65*ss(0,.28,u))
+        return out(im*(1-ss(5.6,6.2,t)),t)
+class D10:
+    dur=3.4
+    def __init__(s): a,b=B['엔딩명'][0].split('「'); s.t=layer(lambda d,im:(d.text((W/2,500),a.strip(),font=F('d',54),fill=(198,206,222),anchor='mm'),d.text((W/2,600),'「'+b,font=F('d',120),fill=(250,244,236),anchor='mm')))
+    def f(s,t): return over(np.zeros((H,W,3),np.uint8),s.t,ss(.1,.8,t)*(1-ss(2.8,3.4,t)))
+ALL=[D0,D1,D2,D3,D4,D5,D6,D7,guardian.S6,D9,D10]
