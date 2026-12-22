@@ -1,7 +1,8 @@
 """Read the teacher's Markdown editing tables, in playback order."""
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parents[2] / 'docs/엔딩-콘티.md'
+# These scripts make the earlier 720p endings, so they read the storyboard archived with them.
+SOURCE = Path(__file__).resolve().parents[2] / 'docs/archive/endings/엔딩-콘티.md'
 SECTIONS = {'보존관 승리': 'guardian', '러다이트 승리': 'luddite', '접전': 'draw', '공통 마지막 문구': 'common'}
 
 def read_board():

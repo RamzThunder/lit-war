@@ -10,7 +10,8 @@ def render_movie(film, music, scenes, rough=False):
     if rough and film != 'draw':
         raise ValueError('The rough still-cut edit is only available for draw.')
     font = Path(os.environ.get('MONA_FONT', ROOT.parent/'censor-escape/fonts/Mona10x12.woff2'))
-    final = ROOT/f'output/endings/{film}{"-rough" if rough else ""}.mp4'
+    # The current 1080p endings live in output/endings/; this earlier renderer must not overwrite them.
+    final = ROOT/('output/endings/draw-rough.mp4' if rough else f'output/endings/previous/{film}.mp4')
     final.parent.mkdir(parents=True, exist_ok=True)
     def run(*args):
         subprocess.run(args, check=True, cwd=ROOT)
