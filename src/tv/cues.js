@@ -35,6 +35,11 @@ export const CUES = {
   bait: { step: .5, now: [['crackle', .3, 0, .24, PAN.red]], score: () => [['drum', -6, 0, .3, PAN.red]] },
   cleanse: { step: .5, score: () => run([4, 5, 6, 8], .25, .2, PAN.blue) },
   alertEnd: { step: 1, score: () => [['drum', -8, 0, .32, 0], ...run([6, 4, 2], .5, .24)] },
+  // ---- the emergency record check: the notice, the question, its last seconds and the answer
+  quiz: { step: 1, swell: .8, duck: [.5, 1.4], score: () => [['swell', .8, 0, .34, 0], ['boom', -8, 0, .44, 0], ...run([0, 2, 4, 6], .5, .28)] },
+  quizAsk: { step: .5, score: () => [['drum', -6, 0, .34, 0], ...run([4, 6], .5, .28)] },
+  quizTick: { step: 0, score: () => [['relay', 0, 0, .4, 0]] },
+  quizResult: { step: 1, duck: [.6, 1], score: () => [['boom', -8, 0, .42, 0], ...chord([0, 2, 4, 6], .26)] },
   // ---- a live raid; each hit is one step higher than the last
   raid: { step: 1, pickup: .75, duck: [.55, .9], score: () => [['drum', -6, -.75, .3, -.3], ['drum', -6, -.5, .36, .3], ['drum', -6, -.25, .42, 0], ['boom', -8, 0, .46, 0], ['crackle', .2, 0, .2, 0]] },
   shock: { step: .25, now: [['crackle', .18, 0, .42, 0]], duck: [.6, .35], score: ({ count, team }) => [['drum', -6, 0, .42, 0], ['pluck', 3 + Math.min(count, 5), 0, .3, PAN[team] / 2]] },

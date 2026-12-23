@@ -33,6 +33,7 @@
         <div class="progress"><i id="progress"></i></div>
         <p id="state-note"></p>
         <span id="event-chip" class="chip alert" hidden></span>
+        <span id="quiz-chip" class="chip alert" hidden></span>
         <span id="opening-chip" class="chip" hidden></span>
       </div>
       <div>
@@ -62,6 +63,14 @@
     <section class="col center">
       <div class="score"><span class="sys c-blue" id="total-blue">0</span><span class="bar" id="tug"><i></i></span><span class="sys c-red" id="total-red">0</span><small id="lead"></small></div>
       <div class="eras" id="eras"></div>
+      <section class="quizset" aria-label="긴급 기록 검증">
+        <h3>긴급 기록 검증 <em>모든 학생이 같은 문제를 함께 풀어요</em></h3>
+        <div class="quizrow">
+          <div class="card quizauto"><div><b>자동으로 시작</b><p id="quiz-when"></p></div><button id="quiz-auto" type="button" class="switch" role="switch" aria-checked="true" aria-label="자동으로 시작"><i></i></button></div>
+          <div class="card quizeras"><div><b>문제를 낼 시대</b><p>고른 시대의 작품에서만 나와요. 처음에는 전체예요.</p></div><div id="quiz-eras" class="quizchips"></div></div>
+          <div class="card quiznow"><div><b id="quiz-next-label"></b><p id="quiz-next"></p></div><button id="quiz-now" type="button" class="btn primary">지금 시작</button></div>
+        </div>
+      </section>
       <div class="rhead"><span><b>학생</b> · 가나다순</span><span id="online-count"></span></div>
       <div class="roster"><div><h3 class="blue"><b class="team-name" data-team="blue"></b><em id="count-blue"></em></h3><ul id="roster-blue"></ul></div><div><h3 class="red"><b class="team-name" data-team="red"></b><em id="count-red"></em></h3><ul id="roster-red"></ul></div></div>
     </section>

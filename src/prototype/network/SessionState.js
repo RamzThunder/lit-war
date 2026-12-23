@@ -16,13 +16,13 @@ export class SessionState {
     this.online = false; this.connected = false; this.players = new Map(); this.status = '혼자 연습 중';
     this.remote = this.local.snapshot; this.me = null; this.scores = null; this.raid = null; this.sabotageTarget = null;
     this.local.subscribe(() => { if (!this.online) this.publish(); });
-    this.correction = null; this.retry = 0; this.roundTimes = {};
+    this.correction = null; this.retry = 0; this.roundTimes = {}; this.quizPick = null;
     this.events = new EventTarget(); this.lesson = null;
   }
   // Server sends remaining ms; keep a local deadline for the countdown.
   setLesson(lesson, announce) {
     const previous = this.lesson?.phase, hadEvent = Boolean(this.lesson?.event), wasSealed = Boolean(this.lesson?.sealed);
-    this.lesson = lesson ? { ...lesson, endsAt: lesson.left == null ? null : performance.now() + lesson.left, event: lesson.event ? { endsAt: performance.now() + lesson.event.left } : null } : null;
+    this.lesson = lesson ? { ...lesson, endsAt: lesson.left == null ? null : performance.now() + lesson.left, event: lesson.event ? { endsAt: performance.now() + lesson.event.left } : null, quiz: lesson.quiz ? { ...lesson.quiz, endsAt: performance.now() + lesson.quiz.left } : null } : null;
     if (announce && lesson && Boolean(lesson.event) !== hadEvent) {
       // The start is shown in the alert slot over the game; only announce the end.
       if (!lesson.event) this.notice('오염 경보가 끝났어요.', 'info');
@@ -103,6 +103,7 @@ export class SessionState {
           this.players = new Map(event.players.map(player => [player.id, player]));
           this.setRemote(event.state); this.scores = event.scores; this.raid = null;
           this.results = event.results ?? null; this.mine = event.mine ?? null;
+          this.quizPick = event.quizPick ?? null;
           // The server knows whether this student already finished the current opening.
           this.openingWatched = Boolean(event.openingWatched); this.openingId = event.lesson?.opening?.id;
           this.setLesson(event.lesson, false);
@@ -148,6 +149,7 @@ export class SessionState {
         case 'scores': this.scores = event.scores; break;
         case 'results': this.results = event.results; this.mine = event.mine; break;
         case 'lesson': this.setLesson(event.lesson, true); break;
+        case 'quiz-pick': this.quizPick = event.pick; break;
         case 'away-back': this.notice(`${event.reason === 'fullscreen' ? '⛶ 전체 화면을 껐어요' : '🚪 게임 화면을 벗어났어요'} (${event.count}번째, ${event.seconds}초) · 선생님 화면과 TV에 표시돼요`, 'warn'); break;
         case 'bait-offer': this.emit('bait-offer', event.offer); break;
         case 'bait-result': this.emit('bait-result', event); this.notice(event.message, event.ok ? 'good' : 'warn', { strip: false }); break;
@@ -250,6 +252,13 @@ export class SessionState {
     return author === work ? 'correct' : undefined;
   }
   pickRepair(id) { if (this.online) this.send({ type: 'pick', id }); }
+  // My answer in the class quiz going on. It shows at once; the server's reply is what counts.
+  get quizChoice() { return this.quizPick && this.quizPick.id === this.lesson?.quiz?.id ? this.quizPick.choice : null; }
+  answerQuiz(choice) {
+    const quiz = this.lesson?.quiz;
+    if (!this.connected || quiz?.stage !== 'ask' || this.quizChoice != null) return;
+    this.quizPick = { id: quiz.id, choice }; this.send({ type: 'quiz', id: quiz.id, choice }); this.sessionChanged();
+  }
   finishOpening() { if (this.openingWatched) return; this.openingWatched = true; this.send({ type: 'opening-done' }); this.emit('lesson', this.lesson); }
   startRaid() { this.send({ type: 'raid' }); }
   setTrap(era) { this.send({ type: 'trap', era }); }

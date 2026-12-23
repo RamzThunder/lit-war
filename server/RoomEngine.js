@@ -2,7 +2,8 @@ import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount } from '../src/shared/eras.js';
-import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
+import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
+import { judge, pickEras } from './quiz.js';
 import { buildResults, newStats, personalResult } from './results.js';
 import { clipTrack, newTrack, recordMove, recordShock } from './replay.js';
 export { validPosition };
@@ -17,7 +18,7 @@ export const RULES = Object.freeze({
   // Guardians cleanse it; both get one try. Cleansing pays more because it needs the true value.
   eventMs: 60000, eventAutoBefore: 600000, baitPoints: BAIT_POINTS, cleansePoints: CLEANSE_POINTS, maxContam: 3,
   // Students and the TV stop seeing the score this long before the end; only the teacher sees it.
-  sealScoresMs: 30000,
+  sealScoresMs: SEAL_MS,
 });
 const emptyScores = () => Object.fromEntries(ERAS.map(era => [era, { blue: 0, red: 0 }]));
 // What a student keeps between connections: mission count, sabotages in the room, unfinished missions.
@@ -32,7 +33,12 @@ const recordOf = (era, id) => wiringRecords[era].find(r => r.id === id);
 export const PHASES = ['free', 'lobby', 'opening', 'playing', 'paused', 'ended'];
 const ACTIVE = new Set(['free', 'playing']);
 const UNSEALED = Object.freeze({ sealed: false, sealedScores: null, ending: null, results: null, awardTokens: null });
-const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, sound: null, ...UNSEALED });
+// The emergency record check. `quiz`: the one going on. `quizDue`: one that waits for raids or the
+// alert to finish. `quizMarks`: time left at which the next ones start by themselves.
+const noQuiz = () => ({ quiz: null, quizDue: false, quizMarks: [], quizAsked: [] });
+const QUIZ_STAGE_MS = { notice: QUIZ_NOTICE_MS, ask: QUIZ_ASK_MS, result: QUIZ_RESULT_MS };
+// The teacher's settings stay with the room; `eras` null asks about every era.
+const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, sound: null, quizSet: { auto: true, eras: null }, ...noQuiz(), ...UNSEALED });
 // The team holding more eras wins; an equal count (including 0:0) is the draw ending.
 export const endingFilm = scores => {
   const blue = heldCount(scores, ERAS, 'blue'), red = heldCount(scores, ERAS, 'red');
@@ -44,7 +50,9 @@ const PHASE_BLOCKED = { lobby: '선생님이 게임을 시작하면 할 수 있�
 // between the two players of a live raid. command() returns messages as { to, data } where
 // `to` is a session id or '*' for everyone.
 export class RoomEngine {
-  constructor({ scores, profiles, raids, lesson } = {}, random = Math.random) {
+  // `deal` draws the quiz questions (dealQuestion.js). A room whose lessons never start can do without.
+  constructor({ scores, profiles, raids, lesson, deal } = {}, random = Math.random) {
+    this.deal = deal;
     this.scores = scores ?? emptyScores();
     this.lesson = { ...newLesson(), ...lesson }; this.lessonDirty = false;
     this.teachers = new Map(); this.feedLog = []; this.contamLog = [];
@@ -93,7 +101,8 @@ export class RoomEngine {
   isTeacher(id) { return this.teachers.has(id); }
   lessonView(now = Date.now()) {
     const { phase, endsAt, remainMs, durationMs, event, sealed } = this.lesson;
-    return { phase, ...(sealed ? { sealed: true } : {}), durationMs, left: phase === 'playing' ? Math.max(0, endsAt - now) : phase === 'paused' ? remainMs : null, event: event ? { left: Math.max(0, event.endsAt - now) } : null, opening: phase === 'opening' ? this.openingProgress() : null };
+    const quiz = this.#quizView(now);
+    return { phase, ...(sealed ? { sealed: true } : {}), ...(quiz ? { quiz } : {}), durationMs, left: phase === 'playing' ? Math.max(0, endsAt - now) : phase === 'paused' ? remainMs : null, event: event ? { left: Math.max(0, event.endsAt - now) } : null, opening: phase === 'opening' ? this.openingProgress() : null };
   }
   // Opening progress counts only students connected right now; finished ones are kept by token
   // so a reload does not make them watch again.
@@ -123,7 +132,7 @@ export class RoomEngine {
     });
   }
   teacherWelcome(now = Date.now()) {
-    return { type: 'teacher-welcome', lesson: this.lessonView(now), sound: this.lesson.sound ?? null, scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
+    return { type: 'teacher-welcome', lesson: this.lessonView(now), sound: this.lesson.sound ?? null, quizPlan: this.quizPlan(), quizCount: this.#quizCount(), scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
   }
   // Spectator snapshot of a live raid for teachers: both players, the defender's room
   // sabotages (the map the raid happens in), timer and shocks.
@@ -135,7 +144,7 @@ export class RoomEngine {
     return { id: raid.id, attacker: actor(attacker), defender: actor(defender), left: Math.max(0, raid.endsAt - now), shocks: raid.shocks, maxShocks: RULES.maxShocks, stolen: raid.stolen, room: this.view(defender.game.activeSabotages(now), now) };
   }
   #toTeachers(data) { return [...this.teachers.keys()].map(to => ({ to, data })); }
-  teacherUpdate() { return this.#toTeachers({ type: 'roster', roster: this.roster() }); }
+  teacherUpdate() { return [...this.#toTeachers({ type: 'roster', roster: this.roster() }), ...this.#quizCountOut()]; }
   #feed(text, tone = 'info', now = Date.now()) {
     const item = { at: now, text, tone };
     this.feedLog = [...this.feedLog.slice(-29), item];
@@ -204,11 +213,12 @@ export class RoomEngine {
   }
   #setPhase(phase, now, patch = {}) {
     if (phase === 'ended') this.#sealScores();
-    Object.assign(this.lesson, { phase, ...patch }); this.lessonDirty = true;
+    // Only a pause keeps a quiz: it goes on where it stopped.
+    Object.assign(this.lesson, { phase }, phase === 'playing' || phase === 'paused' ? {} : noQuiz(), patch); this.lessonDirty = true;
     // Away warnings only matter while students should be watching or playing.
     if (phase === 'lobby' || phase === 'ended') for (const s of this.sessions.values()) s.away = null;
     const label = { opening: '🎬 오프닝 영상 재생', playing: '▶ 게임 시작', paused: '⏸ 잠시 멈춤', ended: '■ 게임 종료', lobby: '↺ 대기 상태' }[phase];
-    return [this.#lessonMessage(now), ...this.#feed(label, 'lesson', now)];
+    return [this.#lessonMessage(now), ...this.#quizPlanOut(), ...this.#feed(label, 'lesson', now)];
   }
   #reset(now) {
     const out = this.#halt(now, '선생님이 게임을 초기화했어요.');
@@ -233,6 +243,7 @@ export class RoomEngine {
       case 'event':
         if (phase !== 'playing') return error('게임이 진행 중일 때만 발동할 수 있어요.');
         if (this.lesson.event) return error('이미 오염 경보가 진행 중이에요.');
+        if (this.lesson.quiz || this.lesson.quizDue) return error('긴급 기록 검증이 끝난 뒤에 발동할 수 있어요.');
         return this.#startEvent(now);
       case 'opening':
         if (phase === 'playing' || phase === 'paused') return error('게임 중에는 오프닝을 틀 수 없어요.');
@@ -247,13 +258,15 @@ export class RoomEngine {
         const minutes = Math.round(Number(message.minutes));
         if (!Number.isFinite(minutes) || minutes < 1 || minutes > 90) return error('시간은 1~90분 사이로 정하세요.');
         const durationMs = minutes * 60000;
-        return [...this.#setPhase('playing', now, { durationMs, endsAt: now + durationMs, remainMs: null, event: null, eventFired: false, opening: null, ...UNSEALED }), ...this.#scoresOut(), ...this.#endingOut(), ...this.#toTeachers({ type: 'results', results: null })];
+        return [...this.#setPhase('playing', now, { durationMs, endsAt: now + durationMs, remainMs: null, event: null, eventFired: false, opening: null, ...noQuiz(), quizMarks: quizMarks(durationMs), ...UNSEALED }), ...this.#scoresOut(), ...this.#endingOut(), ...this.#toTeachers({ type: 'results', results: null })];
       }
       case 'pause':
         if (phase !== 'playing') return error('진행 중일 때만 멈출 수 있어요.');
+        if (this.lesson.quiz) Object.assign(this.lesson.quiz, { left: Math.max(0, this.lesson.quiz.endsAt - now), endsAt: null });
         return [...this.#halt(now, '선생님이 게임을 잠시 멈췄어요.'), ...this.#setPhase('paused', now, { remainMs: Math.max(0, this.lesson.endsAt - now), endsAt: null })];
       case 'resume':
         if (phase !== 'paused') return error('멈춘 상태가 아니에요.');
+        if (this.lesson.quiz) Object.assign(this.lesson.quiz, { endsAt: now + this.lesson.quiz.left, left: null });
         return this.#setPhase('playing', now, { endsAt: now + this.lesson.remainMs, remainMs: null });
       case 'end':
         if (phase !== 'playing' && phase !== 'paused') return error('진행 중인 게임이 없어요.');
@@ -279,6 +292,20 @@ export class RoomEngine {
         this.lesson.sound = { music: level(music), effects: level(effects), muted: muted === true }; this.lessonDirty = true;
         return this.#toTeachers({ type: 'sound', sound: this.lesson.sound });
       }
+      case 'quiz-now':
+        if (phase !== 'playing') return error('게임이 진행 중일 때만 시작할 수 있어요.');
+        if (this.lesson.quiz) return error('이미 긴급 기록 검증이 진행 중이에요.');
+        if (this.lesson.quizDue) return error('진행 중인 일이 끝나면 바로 시작해요.');
+        if (this.lesson.event) return error('오염 경보가 끝난 뒤에 시작할 수 있어요.');
+        if (!quizFits(this.lesson.endsAt - now)) return error('남은 시간이 짧아서 시작할 수 없어요.');
+        // It takes the place of the next automatic one, so the lesson keeps its number of quizzes.
+        if (this.lesson.quizSet.auto) this.lesson.quizMarks = this.lesson.quizMarks.slice(1);
+        return [...this.#callQuiz(now), ...this.#quizTick(now)];
+      case 'quiz-set': {
+        const auto = message.auto !== false, chosen = Array.isArray(message.eras) ? ERAS.filter(era => message.eras.includes(era)) : [];
+        this.lesson.quizSet = { auto, eras: chosen.length && chosen.length < ERAS.length ? chosen : null }; this.lessonDirty = true;
+        return this.#quizPlanOut();
+      }
       case 'kick': {
         const target = [...this.sessions.values()].find(s => s.name === message.name);
         if (!target) return error('지금 접속 중인 학생이 아니에요.');
@@ -286,6 +313,94 @@ export class RoomEngine {
       }
       default: return [];
     }
+  }
+  // ---- emergency record check --------------------------------------------------------------
+  // The whole class answers one question at once: notice, question, result. Nothing else can be
+  // done meanwhile and open missions wait under it. Until the result nobody is sent the answer
+  // or how a team is doing; the TV only learns how many have answered.
+  #quizView(now) {
+    const { phase, quiz } = this.lesson;
+    if (!quiz || phase !== 'playing') return null;
+    const { id, stage, eras, question, options, result } = quiz;
+    return { id, stage, left: Math.max(0, quiz.endsAt - now), eras, ...(stage === 'notice' ? {} : { question, options }), ...(stage === 'result' ? { result } : {}) };
+  }
+  quizPlan() {
+    const { quizSet, quizMarks: marks, quizDue } = this.lesson;
+    return { ...quizSet, next: quizSet.auto ? marks[0] ?? null : null, due: quizDue };
+  }
+  #quizPlanOut() { return this.#toTeachers({ type: 'quiz-plan', plan: this.quizPlan() }); }
+  #quizCount() {
+    const { quiz } = this.lesson;
+    if (quiz?.stage !== 'ask') return null;
+    const online = [...this.sessions.values()];
+    return { answered: online.filter(s => s.token in quiz.answers).length, total: online.length };
+  }
+  #quizCountOut() { const count = this.#quizCount(); return count ? this.#toTeachers({ type: 'quiz-count', count }) : []; }
+  #quizPick(token) { const { quiz } = this.lesson; return quiz && token in quiz.answers ? { id: quiz.id, choice: quiz.answers[token] } : null; }
+  #callQuiz(now) {
+    this.lesson.quizDue = true; this.lessonDirty = true;
+    const why = this.lesson.event ? '오염 경보가' : this.raids.size ? '진행 중인 공격이' : null;
+    return [...this.#quizPlanOut(), ...(why ? this.#feed(`📢 ${why} 끝나면 긴급 기록 검증을 시작해요`, 'lesson', now) : [])];
+  }
+  #quizTick(now) {
+    const { lesson } = this, out = [];
+    if (lesson.phase !== 'playing' || now >= lesson.endsAt) return out;
+    if (lesson.quiz) return now >= lesson.quiz.endsAt ? this.#nextQuizStage(now) : out;
+    const left = lesson.endsAt - now, passed = lesson.quizMarks.filter(mark => left <= mark).length;
+    if (passed) {
+      lesson.quizMarks = lesson.quizMarks.slice(passed); this.lessonDirty = true;
+      if (lesson.quizSet.auto && !lesson.quizDue) out.push(...this.#callQuiz(now)); else out.push(...this.#quizPlanOut());
+    }
+    if (!lesson.quizDue || lesson.event) return out;
+    if (!quizFits(left)) {
+      lesson.quizDue = false; this.lessonDirty = true;
+      return [...out, ...this.#quizPlanOut(), ...this.#feed('📢 남은 시간이 짧아 긴급 기록 검증을 건너뛰었어요', 'lesson', now)];
+    }
+    if (this.raids.size) return out;
+    const { work, ...question } = this.deal({ eras: lesson.quizSet.eras ?? ERAS, asked: lesson.quizAsked }, this.random);
+    lesson.quizAsked = [...lesson.quizAsked, work]; lesson.quizDue = false;
+    lesson.quiz = { id: now, eras: pickEras(this.scores, this.random), ...question, answers: {}, result: null };
+    return [...out, ...this.#quizStage('notice', now), ...this.#quizPlanOut(), ...this.#feed(`📢 긴급 기록 검증! ${lesson.quiz.eras.join(' · ')}년대가 걸렸어요`, 'lesson', now)];
+  }
+  #quizStage(stage, now) {
+    Object.assign(this.lesson.quiz, { stage, endsAt: now + QUIZ_STAGE_MS[stage] }); this.lessonDirty = true;
+    return [this.#lessonMessage(now), ...this.#quizCountOut()];
+  }
+  #nextQuizStage(now) {
+    const { stage } = this.lesson.quiz;
+    if (stage === 'notice') return this.#quizStage('ask', now);
+    if (stage === 'ask') return this.#judgeQuiz(now);
+    this.lesson.quiz = null; this.lessonDirty = true;
+    const again = [...this.sessions].filter(([, s]) => s.game.revealAgain(now)).map(([id]) => this.stateMessage(id, now));
+    return [this.#lessonMessage(now), ...again];
+  }
+  #quizAnswer(s, { id, choice }, now) {
+    const { quiz } = this.lesson;
+    if (quiz?.stage !== 'ask' || id !== quiz.id || !Number.isInteger(choice) || !quiz.options[choice]) return [];
+    // The first answer stands, whichever tab or connection it came from.
+    if (!(s.token in quiz.answers)) { quiz.answers[s.token] = choice; this.lessonDirty = true; }
+    return [{ to: s.id, data: { type: 'quiz-pick', pick: this.#quizPick(s.token) } }, ...this.#quizCountOut(), ...this.#quizDone(now)];
+  }
+  // Everyone here has answered: no need to wait for the clock.
+  #quizDone(now) {
+    const count = this.lesson.phase === 'playing' && this.#quizCount();
+    return count && count.total && count.answered === count.total ? this.#judgeQuiz(now) : [];
+  }
+  // Who is connected counts, answered or not. Who left counts only with the answer they gave.
+  #judgeQuiz(now) {
+    const { quiz } = this.lesson, votes = [];
+    for (const [token, { team }] of this.profiles) if (token in quiz.answers || this.#liveSession(token)) votes.push({ team, choice: quiz.answers[token] });
+    const teams = judge(votes, quiz.answer), taken = {};
+    for (const era of quiz.eras) {
+      const before = eraOwner(this.scores[era]);
+      for (const team of TEAMS) this.scores[era][team] += teams[team].points;
+      const after = eraOwner(this.scores[era]);
+      if (TEAMS.includes(before) && TEAMS.includes(after) && before !== after) taken[era] = after;
+    }
+    this.scoresDirty = true;
+    quiz.result = { answer: quiz.answer, note: quiz.note, teams, taken, scores: Object.fromEntries(quiz.eras.map(era => [era, { ...this.scores[era] }])) };
+    const line = TEAMS.map(team => `${team === 'blue' ? '보존관' : '러다이트'} ${teams[team].rate}%`).join(' : ');
+    return [...this.#scoresOut(), ...this.#quizStage('result', now), ...this.#feed(`📢 긴급 기록 검증 정답률 · ${line}`, 'lesson', now)];
   }
   // ---- contamination alert ------------------------------------------------------------
   #eventAutoAt() {
@@ -431,7 +546,7 @@ export class RoomEngine {
   }
   stateMessage(id, now, extra = {}) { return { to: id, data: { type: 'state', state: this.state(id, now), me: this.me(id), ...extra } }; }
   welcome(id, now = Date.now()) {
-    return { type: 'welcome', id, me: this.me(id), players: this.players(), state: this.state(id, now), scores: this.lesson.sealed ? this.lesson.sealedScores : this.scores, results: this.lesson.results ?? null, mine: personalResult(this.lesson.results, this.lesson.awardTokens, this.sessions.get(id)?.profile, this.sessions.get(id)?.token), lesson: this.lessonView(now), openingWatched: this.openingWatched(this.sessions.get(id)?.token) };
+    return { type: 'welcome', id, me: this.me(id), players: this.players(), state: this.state(id, now), scores: this.lesson.sealed ? this.lesson.sealedScores : this.scores, results: this.lesson.results ?? null, mine: personalResult(this.lesson.results, this.lesson.awardTokens, this.sessions.get(id)?.profile, this.sessions.get(id)?.token), lesson: this.lessonView(now), openingWatched: this.openingWatched(this.sessions.get(id)?.token), quizPick: this.#quizPick(this.sessions.get(id)?.token) };
   }
   remove(id, now = Date.now()) {
     if (this.teachers.delete(id)) return [];
@@ -440,7 +555,7 @@ export class RoomEngine {
     const out = s.raid ? this.#endRaid(s.raid, now, '상대가 접속을 끊어 공격이 끝났습니다.') : [];
     this.#closeTerminal(s);
     this.sessions.delete(id);
-    return [...out, { to: '*', data: { type: 'left', id } }, ...this.teacherUpdate(), ...this.openingUpdate(now)];
+    return [...out, { to: '*', data: { type: 'left', id } }, ...this.teacherUpdate(), ...this.openingUpdate(now), ...this.#quizDone(now)];
   }
   #openingDone(s, now) {
     const opening = this.lesson.opening;
@@ -479,14 +594,18 @@ export class RoomEngine {
     const out = [];
     for (const raid of [...this.raids.values()]) if (now >= raid.endsAt) out.push(...this.#endRaid(raid.id, now));
     if (this.lesson.event && now >= this.lesson.event.endsAt) out.push(...this.#endEvent(now));
-    if (this.lesson.phase === 'playing' && !this.lesson.eventFired && now >= this.#eventAutoAt() && now < this.lesson.endsAt) out.push(...this.#startEvent(now));
+    // The alert and the quiz take turns; the one that is due first goes first.
+    if (this.lesson.quiz) out.push(...this.#quizTick(now));
+    if (this.lesson.phase === 'playing' && !this.lesson.eventFired && !this.#quizComing && now >= this.#eventAutoAt() && now < this.lesson.endsAt) out.push(...this.#startEvent(now));
+    if (!this.lesson.quiz) out.push(...this.#quizTick(now));
     if (this.lesson.phase === 'playing' && now >= this.lesson.endsAt - RULES.sealScoresMs && now < this.lesson.endsAt && this.#sealScores()) out.push(this.#lessonMessage(now), ...this.#feed('🔒 마지막 30초 · 학생과 TV의 점수를 가렸어요', 'lesson', now));
     if (this.lesson.phase === 'playing' && now >= this.lesson.endsAt) out.push(...this.#halt(now, '시간이 다 됐어요!'), ...this.#setPhase('ended', now, { endsAt: null, remainMs: null }));
     return out;
   }
+  get #quizComing() { return Boolean(this.lesson.quiz || this.lesson.quizDue); }
   nextDeadline() {
-    const playing = this.lesson.phase === 'playing';
-    const lessonEnd = playing ? [this.lesson.endsAt, ...(this.lesson.sealed ? [] : [this.lesson.endsAt - RULES.sealScoresMs]), ...(this.lesson.eventFired ? [] : [this.#eventAutoAt()]), ...(this.lesson.event ? [this.lesson.event.endsAt] : [])] : [];
+    const playing = this.lesson.phase === 'playing', { quiz, quizMarks: marks } = this.lesson;
+    const lessonEnd = playing ? [this.lesson.endsAt, ...(this.lesson.sealed ? [] : [this.lesson.endsAt - RULES.sealScoresMs]), ...(this.lesson.eventFired || this.#quizComing ? [] : [this.#eventAutoAt()]), ...(this.lesson.event ? [this.lesson.event.endsAt] : []), ...(quiz ? [quiz.endsAt] : marks.length ? [this.lesson.endsAt - marks[0]] : [])] : [];
     return Math.min(Infinity, ...lessonEnd, ...[...this.raids.values()].map(r => r.endsAt));
   }
   // ---- commands --------------------------------------------------------------------------
@@ -506,6 +625,9 @@ export class RoomEngine {
     if (message.type === 'opening-status') return this.#openingReport(s, message);
     if (message.type === 'focus') return this.#focus(s, message, now);
     if (!this.active && message.type !== 'close') return error(PHASE_BLOCKED[this.lesson.phase]);
+    if (message.type === 'quiz') return this.#quizAnswer(s, message, now);
+    if (this.lesson.quiz && message.type !== 'close') return error('긴급 기록 검증이 끝나면 이어서 할 수 있어요.');
+    if (message.type === 'raid' && this.#raidsHeld) return error('곧 긴급 기록 검증이 시작돼요. 공격은 끝난 뒤에 할 수 있어요.');
     if (s.raid && ['open', 'repair', 'raid', 'sabotage-start', 'sabotage', 'cleanse', 'bait'].includes(message.type)) return error('공격이 끝난 뒤에 할 수 있어요.');
     const at = { x: message.x, y: message.y };
     let result;
@@ -574,6 +696,8 @@ export class RoomEngine {
     const defender = this.sessions.get(raid.defender);
     return defender.game.activeSabotages(now).filter(x => x.kind === 'barricade').map(x => doorFor(x.era));
   }
+  // A quiz that is due waits for the raids going on, so no new one may start.
+  get #raidsHeld() { return this.lesson.quizDue && !this.lesson.event; }
   #startRaid(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
     if (s.profile.raidRights < 1) return error(`실시간 공격권이 없어요. 미션 ${RULES.raidFirst}개를 깨면 처음 생기고, 그다음부터 ${RULES.raidEvery}개마다 생겨요.`);
@@ -728,7 +852,7 @@ export class RoomEngine {
     const out = [{ to: s.id, data: { type: 'sabotage-done', trapped: true, name: owner.name, kind: 'broken', era, me: this.me(s.id) } }, ...this.#trapsOut()];
     if (live) out.push({ to: live.id, data: { type: 'trap-sprung', by: s.name, era, me: this.me(live.id) } });
     if (saved) out.push({ to: saved.id, data: { type: 'trap-saved', by: s.name, owner: owner.name, era } });
-    if (live && !live.raid && !s.raid) return [...out, ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸렸어요!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
+    if (live && !live.raid && !s.raid && !this.#raidsHeld) return [...out, ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸렸어요!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
     this.#moment(55, 'trap', `${owner.name}의 함정에 ${s.name}이(가) 걸려들었어요`, owner.team);
     const def = s.profile.team, att = owner.team;
     const best = ERAS.reduce((b, e) => (this.scores[e][def] > this.scores[b][def] ? e : b), ERAS[0]);

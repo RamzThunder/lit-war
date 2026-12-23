@@ -5,15 +5,17 @@ import { COUNTDOWN_MS, createLeader, leading, sceneOf } from './music.js';
 // that happened before the TV (re)connected.
 const FLIP_GAP_MS = 1500;     // tiles changing hands in quick succession share one phrase
 const MAX_JOINS = 3;          // names that arrive together
+const QUIZ_COUNTDOWN_MS = 5000;  // the last seconds to answer the class quiz
 const TICK_AHEAD_MS = 400;    // the countdown is placed on the audio clock a little early
 const ON_BOARD = new Set(['board', 'alert']);
 
 export function createSoundtrack(room, sound, { now = () => performance.now() } = {}) {
   const { view } = room, leader = createLeader();
   let was = null, names = new Set(), joined = 0, contam = new Map(), slide = null, counted = Infinity, flippedAt = -Infinity, effects = null, prepared = null;
-  const look = ({ phase, sealed, event, opening }) => ({ phase, sealed: Boolean(sealed), event: Boolean(event), ready: Boolean(opening?.ready && opening.total) });
+  const look = ({ phase, sealed, event, quiz, opening }) => ({ phase, sealed: Boolean(sealed), event: Boolean(event), quiz: quiz?.stage ?? null, ready: Boolean(opening?.ready && opening.total) });
   const scene = () => sceneOf({ lesson: view.lesson, ending: view.ending, results: view.results, slide, raiding: Boolean(view.watching || view.result), left: timeLeft(view) });
-  const list = () => (view.results && slide ? `show-${view.results.winner ?? 'draw'}` : leader.side);
+  const waiting = () => !['playing', 'paused', 'ended'].includes(view.lesson?.phase);
+  const list = () => (view.results && slide ? `show-${view.results.winner ?? 'draw'}` : waiting() ? 'lobby' : leader.side);
   const update = (cue, detail, restart) => sound.music(list(), scene(), { cue, detail, restart });
   const statuses = () => new Map(view.contam.map(item => [item.id, item.status]));
   const online = () => view.roster.filter(student => student.online);
@@ -23,6 +25,7 @@ export function createSoundtrack(room, sound, { now = () => performance.now() } 
     if (is.phase === 'opening') return is.ready && !was.ready ? 'ready' : null;
     if (is.phase !== 'playing') return null;
     if (is.sealed) return was.sealed ? null : 'seal';
+    if (is.quiz !== was.quiz && is.quiz) return { notice: 'quiz', ask: 'quizAsk', result: 'quizResult' }[is.quiz];
     return is.event === was.event ? null : is.event ? 'alert' : 'alertEnd';
   }
   const on = {
@@ -38,7 +41,7 @@ export function createSoundtrack(room, sound, { now = () => performance.now() } 
     },
     lesson() {
       const is = look(view.lesson), cue = lessonCue(is);
-      if (is.phase !== was.phase) counted = Infinity;
+      if (is.phase !== was.phase || is.quiz !== was.quiz) counted = Infinity;
       if (cue === 'start' || is.phase === 'lobby') leader.reset();
       was = is;
       update(cue, undefined, cue === 'start');
@@ -69,15 +72,19 @@ export function createSoundtrack(room, sound, { now = () => performance.now() } 
       if (view.sound.effects !== effects) { effects = view.sound.effects; sound.cue('check'); }
     },
   };
+  // A tick for every number a clock shows from `from` on, placed as that number appears.
+  function countDown(left, from, cue) {
+    const second = Math.floor(left / 1000), early = left - second * 1000;
+    if (second < 1 || second * 1000 > from || second >= counted || early > TICK_AHEAD_MS) return;
+    counted = second; sound.cue(cue, { left: second }, early / 1000);
+  }
   function tick() {
     if (!view.lesson) return;
     if (leader.update(view.lesson, view.scores, now())) update('lead', { team: leader.side }); else update();
-    if (leader.next !== prepared) { prepared = leader.next; if (prepared) sound.prepare(prepared); }
-    // The last ten seconds: a tick for every number the clock shows.
-    const left = timeLeft(view), second = Math.floor(left / 1000), early = left - second * 1000;
-    if (view.lesson.phase === 'playing' && second >= 1 && second * 1000 <= COUNTDOWN_MS && second < counted && early <= TICK_AHEAD_MS) {
-      counted = second; sound.cue('count', { left: second }, early / 1000);
-    }
+    const next = waiting() ? leader.side : leader.next;  // what may have to start at once
+    if (next !== prepared) { prepared = next; if (prepared) sound.prepare(prepared); }
+    if (view.quiz?.stage === 'ask') countDown(view.quiz.endsAt - now(), QUIZ_COUNTDOWN_MS, 'quizTick');
+    else if (view.lesson.phase === 'playing') countDown(timeLeft(view), COUNTDOWN_MS, 'count');
     sound.tick();
   }
   // Trouble with the sound must never stop the scoreboard.

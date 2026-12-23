@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RoomEngine } from './RoomEngine.js';
+import { dealQuestion } from './dealQuestion.js';
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -42,7 +43,7 @@ export class Classroom extends DurableObject {
     this.sockets = new Map();
     ctx.blockConcurrencyWhile(async () => {
       const profiles = await ctx.storage.list({ prefix: 'p:' });
-      this.room = new RoomEngine({ scores: await ctx.storage.get('scores'), raids: await ctx.storage.get('raids'), lesson: await ctx.storage.get('lesson'), profiles: [...profiles].map(([key, value]) => [key.slice(2), value]) });
+      this.room = new RoomEngine({ deal: dealQuestion, scores: await ctx.storage.get('scores'), raids: await ctx.storage.get('raids'), lesson: await ctx.storage.get('lesson'), profiles: [...profiles].map(([key, value]) => [key.slice(2), value]) });
       for (const socket of ctx.getWebSockets()) {
         const data = socket.deserializeAttachment();
         if (data && this.room.restore(data)) this.sockets.set(data.id, socket);
@@ -128,8 +129,9 @@ export class Classroom extends DurableObject {
     this.dispatch(out);
   }
   // Leaving also stores something: the unfinished mission this student comes back to.
-  async webSocketClose(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); }
-  async webSocketError(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); }
+  // It can also end the quiz question early, which moves the next deadline.
+  async webSocketClose(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); await this.schedule(); }
+  async webSocketError(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); await this.schedule(); }
   async alarm() {
     const now = Date.now();
     this.dispatch(this.room.tick(now));

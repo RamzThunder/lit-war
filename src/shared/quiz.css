@@ -1,0 +1,54 @@
+/* 긴급 기록 검증: 학생 화면과 교실 TV가 함께 쓴다. 크기는 모두 em이라 바깥 글자 크기로 조절한다.
+   깜빡이거나 움직이는 것은 없다. */
+.qz{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.2em;color:var(--text);font-family:var(--ui);word-break:keep-all}
+.qz :is(h2,p){margin:0}
+.qz p{font-size:1em;line-height:1.5;color:#c2cbd8}
+.qz-top{display:flex;align-items:center;gap:.9em;min-height:2.8em}
+.qz-top strong{font-size:1.1em;color:var(--alert)}
+.qz-top>span{color:var(--muted)}
+.qz-top .qz-seconds{margin-left:auto;font-size:2.7em;line-height:1}
+.qz-main{align-self:center;display:grid;gap:1.1em;min-width:0}
+.qz h2{font-size:1.9em;font-weight:800;line-height:1.35;letter-spacing:-.01em;color:var(--text)}
+.qz .qz-lead{font-size:2.2em}.qz-lead .qz-seconds{font-size:1.25em;color:var(--alert)}
+.qz-options{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.qz-option{display:flex;align-items:center;gap:.8em;min-height:3.9em;padding:.6em 1.1em;border:0;border-radius:.5em;background:var(--raised);color:var(--text);font:inherit;text-align:left}
+.qz-option .sys{color:var(--muted);font-size:1.15em}
+.qz-option span:last-child{font-size:1.4em;font-weight:600;line-height:1.25}
+button.qz-option{cursor:pointer}
+button.qz-option:hover:enabled{background:#26303f}
+button.qz-option:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.qz-options.done .qz-option{cursor:default;background:var(--surface);color:var(--faint)}
+.qz-options.done .qz-option .sys{color:var(--faint)}
+.qz-options.done .qz-option.picked{background:var(--raised);color:var(--text);box-shadow:inset 0 0 0 3px var(--text)}
+.qz-options.done .picked .sys{color:var(--text)}
+.qz-answer small{margin-right:.6em;font-size:.62em;font-weight:500;color:var(--muted)}
+.qz-note{max-width:52em}
+.qz-rates{display:grid;gap:.6em;margin-top:.4em}
+.qz-rate{display:grid;grid-template-columns:8em minmax(0,1fr) 4em 8em;align-items:center;gap:.9em}
+.qz-bar{height:.9em;border-radius:.2em;overflow:hidden;background:var(--line)}
+.qz-bar i{display:block;width:0;height:100%;border-radius:0;box-shadow:none;background:var(--blue)}.qz-bar.red i{background:var(--red)}
+.qz-rate b{font-size:1.5em;line-height:1}
+.qz-rate small{font-size:.9em;color:var(--muted)}
+.qz-foot{display:grid;gap:.8em}
+.qz-foot .qz-hint{font-size:.9em;color:var(--muted)}
+@media(pointer:coarse){.qz-foot .qz-keys{visibility:hidden}}
+.qz-count{font-size:1.3em!important;color:var(--muted)!important}.qz-count b{font-size:2em;color:var(--text)}
+.qz-eras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7em}
+.qz-era{display:grid;grid-template-columns:1fr auto;gap:.35em .6em;align-items:baseline;padding:.7em .9em;border-left:.3em solid var(--line);border-radius:.4em;background:var(--surface)}
+.qz-era.blue{border-color:var(--blue)}.qz-era.red{border-color:var(--red)}
+.qz-era-name,.qz-owner{font-weight:600;white-space:nowrap}.qz-owner{text-align:right;color:var(--muted)}
+.qz-era.blue .qz-owner{color:var(--blue)}.qz-era.red .qz-owner{color:var(--red)}
+.qz-era .sys{font-size:1.5em;line-height:1}.qz-era .c-red{text-align:right}
+
+/* 학생: 미션 창보다 위에 뜨는 창 */
+#quiz.qz-dialog{width:min(1120px,calc(100vw - 32px));max-width:none;height:min(640px,calc(100dvh - 32px));max-height:none;padding:1.5em 2.2em;border:2px solid var(--alert);border-radius:14px;background:#0c1016;font-size:clamp(14px,min(1.5vw,2.6vh),20px);box-shadow:0 24px 80px #000c}
+#quiz.qz-dialog:not([open]){display:none}
+#quiz.qz-dialog::backdrop{background:#0a2027d9}
+#quiz:focus{outline:none}
+@media(max-width:640px){
+#quiz.qz-dialog{height:auto;min-height:60dvh;max-height:calc(100dvh - 24px);padding:1.1em 1.2em;font-size:14px;overflow:auto}
+#quiz :is(.qz-options,.qz-eras){grid-template-columns:1fr}
+#quiz .qz-option{min-height:3.2em}
+#quiz .qz-rate{grid-template-columns:1fr auto auto;gap:.3em .8em}#quiz .qz-bar{grid-column:1/-1;grid-row:2}
+#quiz h2{font-size:1.6em}
+}

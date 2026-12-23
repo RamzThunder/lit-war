@@ -7,6 +7,7 @@ import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { BAIT_POINTS, CLEANSE_POINTS } from '../shared/rules.js';
 import { BOARD_MS, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from '../teacher/room.js';
+import { createQuizView } from '../shared/quizView.js';
 import { createResults } from './results.js';
 import { createSound } from './sound.js';
 import { createSoundtrack } from './soundtrack.js';
@@ -20,6 +21,7 @@ const { view } = room;
 let spectator = null, spectatorLoading = null, screenUp = null, lastOwners = {}, flashedAt = {}, knownNames = null;
 const sound = createSound({ onState: () => renderSoundOff() });
 const soundtrack = createSoundtrack(room, sound);
+const quizView = createQuizView($('#quiz'), { tv: true });
 const resultShow = createResults($('#results'), soundtrack.show);
 
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
@@ -42,14 +44,18 @@ else { $('#login').hidden = false; $('#room').value = roomParam ?? login.room; }
 function screen() {
   const phase = view.lesson?.phase;
   const raiding = Boolean(view.watching || view.result) && (phase === 'playing' || phase === 'paused');
-  const which = !phase ? null : raiding ? 'raid' : phase === 'lobby' || phase === 'free' || phase === 'opening' ? 'lobby' : 'board';
-  for (const id of ['lobby', 'board']) $(`#${id}`).hidden = id !== which;
+  const which = !phase ? null : view.quiz ? 'quiz' : raiding ? 'raid' : phase === 'lobby' || phase === 'free' || phase === 'opening' ? 'lobby' : 'board';
+  for (const id of ['lobby', 'board', 'quiz']) $(`#${id}`).hidden = id !== which;
   // The raid screen hosts the Phaser spectator: hide it without collapsing it (0×0 breaks WebGL).
   $('#raid').classList.toggle('off', which !== 'raid');
+  // The quiz names the eras that changed hands itself, so their tiles do not flash afterwards.
   if (which !== 'board' && which !== 'raid') lastOwners = {};
   screenUp = which;
+  renderQuiz();
 }
 function renderAll() { screen(); renderJoin(); renderLobby(); renderBoard(); renderRaidSide(); }
+
+const renderQuiz = () => quizView.draw(view.quiz, { scores: view.scores, answered: view.quizCount });
 
 // ---- join code + QR --------------------------------------------------------------------
 function renderJoin() {
@@ -172,7 +178,7 @@ function renderClock() {
   const raid = view.raids.get(view.watching);
   if (raid) $('#raid-seconds').textContent = String(Math.max(0, Math.ceil((raid.endsAt - performance.now()) / 1000))).padStart(2, '0');
 }
-setInterval(() => { renderClock(); soundtrack.tick(); }, 250);
+setInterval(() => { renderClock(); if (view.quiz) renderQuiz(); soundtrack.tick(); }, 250);
 // The browser allows sound only after a click on this page.
 function renderSoundOff() { $('#sound-off').hidden = sound.running || Boolean(view.sound?.muted); }
 setTimeout(renderSoundOff, 1000);
@@ -248,6 +254,7 @@ room.subscribe(async (type, detail) => {
     case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;
+    case 'quiz-count': renderQuiz(); break;
     case 'feed': renderFeed(); break;
     case 'raids': renderRaidSide(); renderClock(); break;
     case 'watch':

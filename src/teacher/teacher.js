@@ -5,6 +5,7 @@ import qrcode from 'qrcode-generator';
 import { ERAS, eraLabel } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
+import { quizFits, quizMarks } from '../shared/rules.js';
 import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
@@ -13,6 +14,7 @@ const params = new URLSearchParams(location.search);
 if (params.has('tv')) location.replace(`/tv.html${params.get('room') ? `?room=${params.get('room')}` : ''}`);
 const room = createRoom();
 const { view } = room;
+const minutes = () => Number($('#minutes').value);
 const PHASE_LABEL = { free: '자유 진행', lobby: '시작 대기', opening: '오프닝 상영', playing: '진행 중', paused: '잠시 멈춤', ended: '종료' };
 const ENDING_NAME = { guardian: '보존관 승리', luddite: '러다이트 승리', draw: '접전' };
 let spectator = null, spectatorLoading = null, menuTarget = null;
@@ -37,6 +39,7 @@ function renderTimer() {
   const chip = $('#event-chip');
   chip.hidden = view.eventEndsAt == null;
   if (!chip.hidden) chip.textContent = `⚠ 오염 경보 진행 중 · ${Math.max(0, Math.ceil((view.eventEndsAt - performance.now()) / 1000))}초`;
+  renderQuizTime();
 }
 function renderLesson() {
   const { phase } = view.lesson;
@@ -49,7 +52,7 @@ function renderLesson() {
   $('#force-start').hidden = !opening || opening.ready;
   $('#pause').hidden = phase !== 'playing';
   $('#resume').hidden = phase !== 'paused';
-  $('#event').hidden = phase !== 'playing'; $('#event').disabled = Boolean(view.lesson.event);
+  $('#event').hidden = phase !== 'playing'; $('#event').disabled = Boolean(view.lesson.event || view.quiz || view.quizPlan?.due);
   $('#end').hidden = idle;
   const awaiting = phase === 'ended' && view.lesson.sealed;
   $('#ending').hidden = !awaiting; $('#reveal').hidden = !awaiting;
@@ -78,6 +81,49 @@ function openingBreakdown() {
   const parts = [[count(s => s === 'loading' || s === 'waiting'), '불러오는 중'], [count(s => s === 'playing'), '시청 중'], [count(s => s === 'tutorial'), '튜토리얼 중'], [count(s => s === 'click' || s === 'error'), '확인 필요']];
   return parts.filter(([n]) => n).map(([n, label]) => `${label} ${n}`).join(' · ') || '준비 중';
 }
+
+// ---- emergency record check: settings, when the next one comes, how many have answered -----
+const QUIZ_STAGE = { notice: '곧 문제가 나와요', result: '결과를 보여 주는 중' };
+const short = ms => clock(ms).replace(/^0/, '');
+$('#quiz-eras').replaceChildren(...[null, ...ERAS].map(era => {
+  const button = document.createElement('button'); button.type = 'button'; button.dataset.era = era ?? '';
+  button.textContent = era ? eraLabel(era) : '전체';
+  button.addEventListener('click', () => {
+    const now = view.quizPlan?.eras ?? [];
+    setQuiz({ eras: !era ? null : now.includes(era) ? now.filter(e => e !== era) : [...now, era] });
+  });
+  return button;
+}));
+function setQuiz(patch) {
+  const { auto, eras } = { ...view.quizPlan, ...patch };
+  if (!room.send({ type: 'quiz-set', auto, eras })) flash('서버와 연결이 끊겨 있어요. 잠시 후 다시 눌러 주세요.');
+}
+function renderQuiz() {
+  const plan = view.quizPlan; if (!plan || !view.lesson) return;
+  $('#quiz-auto').setAttribute('aria-checked', String(plan.auto));
+  for (const button of $('#quiz-eras').children) button.setAttribute('aria-pressed', String(button.dataset.era ? Boolean(plan.eras?.includes(button.dataset.era)) : !plan.eras));
+  $('#event').disabled = Boolean(view.lesson.event || view.quiz || plan.due);
+  renderQuizTime();
+}
+function renderQuizTime() {
+  const plan = view.quizPlan; if (!plan || !view.lesson) return;
+  const { quiz, lesson } = view, playing = lesson.phase === 'playing', running = playing || lesson.phase === 'paused', left = timeLeft(view);
+  const marks = quizMarks(running ? lesson.durationMs : minutes() * 60000);
+  $('#quiz-when').textContent = !plan.auto ? '꺼 두었어요. 버튼으로만 시작해요' : marks.length ? `수업 중 ${['', '한', '두'][marks.length]} 번 (${marks.map(short).join(', ')} 남았을 때)` : '수업 시간이 짧아 나오지 않아요';
+  const [label, text] = quiz ? ['진행 중', quiz.stage === 'ask' && view.quizCount ? `${view.quizCount.answered} / ${view.quizCount.total}명이 답했어요` : QUIZ_STAGE[quiz.stage] ?? '']
+    : plan.due ? ['곧 시작', '진행 중인 일이 끝나면 시작해요']
+    : !running ? ['다음 문제까지', '게임을 시작하면 나와요']
+    : plan.next == null ? ['다음 문제', plan.auto ? '예정된 문제를 모두 풀었어요' : '자동 시작이 꺼져 있어요']
+    : ['다음 문제까지', `${short(left - plan.next)} 남았어요`];
+  $('#quiz-next-label').textContent = label; $('#quiz-next').textContent = text;
+  $('#quiz-now').disabled = !playing || Boolean(quiz || plan.due || lesson.event) || !quizFits(left);
+  $('#quiz-now').title = plan.auto && plan.next != null ? '다음 자동 문제를 지금으로 앞당겨요' : '';
+  const chip = $('#quiz-chip'); chip.hidden = !quiz;
+  if (quiz) chip.textContent = `📢 긴급 기록 검증 · ${text}`;
+}
+$('#quiz-auto').addEventListener('click', () => setQuiz({ auto: !view.quizPlan?.auto }));
+$('#quiz-now').addEventListener('click', () => { if (confirm('지금 긴급 기록 검증을 시작할까요? 모든 학생 화면에 문제가 떠요.')) room.send({ type: 'quiz-now' }); });
+$('#minutes').addEventListener('input', renderQuizTime);
 
 // ---- scores + era map ------------------------------------------------------------------
 function renderScores() {
@@ -259,9 +305,10 @@ room.subscribe(async (type, detail) => {
     case 'status': $('#conn').textContent = detail.text; $('#conn').className = `conn${detail.ok ? ' ok' : ''}`; break;
     case 'welcome':
       $('#join').hidden = true; $('#dash').hidden = false; $('#open-tv').hidden = false; $('#sound').hidden = false;
-      renderEntry(); renderLesson(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
+      renderEntry(); renderLesson(); renderQuiz(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
       break;
-    case 'lesson': renderLesson(); break;
+    case 'lesson': renderLesson(); renderQuiz(); break;
+    case 'quiz-plan': case 'quiz-count': renderQuiz(); break;
     case 'sound': receiveSound(); break;
     case 'scores': renderScores(); break;
     case 'ending': renderLesson(); break;
@@ -283,7 +330,6 @@ room.subscribe(async (type, detail) => {
 });
 
 // ---- controls ------------------------------------------------------------------------
-const minutes = () => Number($('#minutes').value);
 $('#start').addEventListener('click', () => room.send({ type: 'start', minutes: minutes() }));
 $('#opening').addEventListener('click', () => {
   if (view.lesson?.phase === 'opening' && !confirm('모든 학생의 오프닝 영상을 처음부터 다시 틀까요?')) return;

@@ -28,6 +28,28 @@ async function openRoom(code = room) {
   socket.send(JSON.stringify({ type: 'start', minutes: 30 }));
   while (!messages.some(m => m.type === 'lesson' && m.lesson.phase === 'playing')) { if (Date.now() > end) throw new Error('Timeout: lesson start'); await delay(15); }
   clients.push({ socket });
+  return { messages, send: data => socket.send(JSON.stringify(data)) };
+}
+// The class quiz in a room of its own: the server's alarm moves it on, answers end it early.
+async function quizRoom(code) {
+  const teacher = await openRoom(code), [one, two] = [await connect('퀴즈하나', code), await connect('퀴즈둘', code)];
+  await one.wait('welcome'); await two.wait('welcome');
+  const stage = (client, name) => client.wait('lesson', m => m.lesson.quiz?.stage === name).then(m => m.lesson.quiz);
+  teacher.send({ type: 'quiz-now' });
+  const notice = await stage(one, 'notice'), asked = Date.now();
+  assert.equal(notice.question, undefined, 'the question is not sent early');
+  const { id, options, question } = await stage(one, 'ask');
+  assert.ok(Date.now() - asked < 7000, 'the alarm opens the question without anyone sending a message');
+  assert.equal(options.length, 4); assert.equal((await stage(two, 'ask')).question, question, 'the same question for everyone');
+  one.send({ type: 'quiz', id, choice: 0 }); assert.deepEqual((await one.wait('quiz-pick')).pick, { id, choice: 0 });
+  one.socket.close(); await two.wait('left');
+  const back = await connect('퀴즈하나', code, one.token), welcome = await back.wait('welcome');
+  assert.deepEqual([welcome.quizPick, welcome.lesson.quiz.stage], [{ id, choice: 0 }, 'ask'], 'a reload keeps the answer');
+  assert.equal(JSON.stringify(teacher.messages).includes('"answer":'), false, 'the TV does not know the answer yet');
+  two.send({ type: 'quiz', id, choice: 1 });
+  const { result } = await stage(two, 'result'), rates = ['blue', 'red'].map(team => result.teams[team].rate).sort();
+  assert.deepEqual(rates, result.answer < 2 ? [0, 100] : [0, 0]);
+  await two.wait('lesson', m => !m.lesson.quiz, 14000);
 }
 async function open(client, era) {
   client.send({ type: 'open', era, ...near(era) });
@@ -43,6 +65,7 @@ try {
   const early = await connect('먼저온학생');
   assert.match((await early.wait('error', m => m.fatal)).message, /아직 열리지 않은 방/, 'students cannot create rooms');
   await openRoom(); await openRoom(`${room}X`);
+  const quiz = quizRoom(`${room}Q`); quiz.catch(() => {});  // runs beside the rest; awaited at the end
   const a = await connect('학생A'); const wa = await a.wait('welcome');
   const b = await connect('학생B'); const wb = await b.wait('welcome');
   assert.notEqual(wa.me.team, wb.me.team, 'teams alternate');
@@ -80,14 +103,14 @@ try {
   a.send({ type: 'shock' });
   assert.equal((await b.wait('shock')).shocks, 1);
   assert.equal((await a.wait('shock')).shocks, 1);
-  const end = await b.wait('raid-end', () => true, 20000);
-  assert.equal(end.shocks, 1);
-  console.log('  raid ended by server alarm after ~15s');
+  const raidEnd = b.wait('raid-end', () => true, 20000); raidEnd.catch(() => {});  // the room fills up meanwhile
   const duplicate = await connect('학생B'); assert.equal((await duplicate.wait('error')).fatal, true);
   for (let i = 2; i < 30; i++) { const client = await connect(`학생${i}`); const welcome = await client.wait('welcome'); assert.equal(welcome.players.length, i + 1); }
   const extra = await connect('초과인원'); assert.equal((await extra.wait('error')).fatal, true);
-  const blues = clients.filter(c => c.name && c.socket.readyState === WebSocket.OPEN && c !== other && c !== duplicate && c !== extra).length;
+  const blues = clients.filter(c => c.name && !c.name.startsWith('퀴즈') && c.socket.readyState === WebSocket.OPEN && c !== other && c !== duplicate && c !== extra).length;
   assert.equal(blues, 30);
+  assert.equal((await raidEnd).shocks, 1);
+  console.log('  raid ended by server alarm after ~15s');
   b.socket.close(); await a.wait('left', m => m.id === wb.id);
   const rejoined = await connect('학생B', room, b.token); const welcome = await rejoined.wait('welcome');
   assert.equal(welcome.me.team, wb.me.team, 'rejoin keeps team'); assert.equal(welcome.players.length, 30);
@@ -107,5 +130,6 @@ try {
   const kept = (await open(reloaded, '1910')).round;
   assert.deepEqual([kept.type, kept.resumed, kept.mistakes, kept.works], [state.round.type, true, 1, state.round.works]);
   assert.ok(doorFor('1920'));
-  console.log('PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload');
+  await quiz;
+  console.log('PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload, class quiz');
 } finally { for (const client of clients) client.socket.close(); }

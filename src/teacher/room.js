@@ -24,7 +24,7 @@ export const awayList = view => view.roster.filter(p => p.online && p.away).sort
 export function createRoom({ boardMs = 0 } = {}) {
   const listeners = new Set();
   const emit = (type, detail = {}) => { for (const fn of listeners) fn(type, detail); };
-  const view = { room: '', lesson: null, endsAt: null, eventEndsAt: null, scores: null, ending: null, results: null, roster: [], feed: [], contam: [], raids: new Map(), watching: null, result: null, sound: null };
+  const view = { room: '', lesson: null, endsAt: null, eventEndsAt: null, scores: null, ending: null, results: null, roster: [], feed: [], contam: [], raids: new Map(), watching: null, result: null, sound: null, quiz: null, quizPlan: null, quizCount: null };
   let socket = null, key = '', retry = 0, fatal = false, heartbeat = null, turnTimer = null, boardUntil = 0;
 
   const send = data => { if (socket?.readyState !== WebSocket.OPEN) return false; socket.send(JSON.stringify(data)); return true; };
@@ -49,6 +49,7 @@ export function createRoom({ boardMs = 0 } = {}) {
     view.lesson = lesson;
     view.endsAt = lesson.left == null ? null : performance.now() + lesson.left;
     view.eventEndsAt = lesson.event ? performance.now() + lesson.event.left : null;
+    view.quiz = lesson.quiz ? { ...lesson.quiz, endsAt: performance.now() + lesson.quiz.left } : null;
   }
   // ---- raid queue --------------------------------------------------------------------
   const addRaid = raid => { if (raid) view.raids.set(raid.id, { ...raid, endsAt: performance.now() + raid.left }); };
@@ -94,7 +95,7 @@ export function createRoom({ boardMs = 0 } = {}) {
     switch (event.type) {
       case 'teacher-welcome':
         retry = 0; store.set('teacher-room', view.room); store.set('teacher-key', key);
-        Object.assign(view, { scores: event.scores, ending: event.ending ?? null, results: event.results ?? null, roster: stampAway(event.roster), feed: event.feed ?? [], contam: event.contam ?? [], sound: event.sound ?? null });
+        Object.assign(view, { scores: event.scores, ending: event.ending ?? null, results: event.results ?? null, roster: stampAway(event.roster), feed: event.feed ?? [], contam: event.contam ?? [], sound: event.sound ?? null, quizPlan: event.quizPlan ?? null, quizCount: event.quizCount ?? null });
         setLesson(event.lesson);
         view.raids.clear(); view.watching = null; view.result = null; clearTimeout(turnTimer); boardUntil = 0;
         for (const raid of event.raids ?? []) addRaid(raid);
@@ -110,6 +111,8 @@ export function createRoom({ boardMs = 0 } = {}) {
       case 'roster': view.roster = stampAway(event.roster); emit('roster'); break;
       case 'feed': addFeed(event.item); break;
       case 'sound': view.sound = event.sound; emit('sound'); break;
+      case 'quiz-plan': view.quizPlan = event.plan; emit('quiz-plan'); break;
+      case 'quiz-count': view.quizCount = event.count; emit('quiz-count'); break;
       case 'contam-log': view.contam = event.log; emit('contam'); break;
       case 'watch-start':
         addRaid(event.raid);

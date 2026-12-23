@@ -53,7 +53,7 @@ export function createSound({ onState = () => {} } = {}) {
   }
 
   // ---- music: `deck` plays or is about to, `previous` is the one it takes over from ----------
-  let list = 'blue', scene = 'silent', deck = null, previous = null, entering = null, retryAt = 0, last = TRACKS.steps;
+  let list = 'lobby', scene = 'silent', deck = null, previous = null, entering = null, retryAt = 0, last = TRACKS.steps;
   const places = {};  // list → where it goes on
   const placeOf = name => places[name] ?? { entry: 0, bar: LISTS[name][0][1] };
   const following = d => { const entry = (d.entry + 1) % LISTS[d.list].length; return { entry, bar: LISTS[d.list][entry][1] }; };
@@ -70,6 +70,8 @@ export function createSound({ onState = () => {} } = {}) {
     if (deck && deck.at < at) previous = deck;
     const zero = at - from, bars = stop ?? track.bars;  // `zero`: when the start of the file would have played
     deck = { list: name, entry, track, bars, source, fader, full, at, zero, until: zero + timeAt(track, bars * 4), stopAt: Infinity, beat: -Infinity, followed: false };
+    // The file goes on after its stop bar, under the music that follows, unless it is ended there.
+    if (stop) { fader.gain.setValueAtTime(full, deck.until); fader.gain.linearRampToValueAtTime(0, deck.until + .12); source.stop(deck.until + .14); }
     last = track;
   }
   // Fades a track out and remembers the next four-bar line, where the song takes a breath.
@@ -151,11 +153,12 @@ export function createSound({ onState = () => {} } = {}) {
 
   // ---- the browser keeps a page silent until someone clicks on it -----------------------------
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { if (!running()) ctx.resume(); }, { capture: true });
-  let warm = false;
+  let warm = false, soon = null;  // `soon`: a list asked for before the click
   ctx.addEventListener('statechange', async () => {
     onState(running());
     if (!running() || warm) return;
     warm = true;
+    if (soon) load(soon, placeOf(soon)).catch(() => {});
     // Fetch what the lesson may need, one file after another, so a network drop stays unheard.
     for (const key of Object.keys(TRACKS)) await download(key).catch(() => {});
   });
@@ -190,7 +193,7 @@ export function createSound({ onState = () => {} } = {}) {
       beats.forEach((at, index) => play(name, { index }, at));
       return beats.map(at => at - now);
     },
-    prepare(name) { if (running()) load(name, placeOf(name)).catch(() => {}); },
+    prepare(name) { soon = name; if (running()) load(name, placeOf(name)).catch(() => {}); },
     // Called a few times a second: keeps the music going and places the pulses ahead of time.
     tick() {
       if (!running()) return;

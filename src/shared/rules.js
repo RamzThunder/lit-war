@@ -10,6 +10,18 @@ export const RAID_EVERY = 10; // then every ten missions: 5, 15, 25 …
 export const MAX_TRAP_ERAS = 3; // eras the Guardians may have trapped at the same time
 export const BAIT_POINTS = 20;
 export const CLEANSE_POINTS = 30;
+export const SEAL_MS = 30000; // students and the TV stop seeing the score this long before the end
+// Emergency record check: the whole class answers one question at the same time.
+export const QUIZ_NOTICE_MS = 5000;
+export const QUIZ_ASK_MS = 20000;
+export const QUIZ_RESULT_MS = 10000;
+export const QUIZ_MS = QUIZ_NOTICE_MS + QUIZ_ASK_MS + QUIZ_RESULT_MS;
+export const QUIZ_ERAS = 3; // eras it is about
+export const QUIZ_POINTS = 100; // for a team in each of them when everyone is right; 80% right pays 80
+export const QUIZ_AT = [.75, .25]; // it starts by itself with this much of the lesson left
+// The same in milliseconds. One that could not finish before the scores are hidden is left out.
+export const quizFits = left => left >= QUIZ_MS + SEAL_MS;
+export const quizMarks = durationMs => QUIZ_AT.map(part => Math.round(durationMs * part)).filter(quizFits);
 
 // What a finished mission pays. A mistake never takes points away, it only costs the bonus.
 export const missionPoints = mistakes => MISSION_POINTS + (mistakes ? 0 : FLAWLESS_POINTS);

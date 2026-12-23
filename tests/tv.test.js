@@ -154,10 +154,10 @@ test('effects: instruments are in tune, start and end without a click', () => {
 
 // ---- what the class hears ----------------------------------------------------------------------
 function listen(t, lesson, extra) {
-  const heard = [], tv = connect(t, { boardMs: BOARD_MS });
+  const heard = [], prepared = [], tv = connect(t, { boardMs: BOARD_MS });
   let state = '';
   const sound = {
-    levels() {}, prepare() {}, tick() {},
+    levels() {}, prepare: name => prepared.push(name), tick() {},
     onBeats: (name, count) => Array.from({ length: count }, (_, i) => { heard.push(name); return i / 2; }),
     cue: (name, detail) => heard.push(detail?.team ? `${name}:${detail.team}` : name),
     music(list, scene, { cue, detail, restart }) { if (cue) this.cue(cue, detail); const next = `${list}/${scene}`; if (next !== state || restart) heard.push(`♪${next}`); state = next; },
@@ -167,20 +167,20 @@ function listen(t, lesson, extra) {
   tv.welcome(lesson, extra);
   // What was heard since the last look; the clock runs in the TV's own steps.
   const since = ms => { for (let left = ms ?? 0; left > 0; left -= 250) { tv.wait(Math.min(250, left)); track.tick(); } return heard.splice(0); };
-  return { ...tv, track, since };
+  return { ...tv, track, since, prepared };
 }
 
 test('soundtrack: a lesson from the lobby to the last second', t => {
   const { lesson, receive, since } = listen(t, { phase: 'lobby', left: null });
-  assert.deepEqual(since(), ['♪blue/lobby']);
+  assert.deepEqual(since(), ['♪lobby/lobby']);
   const student = (name, team) => ({ name, team, online: true });
   receive({ type: 'roster', roster: [student('가', 'blue')] }); receive({ type: 'roster', roster: [student('가', 'blue'), student('나', 'red')] });
   assert.deepEqual(since(), ['join:blue', 'join:red']);
   lesson({ phase: 'opening', left: null, opening: { ready: false, total: 2 } });
   receive({ type: 'roster', roster: [student('가', 'blue'), student('나', 'red'), student('다', 'blue')] });
-  assert.deepEqual(since(), ['♪blue/silent'], 'students are watching their films');
+  assert.deepEqual(since(), ['♪lobby/silent'], 'students are watching their films');
   lesson({ phase: 'opening', left: null, opening: { ready: true, total: 3 } });
-  assert.deepEqual(since(), ['ready', '♪blue/lobby']);
+  assert.deepEqual(since(), ['ready', '♪lobby/lobby']);
   lesson({ left: 120000 }); assert.deepEqual(since(), ['start', '♪blue/board']);
   lesson({ left: 90000, event: { left: 60000 } }); assert.deepEqual(since(), ['alert', '♪blue/alert']);
   lesson({ phase: 'paused', left: 80000 }); assert.deepEqual(since(), ['pause', '♪blue/silent']);
@@ -189,6 +189,24 @@ test('soundtrack: a lesson from the lobby to the last second', t => {
   const last = since(30000);
   assert.deepEqual([last.filter(name => name === 'count').length, last.filter(name => name !== 'count')], [10, ['♪blue/countdown']], 'one tick for every number, over silence');
   lesson({ phase: 'ended', left: null, sealed: true }); assert.deepEqual(since(), ['end', '♪blue/silent']);
+});
+
+test('soundtrack: the music that comes next is loaded before it is needed', t => {
+  const { lesson, receive, since, prepared } = listen(t, { phase: 'lobby', left: null });
+  since(500); assert.deepEqual(prepared, ['blue'], 'the game starts on it, so it waits in the lobby');
+  lesson({ left: 120000 }); since(500); assert.deepEqual(prepared, ['blue']);
+  receive({ type: 'scores', scores: scores(0, 50) }); since(500); assert.deepEqual(prepared, ['blue', 'red']);
+});
+
+test('soundtrack: the class quiz has its own quiet music, a cue for each stage and five ticks', t => {
+  const { lesson, view, receive, since } = listen(t); since();
+  const quiz = (stage, left) => ({ quiz: { id: 1, stage, left, eras: ['1920', '1930', '1940'] } });
+  lesson(quiz('notice', 5000)); assert.deepEqual(since(), ['quiz', '♪blue/quiz']);
+  lesson(quiz('ask', 20000)); receive({ type: 'quiz-count', count: { answered: 3, total: 9 } });
+  assert.deepEqual([since(14000), view.quizCount.answered], [['quizAsk'], 3]);
+  assert.deepEqual(since(6000), Array(5).fill('quizTick'));
+  lesson(quiz('result', 10000)); assert.deepEqual(since(9000), ['quizResult']);
+  lesson({}); assert.deepEqual([since(), view.quiz], [['♪blue/board'], null]);
 });
 
 test('soundtrack: raids sound only while the TV shows them, and a raid that was cut gets no result', t => {
@@ -217,7 +235,7 @@ test('soundtrack: the hidden lead stays hidden, the winner gets their theme', t 
   track.show.onSlide('winner'); assert.deepEqual(since(), ['winner', '♪show-blue/show']);
   track.show.onSlide('awards'); assert.deepEqual(track.show.onAwards(2), [0, .5]); assert.deepEqual(since(), ['award', 'award']);
   track.show.onSlide('stats'); assert.deepEqual(since(), ['♪show-blue/silent']);
-  lesson({ phase: 'lobby', left: null }); receive({ type: 'results', results: null }); assert.equal(since().at(-1), '♪blue/lobby');
+  lesson({ phase: 'lobby', left: null }); receive({ type: 'results', results: null }); assert.equal(since().at(-1), '♪lobby/lobby');
 });
 
 test('soundtrack: a TV that joins midway starts on the leader\'s music without replaying the past', t => {

@@ -60,6 +60,13 @@ export class GameState {
   }
   // The same question with its progress, mistakes and rest time. Memory words are shown once more.
   #resume(round, now) { return { ...round, resumed: true, ...(round.type === 'memory' ? { revealUntil: now + REVEAL_MS } : {}) }; }
+  // The class quiz covered the window: memory words that were showing are shown once more.
+  revealAgain(now = Date.now()) {
+    const { round } = this.#state;
+    if (round?.type !== 'memory' || round.complete) return false;
+    this.#publish({ round: { ...round, revealUntil: now + REVEAL_MS } });
+    return true;
+  }
   openRepair(kind, era, now = Date.now(), random = Math.random) {
     if (this.#state.terminalOpen || !this.hasSabotage(kind, era, now)) return false;
     this.#publish({ terminalOpen: true, terminal: null, round: createRepairRound(kind, era, random) });

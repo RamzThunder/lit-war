@@ -100,6 +100,20 @@ h3 em{font-style:normal;color:var(--faint);font-weight:400}
 .roster .more:hover{color:var(--text);background:var(--raised)}
 .roster .empty-note{color:var(--faint);font-size:13px;padding:6px 8px;display:block;height:auto}
 
+/* 긴급 기록 검증 설정 */
+.quizrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);gap:8px}
+.quizrow .card{padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.quizrow .quizeras{flex-direction:column;align-items:stretch;justify-content:center;gap:7px}
+.quizrow b{font-size:13px}.quizrow p{font-size:12px;line-height:1.4;color:var(--muted);margin-top:2px}
+.quizrow .btn{padding:8px 11px}
+.quizchips{display:flex;flex-wrap:wrap;gap:4px}
+.quizchips button{font:inherit;font-size:12px;border:0;padding:3px 9px;border-radius:99px;background:var(--raised);color:var(--muted);cursor:pointer}
+.quizchips button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:600}
+.switch{flex:none;width:40px;height:23px;padding:3px;border:0;border-radius:99px;background:var(--line);cursor:pointer}
+.switch i{display:block;width:17px;height:17px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.switch[aria-checked=true]{background:var(--text)}.switch[aria-checked=true] i{transform:translateX(17px);background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.switch i{transition:none}}
+
 /* 오른쪽 */
 .offstage{position:absolute!important;left:-10000px;top:0;width:320px;visibility:hidden}
 .raid .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -133,7 +147,8 @@ h3 em{font-style:normal;color:var(--faint);font-weight:400}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;max-width:calc(100% - 32px);padding:12px 20px;background:var(--text);color:var(--bg);font-weight:700;border-radius:10px;box-shadow:0 10px 30px #000a}
 
 @media(max-width:1180px){header .title,.sound b{display:none}main{grid-template-columns:240px minmax(0,1fr)}.col.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.eras{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:760px){main{display:flex;flex-direction:column;overflow:auto}.col{overflow:visible}.col+.col{border-left:0;border-top:1px solid var(--line)}.roster{grid-template-columns:1fr}header{gap:10px;padding:0 14px}.sound{padding:0;border:0}.sound label{display:none}}
+@media(max-width:1400px){.quizrow{grid-template-columns:1fr 1fr}.quizrow .quizeras{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){.quizrow{grid-template-columns:1fr}.quizrow .quizeras{grid-row:auto}main{display:flex;flex-direction:column;overflow:auto}.col{overflow:visible}.col+.col{border-left:0;border-top:1px solid var(--line)}.roster{grid-template-columns:1fr}header{gap:10px;padding:0 14px}.sound{padding:0;border:0}.sound label{display:none}}
 /* Students away from the game tab */
 .roster li.away{background:#e5484d26!important;box-shadow:inset 3px 0 0 var(--danger)}.roster li.away .st{color:#ff9d9f;font-weight:700}
 .c-danger{color:#ff9d9f}

@@ -323,6 +323,8 @@ test('teacher claims room: lobby blocks missions, start/pause/resume/end timer, 
   assert.equal(data(room.command('t', { type: 'start', minutes: 0 }, 10), 'error').message, '시간은 1~90분 사이로 정하세요.');
   const start = room.command('t', { type: 'start', minutes: 5 }, 1000);
   assert.deepEqual(data(start, 'lesson', '*').lesson, { phase: 'playing', durationMs: 300000, left: 300000, event: null, opening: null });
+  assert.equal(room.nextDeadline(), 76000, 'the first quiz with 75% of the time left');
+  room.lesson.quizMarks = [];
   assert.equal(room.nextDeadline(), 151000, 'auto alert at half of a short lesson');
   room.command('a', { type: 'open', era: '1920', ...near('1920') }, 2000);
   const paused = room.command('t', { type: 'pause' }, 61000);
