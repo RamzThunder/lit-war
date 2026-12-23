@@ -39,6 +39,12 @@ class Spectator extends Phaser.Scene {
     if (!actor.target) { actor.sprite.setPosition(player.x, player.y).setVisible(true); actor.label.setVisible(true); }
     actor.target = player; actor.receivedAt = performance.now();
   }
+  // A replay knows where everyone was at every moment, so its figures are put right there
+  // instead of running after the last position they heard of.
+  place(role, player) {
+    this.move(role, player);
+    this.actors[role]?.sprite.setPosition(player.x, player.y);
+  }
   shock({ stolen, defender }) {
     const actor = this.actors.defender;
     if (!actor) return;
@@ -137,6 +143,8 @@ export function createSpectator(parent) {
   return {
     show: raid => run(s => s.show(raid)),
     move: (role, player) => run(s => s.move(role, player)),
+    place: (role, player) => run(s => s.place(role, player)),
+    pace: speed => run(s => { s.anims.globalTimeScale = speed; }),
     shock: event => run(s => s.shock(event)),
     clear: () => run(s => s.clear()),
     ready: fn => run(() => fn()),

@@ -14,6 +14,8 @@ export default {
     if (url.pathname === '/api/health') return Response.json({ ok: true });
     if (url.pathname.startsWith('/openings/') || url.pathname.startsWith('/endings/')) return serveVideo(request, env);
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
+    // The address students type from the TV, /7392. Pages and files answer before the worker runs.
+    if (/^\/[A-Za-z0-9]{4,12}$/.test(url.pathname)) return env.ASSETS.fetch(new Request(new URL('/', url), request));
     return env.ASSETS.fetch(request);
   },
 };
@@ -75,8 +77,8 @@ export class Classroom extends DurableObject {
     this.ctx.acceptWebSocket(server);
     const id = crypto.randomUUID();
     let welcome;
-    try { welcome = this.room.joinTeacher(id, await sha256(`${this.ctx.id}:${key}`)); }
-    catch (error) { this.send(server, { type: 'error', fatal: true, message: error.message }); server.close(4001, 'Join rejected'); return new Response(null, { status: 101, webSocket: client }); }
+    try { welcome = this.room.joinTeacher(id, await sha256(`${this.ctx.id}:${key}`), Date.now(), { fresh: url.searchParams.has('fresh') }); }
+    catch (error) { this.send(server, { type: 'error', fatal: true, message: error.message, ...(error.taken ? { taken: true } : {}) }); server.close(4001, 'Join rejected'); return new Response(null, { status: 101, webSocket: client }); }
     this.sockets.set(id, server);
     server.serializeAttachment({ id, teacher: true });
     this.send(server, welcome);

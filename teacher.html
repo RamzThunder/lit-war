@@ -16,11 +16,11 @@
 
   <section id="join" class="join">
     <h1>교실 열기</h1>
-    <p>학생은 선생님이 연 방에만 들어올 수 있어요. 방을 열고 <b>📺 TV 화면 열기</b>를 누르면 교실 TV에 방 코드와 QR 코드가 나와요. 처음 들어가면 입력한 비밀번호가 이 방의 교사 비밀번호가 됩니다.</p>
+    <p>학생은 선생님이 연 방에만 들어올 수 있어요. 교사 비밀번호를 정하고 아래 버튼을 누르면 입장 주소와 QR 코드가 나오는 TV 화면이 새 창으로 열려요. 이미 연 방으로 돌아가려면 그 방 코드와 비밀번호를 넣으세요.</p>
     <form id="join-form">
-      <label>방 코드 <span class="room-row"><input id="room" required minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="CLASS301" autocomplete="off"><button id="new-room" type="button" class="btn ghost">새 코드</button></span></label>
+      <label>방 코드 <span class="room-row"><input id="room" required minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="7392" autocomplete="off"><button id="new-room" type="button" class="btn ghost">새 코드</button></span></label>
       <label>교사 비밀번호 <input id="key" type="password" required minlength="4" maxlength="32" placeholder="4자 이상"></label>
-      <button type="submit" class="btn primary">들어가기</button>
+      <button id="enter" type="submit" class="btn primary">📺 교실 열기</button>
       <p id="join-error" class="error" role="alert"></p>
     </form>
   </section>
@@ -54,8 +54,8 @@
         </div>
       </div>
       <div>
-        <h3>학생 입장 <em>QR · 코드</em></h3>
-        <div class="entry"><div class="qr" id="entry-qr"></div><div><span class="sys" id="entry-code"></span><span><button id="qr-big" type="button" class="link">QR 크게 보기</button> · <button id="copy-code" type="button" class="link">코드 복사</button></span></div></div>
+        <h3>학생 입장 <em>QR · 주소</em></h3>
+        <div class="entry"><div class="qr" id="entry-qr"></div><div><span id="entry-host" class="host"></span><span class="sys" id="entry-code"></span><span><button id="qr-big" type="button" class="link">QR 크게 보기</button> · <button id="copy-code" type="button" class="link">주소 복사</button></span></div></div>
       </div>
       <p class="note">TV 화면은 보기 전용이에요. 버튼이 없고 이 화면과 같은 내용을 크게 보여 줘요. 소리는 TV 화면을 한 번 클릭하면 나와요.</p>
     </aside>
@@ -99,7 +99,7 @@
   <div id="away-banner" class="away-banner" role="alert" hidden><b>🚨 수업 이탈</b><span id="away-names"></span></div>
 
   <div id="menu" class="menu" hidden><button type="button" id="menu-kick">이 학생 퇴장시키기</button></div>
-  <dialog id="qr-dialog" class="qr-dialog"><div class="qr" id="qr-dialog-code"></div><div><span class="sys" id="qr-dialog-room"></span><p id="qr-dialog-host"></p><button type="button" class="btn" id="qr-close">닫기</button></div></dialog>
+  <dialog id="qr-dialog" class="qr-dialog"><div class="qr" id="qr-dialog-code"></div><div><p>QR을 찍거나 주소창에 입력하세요</p><p id="qr-dialog-host" class="host"></p><span class="sys" id="qr-dialog-room"></span><button type="button" class="btn" id="qr-close">닫기</button></div></dialog>
   <div id="toast" class="toast" role="alert" hidden></div>
   <script type="module" src="/src/teacher/teacher.js"></script>
 </body>

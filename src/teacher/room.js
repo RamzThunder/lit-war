@@ -25,15 +25,17 @@ export function createRoom({ boardMs = 0 } = {}) {
   const listeners = new Set();
   const emit = (type, detail = {}) => { for (const fn of listeners) fn(type, detail); };
   const view = { room: '', lesson: null, endsAt: null, eventEndsAt: null, scores: null, ending: null, results: null, roster: [], feed: [], contam: [], raids: new Map(), watching: null, result: null, sound: null, quiz: null, quizPlan: null, quizCount: null };
-  let socket = null, key = '', retry = 0, fatal = false, heartbeat = null, turnTimer = null, boardUntil = 0;
+  let socket = null, key = '', fresh = false, retry = 0, fatal = false, heartbeat = null, turnTimer = null, boardUntil = 0;
 
   const send = data => { if (socket?.readyState !== WebSocket.OPEN) return false; socket.send(JSON.stringify(data)); return true; };
-  function connect(room = view.room, password = key) {
-    view.room = room; key = password; fatal = false;
+  // `onlyNew` refuses a code that was used before, until the room has let us in.
+  function connect(room = view.room, password = key, onlyNew = fresh) {
+    view.room = room; key = password; fresh = onlyNew; fatal = false;
     emit('status', { text: retry ? `재접속 중 (${retry}/5)…` : '접속 중…', ok: false });
     const url = new URL(`/api/rooms/${room}`, location.href);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     url.searchParams.set('role', 'teacher'); url.searchParams.set('key', key);
+    if (fresh) url.searchParams.set('fresh', '1');
     socket?.close();
     const ws = new WebSocket(url); socket = ws;
     ws.addEventListener('message', ({ data }) => { if (socket === ws) handle(JSON.parse(data)); });
@@ -94,7 +96,7 @@ export function createRoom({ boardMs = 0 } = {}) {
   function handle(event) {
     switch (event.type) {
       case 'teacher-welcome':
-        retry = 0; store.set('teacher-room', view.room); store.set('teacher-key', key);
+        retry = 0; fresh = false; store.set('teacher-room', view.room); store.set('teacher-key', key);
         Object.assign(view, { scores: event.scores, ending: event.ending ?? null, results: event.results ?? null, roster: stampAway(event.roster), feed: event.feed ?? [], contam: event.contam ?? [], sound: event.sound ?? null, quizPlan: event.quizPlan ?? null, quizCount: event.quizCount ?? null });
         setLesson(event.lesson);
         view.raids.clear(); view.watching = null; view.result = null; clearTimeout(turnTimer); boardUntil = 0;
@@ -134,7 +136,7 @@ export function createRoom({ boardMs = 0 } = {}) {
       case 'watch-end': endRaid(event); break;
       case 'error':
         if (event.fatal) { fatal = true; clearInterval(heartbeat); }
-        emit('error', { message: event.message, fatal: Boolean(event.fatal) });
+        emit('error', { message: event.message, fatal: Boolean(event.fatal), taken: Boolean(event.taken) });
         break;
     }
   }
@@ -145,4 +147,13 @@ export function createRoom({ boardMs = 0 } = {}) {
 export const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 export const timeLeft = view => (view.endsAt != null ? view.endsAt - performance.now() : view.lesson?.left ?? null);
 export const feedTime = at => new Date(at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-export const joinUrl = room => { const url = new URL('/', location.href); url.searchParams.set('room', room); return url.href; };
+// Four digits: quick to type on any keyboard, with no Korean/English switch and no look-alikes.
+export const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
+// The QR goes straight to the game. By hand students type the shorter address: gugeo.party
+// forwards number codes to the game (dist/_redirects in the gugeo repo).
+const GAME_HOST = '2030.gugeo.party', SHORT_HOST = 'gugeo.party';
+export const joinUrl = room => new URL(`/${room}`, location.href).href;
+export function joinHost(room, host = location.host) {
+  if (/^(localhost|[\d.]+)(:\d+)?$/.test(host)) return host;
+  return /^[1-9]\d{3}$/.test(room) ? SHORT_HOST : GAME_HOST;
+}

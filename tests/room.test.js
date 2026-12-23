@@ -8,7 +8,8 @@ import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
 import { createFrequencyRound, frequencyRecords } from '../src/prototype/minigames/frequency.js';
-import { FLAWLESS_POINTS, MISSION_POINTS, toNextRaid, toNextSabotage } from '../src/shared/rules.js';
+import { FLAWLESS_POINTS, MAX_PLAYERS, MISSION_POINTS, toNextRaid, toNextSabotage } from '../src/shared/rules.js';
+import { joinHost, newCode } from '../src/teacher/room.js';
 const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS;
 const near = era => { const t=terminalFor(era); return [-58,50].map(dy=>({x:t.x,y:t.y+dy})).find(p=>validPosition(p.x,p.y)&&isNearTerminal(p,t)); };
 const progress = ({ done, total, ready }) => ({ done, total, ready });
@@ -29,10 +30,10 @@ test('capacity, duplicate names, alternating teams and profile reuse on rejoin',
   const room = new RoomEngine();
   room.join('one', '학생1', 'token1', 0);
   assert.throws(() => room.join('two', '학생1', 'token2', 0));
-  for (let i = 2; i <= 30; i++) room.join(String(i), `학생${i}`, `token${i}`, 0);
-  assert.throws(() => room.join('31', '학생31', 'token31', 0));
+  for (let i = 2; i <= MAX_PLAYERS; i++) room.join(String(i), `학생${i}`, `token${i}`, 0);
+  assert.throws(() => room.join('more', '더', 'more', 0), /35명/);
   const teams = room.players().map(p => p.team);
-  assert.equal(teams.filter(t => t === 'blue').length, 15);
+  assert.equal(teams.filter(t => t === 'blue').length, 18, 'an odd class splits 18 to 17');
   const team = room.me('one').team;
   room.remove('one'); room.join('again', '학생1', 'token1', 0);
   assert.equal(room.me('again').team, team, 'same token keeps its team');
@@ -548,9 +549,7 @@ test('results name awards and the best moment, and give each student their own c
   room.command('t', { type: 'ending' }, flipAt + 2000);
   const out = room.command('t', { type: 'reveal' }, flipAt + 3000);
   const shared = data(out, 'results', 't').results;
-  assert.equal(shared.highlight.kind, 'flip');
-  assert.deepEqual(shared.highlight.flip, { name: 'A', era: '1920', seconds: 12 });
-  assert.match(shared.highlight.text, /종료 12초 전, A이\(가\) 1920년대를 뒤집었어요/);
+  assert.deepEqual(shared.blow, { name: 'A', team: 'blue', era: '1920', from: 'red', at: 48, left: 1 });
   const restorer = shared.awards.find(award => award.id === 'restorer');
   assert.deepEqual([restorer.name, restorer.value], ['A', 2]);
   assert.equal(JSON.stringify(shared).includes('"ta"'), false);
@@ -560,6 +559,7 @@ test('results name awards and the best moment, and give each student their own c
   room.command('t', { type: 'reset' }, flipAt + 5000);
   assert.equal(room.lesson.results, null);
   assert.equal(room.lesson.highlight, null);
+  assert.deepEqual([room.lesson.takes, room.lesson.flow], [{}, null]);
   assert.equal(room.profiles.get('ta').stats.clutch, 0);
 });
 
@@ -630,4 +630,53 @@ test('the TV volume is kept with the room, clamped, and never sent to students',
   assert.deepEqual(room.teacherWelcome(0).sound, { music: 100, effects: 33, muted: true }, 'a new game keeps the volume');
   assert.equal('sound' in room.lessonView(0), false);
   assert.equal(room.command('a', { type: 'sound', music: 0, effects: 0 }, 0).some(o => o.data.type === 'sound'), false, 'students cannot set it');
+});
+test('a new number code never lands in a room that was used before', () => {
+  const room = new RoomEngine();
+  room.joinTeacher('t', 'hash', 0, { fresh: true });
+  assert.equal(room.open, true);
+  assert.throws(() => room.joinTeacher('t2', 'hash', 0, { fresh: true }), error => error.taken === true);
+  assert.equal(room.isTeacher('t2'), false);
+  room.joinTeacher('t2', 'hash', 0);  // going back to the room still works
+  assert.equal(room.isTeacher('t2'), true);
+});
+test('students type the short address for number codes, and codes are four digits', () => {
+  assert.equal(joinHost('7392', '2030.gugeo.party'), 'gugeo.party');
+  assert.equal(joinHost('7392', 'lit-war-multiplayer.gugeo.workers.dev'), 'gugeo.party');
+  assert.equal(joinHost('CLASS301', '2030.gugeo.party'), '2030.gugeo.party');
+  assert.equal(joinHost('0123', '2030.gugeo.party'), '2030.gugeo.party');  // gugeo.party forwards 1–9 only
+  assert.equal(joinHost('7392', '127.0.0.1:5173'), '127.0.0.1:5173');
+  for (let i = 0; i < 200; i++) assert.match(newCode(), /^[1-9]\d{3}$/);
+});
+test('the winning blow is the winners\' last mission that took an era they kept', () => {
+  const room = lessonRoom(), at = seconds => 1000 + seconds * 1000;
+  const act = (id, era, seconds) => { room.tick(at(seconds)); return mission(room, id, era, at(seconds)); };
+  act('a', '1920', 5);                         // blue takes 1920
+  act('b', '1930', 8);                         // red takes 1930
+  act('c', '1930', 10); act('c', '1930', 12);  // blue takes it over
+  act('c', '1930', 15);                        // more of the same is no new blow
+  act('b', '1950', 20);                        // red's last one, but red loses
+  room.tick(at(60));
+  assert.equal(room.lesson.phase, 'ended');
+  const blow = data(room.command('t', { type: 'reveal' }, at(61)), 'results', 't').results.blow;
+  assert.deepEqual(blow, { name: 'C', team: 'blue', era: '1930', from: 'tie', at: 12, left: 48 });
+});
+test('an era that was taken back leaves no winning blow behind', () => {
+  const room = lessonRoom();
+  mission(room, 'a', '1920', 6000);
+  room.scores['1920'].red = 50; room.tick(7000);   // a raid turned it
+  assert.deepEqual(room.lesson.takes, {});
+  room.scores['1920'].red = 0; room.tick(8000);    // and turned it back
+  room.command('t', { type: 'end' }, 9000);
+  assert.equal(data(room.command('t', { type: 'reveal' }, 9500), 'results', 't').results.blow, null);
+});
+test('the course of the game is sampled, leaves out pauses, and goes to teachers only', () => {
+  const room = lessonRoom(), at = seconds => 1000 + seconds * 1000;
+  for (const seconds of [4, 6, 8, 12]) { mission(room, 'a', '1920', at(seconds)); room.tick(at(seconds) + 10); }
+  room.command('t', { type: 'pause' }, at(20)); room.tick(at(50)); room.command('t', { type: 'resume' }, at(100));
+  mission(room, 'b', '1930', at(105)); room.tick(at(105) + 10);  // 25 seconds of play
+  room.tick(at(111)); room.tick(at(141));                        // hidden from 30 on, over at 60
+  const out = room.command('t', { type: 'reveal' }, at(145)), { flow } = data(out, 'results', 't').results;
+  assert.deepEqual(flow, { points: [[0, 0, 0], [6, 2 * FLAWLESS, 0], [12, 4 * FLAWLESS, 0], [25, 4 * FLAWLESS, FLAWLESS], [60, 4 * FLAWLESS, FLAWLESS]], marks: [['sealed', 31, 60]], played: 60 });
+  assert.equal(data(out, 'results', 'a').results.flow, undefined);
 });

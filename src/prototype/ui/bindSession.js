@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../../shared/rules.js';
 export function bindSession(state) {
   const dialog = document.querySelector('#join-room');
   const error = document.querySelector('#join-feedback');
@@ -15,7 +16,7 @@ export function bindSession(state) {
   let wasConnected = false;
   state.subscribeSession(session => {
     document.querySelector('#connection-label').textContent = session.online ? session.status : 'LOCAL SESSION';
-    document.querySelector('#connection-mode').textContent = session.online ? `${session.room} · ${session.players.size}/30명` : '싱글플레이';
+    document.querySelector('#connection-mode').textContent = session.online ? `${session.room} · ${session.players.size}/${MAX_PLAYERS}명` : '싱글플레이';
     document.querySelector('#open-join').textContent = session.online ? '접속 관리' : '교실 입장';
     document.querySelector('#leave-room').hidden = !session.online;
     error.textContent = session.online ? session.status : '';
@@ -23,11 +24,13 @@ export function bindSession(state) {
     wasConnected = session.connected;
   });
   dialog.addEventListener('close', () => document.querySelector('#game').focus({ preventScroll: true }));
-  // QR / link from the classroom TV: /?room=CODE opens the dialog with the code filled in.
-  const linked = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
-  if (linked && /^[A-Z0-9]{4,12}$/.test(linked)) {
+  // The address on the classroom TV (/CODE, or the older /?room=CODE) opens the dialog with the
+  // code filled in; gugeo.party's 학생 입장 button (/?join) opens it empty.
+  const params = new URLSearchParams(location.search);
+  const linked = (params.get('room') ?? location.pathname.slice(1)).trim().toUpperCase();
+  if (/^[A-Z0-9]{4,12}$/.test(linked)) {
     document.querySelector('#room-code').value = linked;
     dialog.showModal();
     document.querySelector('#nickname').focus();
-  }
+  } else if (params.has('join')) dialog.showModal();
 }

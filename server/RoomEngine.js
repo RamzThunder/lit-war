@@ -1,13 +1,13 @@
 import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
-import { eraOwner, heldCount } from '../src/shared/eras.js';
-import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
+import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
+import { MAX_PLAYERS, BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
 import { judge, pickEras } from './quiz.js';
 import { buildResults, newStats, personalResult } from './results.js';
 import { clipTrack, newTrack, recordMove, recordShock } from './replay.js';
 export { validPosition };
-export const MAX_PLAYERS = 30;
+export { MAX_PLAYERS };
 export const TEAMS = ['blue', 'red'];
 export const RULES = Object.freeze({
   sabotageEvery: SABOTAGE_EVERY, raidFirst: RAID_FIRST, raidEvery: RAID_EVERY,
@@ -39,7 +39,8 @@ const noQuiz = () => ({ quiz: null, quizDue: false, quizMarks: [], quizAsked: []
 const QUIZ_STAGE_MS = { notice: QUIZ_NOTICE_MS, ask: QUIZ_ASK_MS, hold: QUIZ_HOLD_MS, result: QUIZ_RESULT_MS };
 const ANSWERING = new Set(['ask', 'hold']); // students cannot pick in `hold`, but an answer sent at the last moment still arrives
 // The teacher's settings stay with the room; `eras` null asks about every era.
-const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, sound: null, quizSet: { auto: true, eras: null }, ...noQuiz(), ...UNSEALED });
+const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, takes: {}, flow: null, playedMs: null, sound: null, quizSet: { auto: true, eras: null }, ...noQuiz(), ...UNSEALED });
+const FLOW_STEP_S = 5;  // the graph takes a new point this often at most
 // The team holding more eras wins; an equal count (including 0:0) is the draw ending.
 export const endingFilm = scores => {
   const blue = heldCount(scores, ERAS, 'blue'), red = heldCount(scores, ERAS, 'red');
@@ -74,7 +75,7 @@ export class RoomEngine {
   get open() { return Boolean(this.lesson.keyHash); }
   assertOpen() { if (!this.open) throw new Error('아직 열리지 않은 방이에요. 교실 TV에 나온 방 코드를 확인하세요.'); }
   join(id, name, token, now = Date.now()) {
-    if (this.sessions.size >= MAX_PLAYERS) throw new Error('방 인원이 30명으로 가득 찼습니다.');
+    if (this.sessions.size >= MAX_PLAYERS) throw new Error(`방 인원이 ${MAX_PLAYERS}명으로 가득 찼습니다.`);
     if ([...this.sessions.values()].some(s => s.name === name && s.token !== token)) throw new Error('이미 사용 중인 닉네임입니다.');
     let profile = this.profiles.get(token);
     if (!profile) { profile = newProfile(name, this.pickTeam()); this.profiles.set(token, profile); }
@@ -89,7 +90,9 @@ export class RoomEngine {
   }
   // ---- teacher -------------------------------------------------------------------------
   // The first teacher sets the room password (hashed by the worker); later teachers must match.
-  joinTeacher(id, keyHash, now = Date.now()) {
+  // `fresh` asks for a room nobody has used: number codes are short, so one can come up twice.
+  joinTeacher(id, keyHash, now = Date.now(), { fresh = false } = {}) {
+    if (fresh && this.open) throw Object.assign(new Error('이미 쓰던 방 코드예요. 새 코드로 다시 열어 주세요.'), { taken: true });
     if (this.lesson.keyHash && this.lesson.keyHash !== keyHash) throw new Error('교사 비밀번호가 달라요.');
     if (!this.lesson.keyHash) {
       this.lesson.keyHash = keyHash;
@@ -164,24 +167,55 @@ export class RoomEngine {
     profile.stats[key] += amount; this.dirty.add(token);
   }
   // Keeps the single most dramatic play; a later play wins an equal weight.
-  #moment(weight, kind, text, team, flip = null) {
+  #moment(weight, kind, text, team) {
     if (this.lesson.highlight && this.lesson.highlight.weight > weight) return;
-    this.lesson.highlight = { weight, kind, text, team, flip }; this.lessonDirty = true;
+    this.lesson.highlight = { weight, kind, text, team }; this.lessonDirty = true;
   }
-  // Taking an era from the other team during the hidden last 30 seconds is the top moment.
-  #noteFlip(s, era, before, now) {
-    const team = s.profile.team;
-    if (!this.lesson.sealed || before === team || before === 'empty' || eraOwner(this.scores[era]) !== team) return;
-    const seconds = Math.max(1, Math.ceil((this.lesson.endsAt - now) / 1000));
-    this.#moment(90, 'flip', `종료 ${seconds}초 전, ${s.name}이(가) ${era}년대를 뒤집었어요!`, team, { name: s.name, era, seconds });
+  // Milliseconds of play so far. Pauses do not count.
+  #played(now) {
+    const { durationMs, endsAt, remainMs } = this.lesson;
+    return Math.min(durationMs, durationMs - (endsAt == null ? remainMs ?? 0 : endsAt - now));
   }
-  // The replay is only drawn on the TV, so it stays off student sockets.
+  // The last mission that took each era. #trace drops the ones the other team took back.
+  #noteTake(s, era, before, now) {
+    const { team } = s.profile;
+    if (this.lesson.phase !== 'playing' || before === team || eraOwner(this.scores[era]) !== team) return;
+    this.lesson.takes[era] = { name: s.name, team, from: before, at: this.#played(now) }; this.lessonDirty = true;
+  }
+  // The winning blow: the winners' last mission that took an era they then kept to the end. In a
+  // draw it can be either team's.
+  #winningBlow() {
+    const winner = { guardian: 'blue', luddite: 'red' }[endingFilm(this.scores)];
+    const [last] = Object.entries(this.lesson.takes)
+      .filter(([era, take]) => eraOwner(this.scores[era]) === take.team && (!winner || take.team === winner))
+      .sort(([, a], [, b]) => b.at - a.at);
+    if (!last) return null;
+    const [era, { name, team, from, at }] = last;
+    return { name, team, era, from, at: Math.round(at / 1000), left: Math.max(1, Math.ceil((this.lesson.playedMs - at) / 1000)) };
+  }
+  // How the lesson went, for the graph on the last screen: [second, blue total, red total], and
+  // when the quiz, the alert and the hidden scores were on. Sampled, so a long lesson stays small.
+  #trace(now, over = false) {
+    const { flow, takes, phase, durationMs, quiz, event, sealed } = this.lesson;
+    for (const [era, take] of Object.entries(takes)) if (eraOwner(this.scores[era]) !== take.team) { delete takes[era]; this.lessonDirty = true; }
+    if (!flow || (phase !== 'playing' && !over)) return;
+    const second = Math.round(this.#played(now) / 1000), mark = flow.marks.at(-1), open = mark?.[2] == null ? mark : null;
+    const kind = over ? null : quiz ? 'quiz' : event ? 'alert' : sealed ? 'sealed' : null;
+    if ((open?.[0] ?? null) !== kind) {
+      if (open) open[2] = second;
+      if (kind) flow.marks.push([kind, second, null]);
+      this.lessonDirty = true;
+    }
+    const [at, ...before] = flow.points.at(-1), totals = TEAMS.map(team => teamTotal(this.scores, ERAS, team));
+    if (!over && (second - at < Math.max(FLOW_STEP_S, durationMs / 240000) || totals.every((total, i) => total === before[i]))) return;
+    flow.points.push([second, ...totals]); this.lessonDirty = true;
+  }
+  // The replay and the graph are only drawn on the TV, so they stay off student sockets.
   #teacherResults() {
-    const { results, replay } = this.lesson;
+    const { results, replay, flow, playedMs } = this.lesson;
     if (!results) return null;
-    if (!replay) return results;
-    const { weight, ...clip } = replay;
-    return { ...results, replay: clip };
+    const { weight, ...clip } = replay ?? {};
+    return { ...results, ...(replay ? { replay: clip } : {}), ...(flow ? { flow: { ...flow, played: Math.round(playedMs / 1000) } } : {}) };
   }
   #keepReplay(raidId, endedAt, weight) {
     const track = this.raidTracks.get(raidId);
@@ -190,7 +224,7 @@ export class RoomEngine {
     this.lesson.replay = clipTrack(track, endedAt, weight); this.lessonDirty = true;
   }
   #reveal(now) {
-    const { results, awardTokens } = buildResults({ scores: this.scores, eras: ERAS, profiles: this.profiles, contam: this.contamLog, highlight: this.lesson.highlight, film: this.lesson.ending?.film ?? endingFilm(this.scores), at: now });
+    const { results, awardTokens } = buildResults({ scores: this.scores, eras: ERAS, profiles: this.profiles, highlight: this.lesson.highlight, blow: this.#winningBlow(), film: this.lesson.ending?.film ?? endingFilm(this.scores), at: now });
     Object.assign(this.lesson, UNSEALED, { results, awardTokens }); this.lessonDirty = true;
     const personal = [...this.sessions].map(([to, s]) => ({ to, data: { type: 'results', results, mine: personalResult(results, awardTokens, s.profile, s.token) } }));
     return [this.#lessonMessage(now), ...this.#scoresOut(), ...this.#endingOut(), ...this.#toTeachers({ type: 'results', results: this.#teacherResults() }), ...personal, ...this.#feed('📊 최종 결과 공개', 'lesson', now)];
@@ -213,7 +247,7 @@ export class RoomEngine {
     return out;
   }
   #setPhase(phase, now, patch = {}) {
-    if (phase === 'ended') this.#sealScores();
+    if (phase === 'ended') { this.#sealScores(); this.#trace(now, true); patch.playedMs = this.#played(now); }
     // Only a pause keeps a quiz: it goes on where it stopped.
     Object.assign(this.lesson, { phase }, phase === 'playing' || phase === 'paused' ? {} : noQuiz(), patch); this.lessonDirty = true;
     // Away warnings only matter while students should be watching or playing.
@@ -223,7 +257,7 @@ export class RoomEngine {
   }
   #reset(now) {
     const out = this.#halt(now, '선생님이 게임을 초기화했어요.');
-    Object.assign(this.lesson, UNSEALED, { highlight: null, replay: null });
+    Object.assign(this.lesson, UNSEALED, { highlight: null, replay: null, takes: {}, flow: null, playedMs: null });
     this.raidTracks.clear();
     this.scores = emptyScores(); this.scoresDirty = true;
     for (const [token, p] of this.profiles) { Object.assign(p, { sabotageRights: 0, raidRights: 0, trap: null, awayCount: 0, stats: newStats(), game: newGame() }); this.dirty.add(token); }
@@ -259,7 +293,7 @@ export class RoomEngine {
         const minutes = Math.round(Number(message.minutes));
         if (!Number.isFinite(minutes) || minutes < 1 || minutes > 90) return error('시간은 1~90분 사이로 정하세요.');
         const durationMs = minutes * 60000;
-        return [...this.#setPhase('playing', now, { durationMs, endsAt: now + durationMs, remainMs: null, event: null, eventFired: false, opening: null, ...noQuiz(), quizMarks: quizMarks(durationMs), ...UNSEALED }), ...this.#scoresOut(), ...this.#endingOut(), ...this.#toTeachers({ type: 'results', results: null })];
+        return [...this.#setPhase('playing', now, { durationMs, endsAt: now + durationMs, remainMs: null, event: null, eventFired: false, opening: null, ...noQuiz(), quizMarks: quizMarks(durationMs), takes: {}, flow: { points: [[0, ...TEAMS.map(team => teamTotal(this.scores, ERAS, team))]], marks: [] }, playedMs: null, ...UNSEALED }), ...this.#scoresOut(), ...this.#endingOut(), ...this.#toTeachers({ type: 'results', results: null })];
       }
       case 'pause':
         if (phase !== 'playing') return error('진행 중일 때만 멈출 수 있어요.');
@@ -602,6 +636,7 @@ export class RoomEngine {
     if (!this.lesson.quiz) out.push(...this.#quizTick(now));
     if (this.lesson.phase === 'playing' && now >= this.lesson.endsAt - RULES.sealScoresMs && now < this.lesson.endsAt && this.#sealScores()) out.push(this.#lessonMessage(now), ...this.#feed('🔒 마지막 30초 · 학생과 TV의 점수를 가렸어요', 'lesson', now));
     if (this.lesson.phase === 'playing' && now >= this.lesson.endsAt) out.push(...this.#halt(now, '시간이 다 됐어요!'), ...this.#setPhase('ended', now, { endsAt: null, remainMs: null }));
+    this.#trace(now);
     return out;
   }
   get #quizComing() { return Boolean(this.lesson.quiz || this.lesson.quizDue); }
@@ -683,7 +718,7 @@ export class RoomEngine {
     this.#stat(s.token, 'points', round.points);
     if (!round.mistakes) this.#stat(s.token, 'flawless');
     if (this.lesson.sealed) this.#stat(s.token, 'clutch');
-    this.#noteFlip(s, round.era, before, now);
+    this.#noteTake(s, round.era, before, now);
     const rights = [];
     if (raidsEarned(missions) > raidsEarned(missions - 1)) { s.profile.raidRights++; rights.push('raid'); }
     if (sabotagesEarned(missions) > sabotagesEarned(missions - 1)) { s.profile.sabotageRights++; rights.push('sabotage'); }
@@ -766,10 +801,8 @@ export class RoomEngine {
     const def = defender.profile.team, att = s.profile.team;
     const era = ERAS.reduce((best, e) => (this.scores[e][def] > this.scores[best][def] ? e : best), ERAS[0]);
     const stolen = Math.min(RULES.steal, this.scores[era][def]);
-    const before = eraOwner(this.scores[era]);
     this.scores[era][def] -= stolen; this.scores[era][att] += stolen; raid.stolen += stolen; this.scoresDirty = true;
     this.#stat(s.token, 'shocks'); this.#stat(s.token, 'stolen', stolen); this.#stat(defender.token, 'lost', stolen);
-    this.#noteFlip(s, era, before, now);
     const track = this.raidTracks.get(raid.id);
     if (track) recordShock(track, now, stolen, defender.player);
     const data = { type: 'shock', shocks: raid.shocks, maxShocks: RULES.maxShocks, stunMs: RULES.stunMs, recoveryMs: RULES.recoveryMs, invulnMs: RULES.invulnMs, stolen, era, defender: { id: defender.id, ...defender.player } };

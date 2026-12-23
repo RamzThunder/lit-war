@@ -1,12 +1,12 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../shared/system.css';
 import './teacher.css';
-import qrcode from 'qrcode-generator';
+import { joinQr } from './joinQr.js';
 import { ERAS, eraLabel } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { quizFits, quizMarks } from '../shared/rules.js';
-import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from './room.js';
+import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinHost, newCode, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -286,18 +286,18 @@ $('#sound-mute').addEventListener('click', () => changeSound({ muted: !tvSound.m
 
 // ---- join code + QR ------------------------------------------------------------------
 function renderEntry() {
-  const qr = qrcode(0, 'M'); qr.addData(joinUrl(view.room)); qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  const svg = joinQr(view.room);
   $('#entry-qr').innerHTML = svg; $('#qr-dialog-code').innerHTML = svg;
   $('#entry-code').textContent = view.room; $('#qr-dialog-room').textContent = view.room;
-  $('#qr-dialog-host').textContent = `${location.host} → 교실 입장`;
+  $('#entry-host').textContent = $('#qr-dialog-host').textContent = `${joinHost(view.room)}/`;
   $('#room-label').innerHTML = '입장 코드 <b class="sys"></b>'; $('#room-label b').textContent = view.room;
 }
 $('#qr-big').addEventListener('click', () => $('#qr-dialog').showModal());
 $('#qr-close').addEventListener('click', () => $('#qr-dialog').close());
-$('#copy-code').addEventListener('click', async () => { try { await navigator.clipboard.writeText(view.room); flash('입장 코드를 복사했어요.'); } catch { flash(`입장 코드: ${view.room}`); } });
+$('#copy-code').addEventListener('click', async () => { const address = `${joinHost(view.room)}/${view.room}`; try { await navigator.clipboard.writeText(address); flash('학생 입장 주소를 복사했어요.'); } catch { flash(`학생 입장 주소: ${address}`); } });
 // The TV window inherits this tab's sessionStorage (room + password), so it logs in by itself.
-$('#open-tv').addEventListener('click', () => window.open(`/tv.html?room=${view.room}`, 'lit-war-tv'));
+const openTv = () => window.open(`/tv.html?room=${view.room}`, 'lit-war-tv');
+$('#open-tv').addEventListener('click', openTv);
 
 // ---- socket events -------------------------------------------------------------------
 room.subscribe(async (type, detail) => {
@@ -306,6 +306,10 @@ room.subscribe(async (type, detail) => {
     case 'welcome':
       $('#join').hidden = true; $('#dash').hidden = false; $('#open-tv').hidden = false; $('#sound').hidden = false;
       renderEntry(); renderLesson(); renderQuiz(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
+      if (made) {  // a room opened just now: its TV screen with the QR code comes right along
+        made = null; history.replaceState(null, '', location.pathname);
+        if (!openTv()) flash('브라우저가 새 창을 막았어요. 오른쪽 위 📺 TV 화면 열기를 눌러 주세요.');
+      }
       break;
     case 'lesson': renderLesson(); renderQuiz(); break;
     case 'quiz-plan': case 'quiz-count': renderQuiz(); break;
@@ -323,6 +327,7 @@ room.subscribe(async (type, detail) => {
     case 'watch-move': spectator?.move(detail.role, detail.player); break;
     case 'watch-shock': spectator?.shock(detail); renderRaid(); break;
     case 'error':
+      if (detail.taken && tries++ < 5) { suggestCode(); openRoom(); break; }
       if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#open-tv').hidden = true; $('#sound').hidden = true; $('#join-error').textContent = detail.message; $('#conn').textContent = '접속 전'; $('#conn').className = 'conn'; }
       else flash(detail.message);
       break;
@@ -346,15 +351,23 @@ $('#event').addEventListener('click', () => { if (confirm('지금 1분 오염 �
 $('#reset').addEventListener('click', () => { if (confirm('모든 점수와 학생 미션 기록을 0으로 되돌릴까요? 팀 배정은 유지됩니다.')) room.send({ type: 'reset' }); });
 $('#join-form').addEventListener('submit', event => {
   event.preventDefault();
-  $('#join-error').textContent = '';
-  room.connect($('#room').value.trim().toUpperCase(), $('#key').value);
+  $('#join-error').textContent = ''; tries = 0;
+  openRoom();
 });
-// Random code without look-alike characters (0/O, 1/I/L) so students can type it from the TV.
-const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-$('#new-room').addEventListener('click', () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  $('#room').value = [...bytes].map(b => CODE_CHARS[b % CODE_CHARS.length]).join('');
-});
+// `made` is the code this page suggested. Opening it makes a new room; any other code is a room to go back to.
+let made = null, tries = 0;
+function suggestCode() { made = newCode(); $('#room').value = made; }
+function openRoom() {
+  const code = $('#room').value.trim().toUpperCase();
+  if (code !== made) made = null;
+  room.connect(code, $('#key').value, Boolean(made));
+}
+$('#new-room').addEventListener('click', () => { suggestCode(); $('#key').focus(); });
 const saved = savedLogin();
-$('#room').value = params.get('room') ?? saved.room;
-if ($('#room').value && saved.key && !params.has('tv')) { $('#key').value = saved.key; $('#join-form').requestSubmit(); }
+$('#key').value = saved.key;
+if (params.has('new') || !(params.get('room') ?? saved.room)) {  // gugeo.party's button (?new), or a first visit
+  suggestCode(); $(saved.key ? '#enter' : '#key').focus();
+} else {
+  $('#room').value = params.get('room') ?? saved.room;
+  if (saved.key && !params.has('tv')) $('#join-form').requestSubmit();
+}

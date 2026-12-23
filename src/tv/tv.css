@@ -20,22 +20,26 @@ h1,h2,p{margin:0}
 
 /* ── 입장 대기 · 오프닝 ── */
 .lobby{display:grid;grid-template-rows:auto 1fr auto;row-gap:24px;padding-bottom:64px}
-.lobby .center{display:grid;grid-template-columns:440px 1fr;column-gap:80px;align-items:center}
-.lobby .qr{width:440px;height:440px;background:#fff;border-radius:20px;padding:28px}
+.lobby .center{display:grid;grid-template-columns:560px 1fr;column-gap:72px;align-items:center}
+/* The white border that scanners need is part of the picture (teacher/joinQr.js). */
+.lobby .qr{width:560px;height:560px;background:#fff;border-radius:20px;overflow:hidden}
 .lobby .qr svg,.mini-qr svg{display:block;width:100%;height:100%}
 .lobby .eyebrow{font-size:28px;color:var(--muted)}
 .lobby h1{font-size:56px;font-weight:800;margin:12px 0 40px;letter-spacing:-.01em}
 .lobby .code{display:flex;flex-direction:column;gap:8px}
-.lobby .code>span:first-child{font-size:26px;color:var(--muted)}
-.lobby .code .sys{font-size:160px;line-height:1;letter-spacing:.14em}
-.lobby .url{margin-top:28px;font-size:30px;color:var(--muted)}.lobby .url b{color:var(--text);font-weight:600}
+.lobby .code>span:first-child{font-size:30px;margin-bottom:12px;color:var(--muted)}
+#lobby-address{display:flex;align-items:baseline;flex-wrap:wrap;font-family:var(--sys);line-height:1;white-space:nowrap}
+#lobby-address b{font-size:120px;font-weight:700}
+#lobby-address .sys{font-size:168px;letter-spacing:.06em;color:var(--alert)}
+#lobby-address.long b{font-size:72px}#lobby-address.long .sys{font-size:104px}
 .lobby .foot{margin-top:28px;font-size:26px;color:var(--muted);display:flex;align-items:center;gap:12px}
 .lobby .teams{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
 .lobby .team h2{display:flex;align-items:baseline;gap:16px;font-size:30px;margin-bottom:18px}
 .lobby .team h2 .sys{font-size:44px}
 .lobby .team.blue h2{color:var(--blue)} .lobby .team.red h2{color:var(--red)}
-.lobby .names{display:flex;flex-wrap:wrap;gap:10px;max-height:116px;overflow:hidden}
+.lobby .names{display:flex;flex-wrap:wrap;gap:10px;max-height:188px;overflow:hidden}
 .lobby .names span{font-size:24px;padding:6px 14px;border-radius:99px;background:var(--surface)}
+.lobby .names.crowd{gap:8px}.lobby .names.crowd span{font-size:21px;padding:4px 12px}  /* 35 students, up to four lines a team */
 .lobby .names span.off{color:var(--faint)}
 .lobby .names span.done{background:var(--raised);box-shadow:inset 0 0 0 1.5px var(--text)}
 .lobby .names span.new{animation:tv-arrive 1.2s ease-out}
@@ -44,8 +48,9 @@ h1,h2,p{margin:0}
 /* ── 진행 중 ── */
 .board{display:grid;grid-template-rows:auto auto auto 1fr;row-gap:30px}
 .sysline .join{display:flex;align-items:center;gap:18px;color:var(--muted)}
-.sysline .join .sys{font-size:32px;color:var(--text);letter-spacing:.18em}
-.mini-qr{width:64px;height:64px;background:#fff;padding:5px;border-radius:6px}
+#board-address{font-family:var(--sys);color:var(--text)}#board-address b{font-size:26px}
+#board-address .sys{font-size:34px;letter-spacing:.06em;color:var(--alert)}
+.mini-qr{width:72px;height:72px;background:#fff;border-radius:6px;overflow:hidden}
 .hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:end}
 .hero .team .sys{display:block;font-size:128px;line-height:.85}
 .hero .team .name{display:block;font-size:32px;font-weight:700;margin-top:18px}
@@ -162,19 +167,29 @@ h1,h2,p{margin:0}
 .rs-badge h3{margin:0;color:var(--alert);font-size:30px}.rs-badge>b{margin-top:16px;font-size:56px;line-height:1.1}.rs-badge small{margin-top:6px;color:var(--muted);font-size:24px}
 .rs-badge p{margin-top:14px;color:#c2cbd8;font-size:24px;line-height:1.35}.rs-value{margin-top:auto;font-size:40px}
 .rs-stats{justify-content:flex-start;padding:48px 72px}
-.rs-stats header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;margin-bottom:34px}
+.rs-stats header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;margin-bottom:20px}
 .rs-stats header h2{font-size:64px}.rs-total{display:flex;flex-direction:column;gap:4px}.rs-total b{font-size:88px;line-height:1}.rs-total span{color:var(--muted);font-size:26px}
 .rs-total.blue{align-items:flex-start}.rs-total.blue b{color:var(--blue)}.rs-total.red{align-items:flex-end}.rs-total.red b{color:var(--red)}
-.rs-lower{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:56px;width:100%;min-height:0;text-align:left}
-.rs-compare{display:flex;flex-direction:column;justify-content:space-between}
-.rs-row{display:grid;grid-template-columns:110px 1fr 110px;row-gap:6px;align-items:baseline}
+.rs-lower{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start;width:100%;min-height:0;text-align:left}
+.rs-compare{display:grid;grid-template-columns:1fr 1fr;gap:22px 44px}
+.rs-row{display:grid;grid-template-columns:90px 1fr 90px;row-gap:6px;align-items:baseline}
 .rs-row>b{font-size:36px}.rs-row>b:nth-of-type(2){text-align:right}.rs-label{color:var(--muted);text-align:center;font-size:26px}
 .rs-bar{grid-column:1/-1;height:8px;background:var(--red)}.rs-bar i{display:block;height:100%;background:var(--blue)}
 .rs-eras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .rs-era{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-left:6px solid var(--faint);background:var(--surface)}.rs-era.blue{border-color:var(--blue)}.rs-era.red{border-color:var(--red)}
 .rs-era b{font-size:32px}.rs-era span{color:var(--muted);font-size:22px}
-.rs-contam{margin-top:26px}.rs-contam h3{margin:0 0 12px;font-size:28px}.rs-contam p{display:flex;flex-wrap:wrap;gap:12px;padding:6px 0;font-size:25px}
-.rs-contam del{color:var(--red)}.rs-contam ins{color:var(--alert);text-decoration:none;font-weight:700}.rs-arrow{color:var(--muted)}.rs-none{color:var(--muted)}
+/* 경기 흐름 그래프 (flowGraph.js) */
+.rs-flow{width:100%;margin:0 0 26px}.rs-flow figcaption{display:flex;align-items:baseline;gap:18px;margin-bottom:2px}.rs-flow figcaption b{font-size:30px}.rs-flow figcaption span{color:var(--muted);font-size:23px}
+.rs-flow svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--ui)}
+.fg-note{fill:var(--muted);font-size:22px}.fg-side{fill:var(--text);font-size:25px;font-weight:600}
+.fg-mark{fill:#fff;fill-opacity:.07}.fg-middle{stroke:var(--faint);stroke-width:2}
+.fg-dot.blue,.fg-area.blue{fill:var(--blue)}.fg-dot.red,.fg-area.red{fill:var(--red)}.fg-area{fill-opacity:.42}
+.fg-line{fill:none;stroke-width:4;stroke-linejoin:round}.fg-line.blue{stroke:var(--blue)}.fg-line.red{stroke:var(--red)}
+.fg-blow circle{fill:var(--bg);stroke:var(--text);stroke-width:4}.fg-blow text{fill:var(--text);font-size:26px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+/* The course of the game draws itself from start to end, then the winning blow shows. */
+.fg-curve{animation:fg-draw 3s .6s linear both}.fg-blow{animation:rs-in .5s 3.5s both}
+@keyframes fg-draw{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -20px -20px 0)}}
+@media(prefers-reduced-motion:reduce){.fg-curve,.fg-blow{animation:none}}
 .rs-dots{position:fixed;left:50%;bottom:14px;z-index:1;display:flex;gap:8px;transform:translateX(-50%)}.rs-dots i{width:10px;height:10px;border-radius:50%;background:var(--faint)}.rs-dots i.on{background:var(--text)}
 @media(prefers-reduced-motion:reduce){.rs-slide,.rs-badge{animation:none}}
 

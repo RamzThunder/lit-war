@@ -16,7 +16,7 @@ export const AWARDS = Object.freeze([
 const MAX_AWARDS = 6;
 const TEAM_KEYS = ['shocks', 'stolen', 'escapes', 'sabotages', 'repairs', 'cleansed', 'baits'];
 
-export function buildResults({ scores, eras, profiles, contam, highlight, film, at }) {
+export function buildResults({ scores, eras, profiles, highlight, blow = null, film, at }) {
   const players = [...profiles].map(([token, profile]) => ({ token, profile: { ...profile, stats: { ...newStats(), ...profile.stats } } }));
   const team = side => {
     const list = players.filter(p => p.profile.team === side);
@@ -44,8 +44,8 @@ export function buildResults({ scores, eras, profiles, contam, highlight, film, 
     results: {
       at, film, winner, teams, awards,
       eras: eras.map(era => ({ era, ...scores[era], owner: eraOwner(scores[era]) })),
-      highlight: highlight ? { text: highlight.text, team: highlight.team, kind: highlight.kind, flip: highlight.flip ?? null } : null,
-      contam: contam.map(({ title, field, fake, truth, status, by, target }) => ({ title, field, fake, truth, status, by, target })),
+      blow,
+      highlight: highlight ? { text: highlight.text, team: highlight.team, kind: highlight.kind } : null,
     },
     awardTokens,
   };

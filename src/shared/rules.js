@@ -1,5 +1,6 @@
 // Numbers the server judges by and the screens explain, in one place so a notice never
 // disagrees with the rule. Everything else stays in RULES (server/RoomEngine.js).
+export const MAX_PLAYERS = 35; // students in one room
 export const MISSION_POINTS = 10; // one finished mission, for the team in that era
 export const FLAWLESS_POINTS = 5; // on top of that when nothing was answered wrongly
 export const WRONG_PAUSE_MS = 3000; // a wrong answer rests the buttons, so guessing costs time

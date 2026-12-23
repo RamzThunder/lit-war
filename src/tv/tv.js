@@ -1,12 +1,12 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../shared/system.css';
 import './tv.css';
-import qrcode from 'qrcode-generator';
+import { joinQr } from '../teacher/joinQr.js';
 import { ERAS } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { BAIT_POINTS, CLEANSE_POINTS } from '../shared/rules.js';
-import { BOARD_MS, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from '../teacher/room.js';
+import { BOARD_MS, createRoom, savedLogin, clock, timeLeft, feedTime, joinHost, awayList } from '../teacher/room.js';
 import { createQuizView } from '../shared/quizView.js';
 import { createResults } from './results.js';
 import { createSound } from './sound.js';
@@ -59,11 +59,11 @@ const renderQuiz = () => quizView.draw(view.quiz, { scores: view.scores, answere
 
 // ---- join code + QR --------------------------------------------------------------------
 function renderJoin() {
-  const qr = qrcode(0, 'M'); qr.addData(joinUrl(view.room)); qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  const svg = joinQr(view.room), host = `${joinHost(view.room)}/`;
   $('#lobby-qr').innerHTML = svg; $('#board-qr').innerHTML = svg;
   $('#lobby-code').textContent = view.room; $('#board-code').textContent = view.room;
-  $('#lobby-host').textContent = location.host;
+  $('#lobby-host').textContent = host; $('#board-host').textContent = host;
+  $('#lobby-address').classList.toggle('long', (host + view.room).length > 18);
   for (const el of document.querySelectorAll('.sector')) el.textContent = view.room;
 }
 
@@ -78,6 +78,7 @@ function renderLobby() {
   for (const team of ['blue', 'red']) {
     const list = view.roster.filter(p => p.team === team).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     $(`#count-${team}`).textContent = list.filter(p => p.online).length;
+    $(`#names-${team}`).classList.toggle('crowd', list.length > 14);
     $(`#names-${team}`).replaceChildren(...list.map(p => {
       names.add(p.name);
       const chip = document.createElement('span'); chip.textContent = p.name;

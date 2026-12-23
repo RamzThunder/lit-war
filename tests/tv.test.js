@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pathOf, poseAt } from '../src/tv/results.js';
+import { minuteStep, niceTop } from '../src/tv/flowGraph.js';
 import { existsSync } from 'node:fs';
 import { ERAS } from '../src/prototype/map.js';
 import { BOARD_MS, RESULT_MS, createRoom } from '../src/teacher/room.js';
@@ -255,4 +257,19 @@ test('soundtrack: trouble with the sound never reaches the scoreboard', t => {
   const { view } = connect(t), broken = createSoundtrack({ view }, new Proxy({}, { get() { throw new Error('no sound'); } }));
   Object.assign(view, { lesson: { phase: 'playing' }, scores: scores() });
   for (const run of [() => broken.on('welcome'), () => broken.tick(), () => broken.flips(['blue']), () => broken.show.onSlide('winner'), () => broken.show.onAwards(3)]) assert.doesNotThrow(run);
+});
+test('replay: figures walk evenly from one recorded position to the next', () => {
+  const replay = { attacker: { player: { x: 0, y: 0, direction: 'up', moving: false } }, defender: { player: null },
+    moves: [[100, 0, 10, 0, 3, 1], [150, 1, 5, 5, 0, 0], [200, 0, 20, 0, 3, 1], [1200, 0, 30, 0, 3, 1]] };
+  const attacker = pathOf(replay, 'attacker'), xs = [0, 25, 50, 100, 150, 200].map(t => poseAt(attacker, t).x);
+  assert.deepEqual(xs, [0, 2.5, 5, 10, 15, 20]);
+  assert.equal(poseAt(attacker, 150).moving, true);
+  assert.deepEqual([poseAt(attacker, 700).x, poseAt(attacker, 700).moving], [20, false], 'rests where it stood');
+  assert.equal(poseAt(attacker, 1150).x, 25, 'and sets off just before the next position');
+  assert.deepEqual([poseAt(attacker, 5000).x, poseAt(attacker, 5000).moving], [30, false]);
+  assert.equal(poseAt(pathOf(replay, 'defender'), 100), null, 'not on the map before its first position');
+});
+test('graph: round scales for any game', () => {
+  assert.deepEqual([0, 20, 21, 85, 130, 900, 2600].map(niceTop), [20, 20, 50, 100, 150, 1000, 3000]);
+  assert.deepEqual([60, 300, 900, 1800, 2700, 5400].map(minuteStep), [.5, 1, 2, 5, 10, 15]);
 });

@@ -15,9 +15,9 @@ const $ = selector => document.querySelector(selector);
 const STEP_MS = 100;
 
 const ENDINGS = [
-  { team: 'blue', title: '보존관 승리', text: '점령 5 : 3. 명장면은 15초 추격을 따돌린 회피 다시보기.', held: [40, 30, 55, 20, 45, 30, 50, 25], other: [20, 45, 30, 40, 25, 10, 20, 50], raid: { attacker: '깃발', defender: '별헤는밤', caught: false } },
-  { team: 'red', title: '러다이트 승리', text: '점령 2 : 6. 명장면은 감전으로 점수를 빼앗은 공격 다시보기.', held: [20, 25, 80, 15, 30, 20, 45, 10], other: [45, 40, 30, 35, 50, 45, 20, 40], raid: { attacker: '깃발', defender: '별헤는밤', caught: true } },
-  { team: null, title: '접전', text: '점령 4 : 4. 명장면은 종료 7초 전 역전 재현.', held: [40, 20, 55, 25, 45, 20, 50, 30], other: [20, 45, 30, 40, 25, 35, 20, 40], flip: { name: '소나기', team: 'red', era: '1980', seconds: 7 } },
+  { team: 'blue', title: '보존관 승리', text: '점령 5 : 3. 결정타에 이어, 15초 추격을 따돌린 회피 다시보기.', held: [40, 30, 55, 20, 45, 30, 50, 25], other: [20, 45, 30, 40, 25, 10, 20, 50], raid: { attacker: '깃발', defender: '별헤는밤', caught: false }, blow: { name: '진달래꽃', team: 'blue', era: '1950', from: 'red', left: 192 }, leads: [0, -15, 20, 35, -10, -45, -30, 15, 50, 25, -20, 10, 30, 65] },
+  { team: 'red', title: '러다이트 승리', text: '점령 2 : 6. 결정타에 이어, 감전으로 점수를 빼앗은 공격 다시보기.', held: [20, 25, 80, 15, 30, 20, 45, 10], other: [45, 40, 30, 35, 50, 45, 20, 40], raid: { attacker: '깃발', defender: '별헤는밤', caught: true }, blow: { name: '광야', team: 'red', era: '1940', from: 'blue', left: 41 }, leads: [0, 25, 40, 10, -30, -15, 30, 55, 15, -25, -60, -35, -70, -85] },
+  { team: null, title: '접전', text: '점령 4 : 4. 종료 7초 전 결정타에 이어, 감전 공격 다시보기.', held: [40, 20, 55, 25, 45, 20, 50, 30], other: [20, 90, 30, 40, 25, 35, 20, 40], raid: { attacker: '동백꽃', defender: '유리창', caught: true }, blow: { name: '소나기', team: 'red', era: '1980', from: 'blue', left: 7 }, leads: [0, -20, -40, 5, 30, 10, -25, -5, 35, 60, 40, 15, 45, 35] },
 ];
 // name, team, missions, then what each student did
 const STUDENTS = [
@@ -28,11 +28,17 @@ const STUDENTS = [
   ['광야', 'red', 10, { stolen: 20, shocks: 4, baits: 2 }], ['날개', 'red', 8, { sabotages: 4, repairs: 1 }],
   ['유리창', 'red', 7, { baits: 3, escapes: 1 }], ['봄봄', 'red', 5, { escapes: 1, repairs: 2 }],
 ];
-const FAKES = [
-  { id: 1, title: '무정', field: 'author', fake: '채만식', truth: '이광수', status: 'fixed', by: '광야', target: '동백꽃' },
-  { id: 2, title: '광장', field: 'author', fake: '윤흥길', truth: '최인훈', status: 'planted', by: '유리창', target: '서시' },
-  { id: 3, title: '장마', field: 'author', fake: '황순원', truth: '윤흥길', status: 'fixed', by: '유리창', target: '별헤는밤' },
-];
+const MINUTES = 15;
+// The score of a 15-minute game that swings through these leads and ends at the final totals.
+function makeFlow(leads, totals) {
+  const seconds = MINUTES * 60, points = [];
+  for (let t = 0; t < seconds; t += 15) {
+    const place = t / seconds * (leads.length - 1), i = Math.floor(place), lead = leads[i] + (leads[i + 1] - leads[i]) * (place - i) + (t % 45 ? 8 : -8);
+    const sum = (totals.blue + totals.red) * t / seconds, five = value => Math.max(0, Math.round(value / 5) * 5);
+    points.push([t, t ? five((sum + lead) / 2) : 0, t ? five((sum - lead) / 2) : 0]);
+  }
+  return { points, marks: [['quiz', 225, 248], ['alert', 450, 510], ['quiz', 675, 698], ['sealed', seconds - 30, null]] };
+}
 
 // A chase around the central hall: the attacker follows the defender's own trail.
 const LAPS = [[288, 560], [230, 560], [230, 160], [346, 160], [346, 600], [230, 600], [230, 200], [346, 200], [346, 500]];
@@ -61,20 +67,19 @@ function playRaid(room, { attacker, defender, caught }, from) {
   }
   return now;
 }
-function playMatch({ held, other, raid, flip }) {
+function playMatch({ held, other, raid, blow, leads }) {
   const scores = Object.fromEntries(ERAS.map((era, i) => [era, { blue: held[i], red: other[i] }]));
   const profiles = STUDENTS.map(([name, team, missions, stats]) => [name, { name, team, sabotageRights: 0, raidRights: 0, trap: null, stats: { ...newStats(), ...stats }, game: { missions, sabotages: [], parked: {} } }]);
   const room = new RoomEngine({ scores, profiles });
-  let now = Date.now() - 30000;
-  if (raid) {
-    for (const name of [raid.attacker, raid.defender]) room.join(name, name, name, now);
-    now = playRaid(room, raid, now);
-  }
-  room.contamLog = FAKES;
+  let now = Date.now() - MINUTES * 60000 - 30000;
+  for (const name of [raid.attacker, raid.defender]) room.join(name, name, name, now);
+  now = playRaid(room, raid, now);
   room.joinTeacher('tv', 'preview', now);
-  room.command('tv', { type: 'start', minutes: 45 }, now);
-  if (flip) room.lesson.highlight = { weight: 90, kind: 'flip', text: `종료 ${flip.seconds}초 전, ${flip.name}이(가) ${flip.era}년대를 뒤집었어요!`, team: flip.team, flip };
-  room.command('tv', { type: 'end' }, now);
+  room.command('tv', { type: 'start', minutes: MINUTES }, now);
+  // What fifteen minutes of missions would have left behind.
+  const { left, era, ...take } = blow, total = team => ERAS.reduce((sum, item) => sum + room.scores[item][team], 0);
+  Object.assign(room.lesson, { takes: { [era]: { ...take, at: (MINUTES * 60 - left) * 1000 } }, flow: makeFlow(leads, { blue: total('blue'), red: total('red') }) });
+  room.command('tv', { type: 'end' }, now + MINUTES * 60000);
   return room;
 }
 
