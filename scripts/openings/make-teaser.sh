@@ -5,6 +5,7 @@
 #   - war-teaser.mp4   카드에서 소리 없이 반복 재생하는 약 40초 하이라이트 (H.264, 720p)
 #   - war-full.mp4     '전체 보기' 창에서 재생하는 144초 전체, 소리 있음 (Cloudflare Pages 파일 한도 25MB 아래)
 #   진영 오프닝(war-guardian.mp4, war-luddite.mp4)은 public/openings/*.mp4 를 그대로 복사한다.
+#   엔딩(war-end-*.mp4)은 교실 TV가 재생하는 output/endings/*.mp4 를 그대로 복사한다.
 #   - *.webp           영상이 뜨기 전 보이는 포스터 (공통편은 마지막 제목 화면)
 # 필요: ffmpeg (brew install ffmpeg), python3 + Pillow (포스터 WebP)
 set -eu
@@ -64,4 +65,8 @@ poster public/openings/luddite.mp4 11 war-luddite
 
 cp public/openings/guardian.mp4 "$OUT/war-guardian.mp4"
 cp public/openings/luddite.mp4 "$OUT/war-luddite.mp4"
+for e in guardian luddite draw; do
+  cp "output/endings/$e.mp4" "$OUT/war-end-$e.mp4"
+  poster "output/endings/$e.mp4" 2.5 "war-end-$e"   # 첫 장면의 승리 카드
+done
 ls -l "$OUT"
