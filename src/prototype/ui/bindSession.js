@@ -9,8 +9,8 @@ export function bindSession(state) {
     event.preventDefault();
     const room = document.querySelector('#room-code').value.trim().toUpperCase();
     const name = document.querySelector('#nickname').value.trim();
-    if (!/^[A-Z0-9]{4,12}$/.test(room)) { error.textContent = '방 코드는 영문·숫자 4~12자리로 입력하세요.'; return; }
-    if (!/^[\p{L}\p{N}_ -]{1,12}$/u.test(name)) { error.textContent = '닉네임은 한글·영문·숫자 등 1~12자로 입력하세요.'; return; }
+    if (!/^[A-Z0-9]{4,12}$/.test(room)) { error.textContent = '방 코드는 영문·숫자 4~12자리로 입력하라.'; return; }
+    if (!/^[\p{L}\p{N}_ -]{1,12}$/u.test(name)) { error.textContent = '닉네임은 한글·영문·숫자 등 1~12자로 입력하라.'; return; }
     state.join(room, name);
   });
   let wasConnected = false;

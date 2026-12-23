@@ -50,8 +50,8 @@ export function bindContam(state) {
     $('#contam-eyebrow').textContent = `⚠️ 오염 경보 · 성공 시 +${offer.points}`;
     $('#contam-title').textContent = '🧪 미끼 심기';
     $('#contam-desc').textContent = offer.field === 'era'
-      ? '이 기록을 다른 시대 것처럼 바꿔 HUMAN의 아카이브에 심으세요. 진짜 시대를 고르면 실패하고 기회가 사라져요.'
-      : '이 작품을 다른 작가의 것처럼 바꿔 심으세요. 진짜 작가를 고르면 실패하고 기회가 사라져요.';
+      ? '이 기록을 다른 시대의 것처럼 바꿔 HUMAN의 아카이브에 심어라. 진짜 시대를 고르면 실패하고 기회가 사라진다.'
+      : '이 작품을 다른 작가의 것처럼 바꿔 심어라. 진짜 작가를 고르면 실패하고 기회가 사라진다.';
     const card = $('#contam-card');
     card.className = 'contam-card';
     card.innerHTML = offer.field === 'era' ? '「<b></b>」 <span class="a"></span> · <span class="unknown">❓ 시대</span>' : '「<b></b>」 <span class="unknown">❓ 작가</span> · <span class="e"></span>';
@@ -74,7 +74,7 @@ export function bindContam(state) {
     $('#contam-top').textContent = 'GUARDIAN / CLEANSE';
     $('#contam-eyebrow').textContent = `기회는 한 번 · 정화 성공 시 +${CLEANSE_POINTS}`;
     $('#contam-title').textContent = '🧪 오염된 기록 정화';
-    $('#contam-desc').textContent = `${item.by}이(가) 심은 가짜 기록이에요. ${item.field === 'era' ? '시대' : '작가'} 칸이 변조됐어요. 바른 ${item.field === 'era' ? '시대' : '작가'}를 고르세요.`;
+    $('#contam-desc').textContent = `${item.by}이(가) 심은 가짜 기록이다. ${item.field === 'era' ? '시대' : '작가'} 칸이 변조됐다. 바른 ${item.field === 'era' ? '시대' : '작가'}를 골라라.`;
     const card = $('#contam-card');
     card.className = 'contam-card';
     card.innerHTML = '「<b></b>」 <span class="a"></span> · <span class="e"></span> <span class="tag">⚠ 변조됨</span>';
@@ -88,7 +88,7 @@ export function bindContam(state) {
   });
   state.events.addEventListener('cleanse-result', ({ detail }) => {
     if (mode !== 'cleanse') return;
-    finish(detail.correct ? `✨ 정화 성공! +${detail.points}` : '틀렸어요. 오염은 지워졌지만 점수는 없어요. 진짜 기록을 확인하세요.', detail.truth);
+    finish(detail.correct ? `✨ 정화 성공! +${detail.points}` : '틀렸다. 오염은 지워졌지만 점수는 없다. 진짜 기록을 확인하라.', detail.truth);
   });
   state.events.addEventListener('raid', close);
 
@@ -119,8 +119,8 @@ export function bindContam(state) {
       b.disabled = !mine && (Boolean(set) || full);
       b.querySelector('small').textContent = mine ? '내 함정' : set ? `🪤 ${set.by}` : '';
     });
-    $('#trap-count').textContent = `우리 팀 함정 ${traps.length} / ${MAX_TRAP_ERAS}${full ? ' · 하나가 터지면 다시 놓을 수 있어요' : ''}`;
+    $('#trap-count').textContent = `우리 팀 함정 ${traps.length} / ${MAX_TRAP_ERAS}${full ? ' · 하나가 터지면 다시 놓을 수 있다' : ''}`;
     $('#trap-clear').disabled = !trap;
-    if (asked !== undefined && asked === trap) { $('#trap-feedback').textContent = trap ? `${eraLabel(trap)}에 함정을 놓았어요. 우리 팀 모두의 ${eraLabel(trap)} 단말기를 지켜요.` : '함정을 거뒀어요.'; asked = undefined; }
+    if (asked !== undefined && asked === trap) { $('#trap-feedback').textContent = trap ? `${eraLabel(trap)}에 함정을 놓았다. 우리 팀 모두의 ${eraLabel(trap)} 단말기를 지킨다.` : '함정을 거뒀다.'; asked = undefined; }
   });
 }

@@ -14,7 +14,7 @@ export function bindGameOver(state) {
   let key = '';
   const waiting = () => {
     const box = el('div', 'go-wait');
-    box.append(el('p', 'go-kicker', 'RECORD SEALED'), el('h2', 'go-title', '교실 TV를 보세요'), el('p', 'go-note', '기록 집계가 끝났어요. 결과는 TV에서 함께 공개돼요.'));
+    box.append(el('p', 'go-kicker', 'RECORD SEALED'), el('h2', 'go-title', '교실 TV를 보라'), el('p', 'go-note', '기록 집계가 끝났다. 결과는 TV에서 함께 공개한다.'));
     return box;
   };
   const card = ({ results, mine }) => {
@@ -41,7 +41,7 @@ export function bindGameOver(state) {
       }
       box.append(grid);
     }
-    box.append(el('p', 'go-note', '전체 결과는 교실 TV에서 확인하세요.'));
+    box.append(el('p', 'go-note', '전체 결과는 교실 TV에서 확인하라.'));
     return box;
   };
   const render = () => {

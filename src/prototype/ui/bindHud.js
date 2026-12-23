@@ -17,7 +17,7 @@ export function bindHud(state) {
   state.events.addEventListener('notice', ({ detail }) => toast(detail.message, detail.tone));
   state.events.addEventListener('raid', ({ detail }) => {
     const counter = detail.counter ? '🪤 반격! ' : '';
-    toast(detail.role === 'attacker' ? `${counter}⚡ ${detail.opponent.name}의 방에 침입! 15초 안에 감전시키세요.` : `${counter}⚡ 침입자! ${detail.opponent.name}에게서 도망가세요!`, detail.role === 'attacker' ? 'good' : 'bad');
+    toast(detail.role === 'attacker' ? `${counter}⚡ ${detail.opponent.name}의 방에 침입! 15초 안에 감전시켜라.` : `${counter}⚡ 침입자! ${detail.opponent.name}에게서 도망쳐라!`, detail.role === 'attacker' ? 'good' : 'bad');
   });
   $('#use-raid').addEventListener('click', () => { state.startRaid(); $('#game').focus({ preventScroll: true }); });
   $('#use-sabotage').addEventListener('click', () => state.startSabotage());
@@ -33,7 +33,7 @@ export function bindHud(state) {
         const cell = document.createElement('span');
         cell.className = `s-cell empty${era === recommended ? ' recommended' : ''}`;
         cell.textContent = era.slice(2);
-        cell.title = `${eraLabel(era)} · 결과는 교실 TV에서 공개돼요`;
+        cell.title = `${eraLabel(era)} · 결과는 교실 TV에서 공개한다`;
         return cell;
       }));
       return;
@@ -67,7 +67,7 @@ export function bindHud(state) {
     $('#mission-pips').replaceChildren(...Array.from({ length: 5 }, (_, i) => { const pip = document.createElement('span'); if (me && i < missions % 5) pip.className = 'on'; return pip; }));
     if (me) {
       $('#next-right').textContent = `미션 · ${me.team === 'blue' ? '바리케이드' : '단말기 고장'}까지 ${toNextSabotage(missions)}개 · 공격권까지 ${toNextRaid(missions)}개`;
-    } else $('#next-right').textContent = '교실에 입장하면 미션 5개마다 권한이 생겨요';
+    } else $('#next-right').textContent = '교실에 입장하면 미션 5개마다 권한이 생긴다';
     const busy = !state.connected || Boolean(state.raid);
     $('#use-sabotage').querySelector('b').textContent = me?.sabotageRights ?? 0;
     $('#use-sabotage').firstChild.textContent = `🛠 ${me?.team === 'blue' ? '바리케이드' : me?.team === 'red' ? '단말기 고장' : '방해 권한'} `;
@@ -78,7 +78,7 @@ export function bindHud(state) {
     // Traps belong to the team: show how many of its places are taken, and by whom on hover.
     const traps = me?.traps ?? [];
     $('#use-trap').querySelector('b').textContent = `${traps.length}/${MAX_TRAP_ERAS}`;
-    $('#use-trap').title = traps.length ? `우리 팀 함정: ${traps.map(t => `${eraLabel(t.era)}(${t.by})`).join(', ')}` : '우리 팀 함정이 아직 없어요';
+    $('#use-trap').title = traps.length ? `우리 팀 함정: ${traps.map(t => `${eraLabel(t.era)}(${t.by})`).join(', ')}` : '우리 팀 함정이 아직 없다';
     $('#use-trap').disabled = busy;
     const counts = { blue: 0, red: 0 };
     for (const player of state.players.values()) if (counts[player.team] !== undefined) counts[player.team]++;
@@ -111,7 +111,7 @@ export function bindHud(state) {
     slot.hidden = eventLeft == null || !$('#raid-banner').hidden;
     if (slot.hidden) return;
     $('#alert-seconds').textContent = eventLeft;
-    $('#alert-detail').textContent = state.me?.team === 'red' ? `미션을 깨면 미끼를 심을 수 있어요 · 성공 +${BAIT_POINTS}` : `오염된 단말기를 찾아 정화하세요 · 성공 +${CLEANSE_POINTS}`;
+    $('#alert-detail').textContent = state.me?.team === 'red' ? `미션을 깨면 미끼를 심을 수 있다 · 성공 +${BAIT_POINTS}` : `오염된 단말기를 찾아 정화하라 · 성공 +${CLEANSE_POINTS}`;
   };
   return function tick({ raid, stunned, recovering, protectedNow, recommend }) {
     renderLesson();
@@ -125,7 +125,7 @@ export function bindHud(state) {
     if (banner.hidden) renderSession();
     bannerKey = key; banner.hidden = false; $('#alert-slot').hidden = true;
     banner.className = `s-chip s-event ${raid.role}`;
-    $('#raid-title').textContent = recovering ? '방전 후 충전 중 · 잠시 멈춤' : !stunned && protectedNow ? (raid.role === 'defender' ? '보호 중! 지금 거리를 벌리세요' : '상대 보호 중 · 추격하세요') : raid.role === 'attacker' ? `⚡ ${raid.opponent.name} 감전시키기` : stunned ? '⚡ 감전!' : `🏃 ${raid.opponent.name}에게서 도망가기`;
+    $('#raid-title').textContent = recovering ? '방전 후 충전 중 · 잠시 멈춤' : !stunned && protectedNow ? (raid.role === 'defender' ? '보호 중! 지금 거리를 벌려라' : '상대 보호 중 · 추격하라') : raid.role === 'attacker' ? `⚡ ${raid.opponent.name} 감전시키기` : stunned ? '⚡ 감전!' : `🏃 ${raid.opponent.name}에게서 도망치기`;
     $('#raid-detail').textContent = `감전 ${raid.shocks} / ${raid.maxShocks}`;
     $('#raid-seconds').textContent = seconds;
   };

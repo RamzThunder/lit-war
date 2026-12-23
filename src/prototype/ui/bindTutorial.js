@@ -49,15 +49,15 @@ export function bindTutorial(state) {
     if (previous != null && count > previous && !state.raid) {
       const raid = raidsEarned(count) > raidsEarned(previous), sabotage = sabotagesEarned(count) > sabotagesEarned(previous);
       const tool = state.me.team === 'red' ? '단말기 고장' : '바리케이드';
-      if (raid) showTip(`⚡ 미션 ${count}개 달성! 실시간 공격권 +1 · 아래 「실시간 공격」 또는 2를 두 번 눌러 출발해요.${sabotage ? ` ${tool} 권한도 +1!` : ''}`);
-      else if (sabotage) showTip(`🛠 미션 ${count}개 달성! ${tool} 권한 +1 · 아래 방해 버튼 또는 1을 누르고 상대 방의 위치를 고르세요.`);
+      if (raid) showTip(`⚡ 미션 ${count}개 달성! 실시간 공격권 +1 · 아래 「실시간 공격」 또는 2를 두 번 눌러 출발하라.${sabotage ? ` ${tool} 권한도 +1!` : ''}`);
+      else if (sabotage) showTip(`🛠 미션 ${count}개 달성! ${tool} 권한 +1 · 아래 방해 버튼 또는 1을 누르고 상대 방의 위치를 골라라.`);
     }
     previous = count;
   });
   state.events.addEventListener('raid', ({ detail }) => {
     close();
-    if (detail.role === 'defender') showTip('🏃 상대가 침입했어요! WASD·방향키 또는 조이스틱으로 15초 동안 피하세요. 감전이 풀리면 다시 이동하세요!');
-    else showTip('⚡ 상대 가까이에서 SPACE 또는 「감전」! 15초 동안 최대 5번 감전시킬 수 있어요.');
+    if (detail.role === 'defender') showTip('🏃 상대가 침입했다! WASD·방향키 또는 조이스틱으로 15초 동안 피하라. 감전이 풀리면 다시 움직여라!');
+    else showTip('⚡ 상대 가까이에서 SPACE 또는 「감전」! 15초 동안 최대 5번 감전시킬 수 있다.');
   });
   state.events.addEventListener('raid-end', hideTip);
   return { start, cancel: () => close(), get active() { return host.open; } };

@@ -25,16 +25,16 @@ export class SessionState {
     this.lesson = lesson ? { ...lesson, endsAt: lesson.left == null ? null : performance.now() + lesson.left, event: lesson.event ? { endsAt: performance.now() + lesson.event.left } : null, quiz: lesson.quiz ? { ...lesson.quiz, endsAt: performance.now() + lesson.quiz.left } : null } : null;
     if (announce && lesson && Boolean(lesson.event) !== hadEvent) {
       // The start is shown in the alert slot over the game; only announce the end.
-      if (!lesson.event) this.notice('오염 경보가 끝났어요.', 'info');
+      if (!lesson.event) this.notice('오염 경보가 끝났다.', 'info');
     }
     // A fresh opening (first time or the teacher replayed it) must be watched again.
     if (lesson?.opening && lesson.opening.id !== this.openingId) this.openingWatched = false;
     this.openingId = lesson?.opening?.id;
     if (lesson?.phase !== 'ended') { this.results = null; this.mine = null; }
     this.emit('lesson', this.lesson);
-    if (announce && lesson && previous === 'playing' && lesson.phase === 'playing' && lesson.sealed && !wasSealed) this.notice('🔒 마지막 30초! 점수는 끝나고 공개돼요. 미션은 계속 점수로 들어가요.', 'warn');
+    if (announce && lesson && previous === 'playing' && lesson.phase === 'playing' && lesson.sealed && !wasSealed) this.notice('🔒 마지막 30초! 점수는 게임이 끝난 뒤 공개한다. 미션 점수는 계속 쌓인다.', 'warn');
     if (!announce || !lesson || previous === lesson.phase) return;
-    const text = { playing: ['▶ 게임 시작! 단말기에서 미션을 시작하세요.', 'good'], paused: ['⏸ 선생님이 게임을 잠시 멈췄어요.', 'warn'], lobby: ['선생님이 시작할 때까지 기다려 주세요.', 'info'] }[lesson.phase];
+    const text = { playing: ['▶ 게임 시작! 단말기에서 미션을 시작하라.', 'good'], paused: ['⏸ 선생님이 게임을 잠시 멈췄다.', 'warn'], lobby: ['선생님이 시작할 때까지 대기하라.', 'info'] }[lesson.phase];
     if (lesson.phase !== 'playing' && this.remote.terminalOpen) { this.remote.terminalOpen = false; this.remote.round = null; this.publish(); }
     if (text) this.notice(...text);
   }
@@ -107,7 +107,7 @@ export class SessionState {
           // The server knows whether this student already finished the current opening.
           this.openingWatched = Boolean(event.openingWatched); this.openingId = event.lesson?.opening?.id;
           this.setLesson(event.lesson, false);
-          if (event.lesson?.phase === 'lobby') this.notice('선생님이 시작할 때까지 기다려 주세요.');
+          if (event.lesson?.phase === 'lobby') this.notice('선생님이 시작할 때까지 대기하라.');
           this.status = '연결됨';
           clearInterval(this.heartbeat);
           this.heartbeat = setInterval(() => {
@@ -132,7 +132,7 @@ export class SessionState {
       if (!fatal && this.online && this.retry < 5) {
         this.retry++; this.status = `재접속 대기 (${this.retry}/5)…`;
         this.reconnectTimer = setTimeout(() => this.connectSocket(), Math.min(1000 * 2 ** (this.retry - 1), 8000));
-      } else if (!fatal) this.status = '연결할 수 없습니다. 서버 실행을 확인하고 다시 입장하세요.';
+      } else if (!fatal) this.status = '연결할 수 없다. 서버 실행을 확인하고 다시 입장하라.';
       this.sessionChanged();
     });
     socket.addEventListener('error', () => { /* close drives the reconnect state */ });
@@ -144,29 +144,29 @@ export class SessionState {
           this.setRemote(event.state); this.publish();
           // Solo play gets this verdict as a return value. Here it must follow the redraw above.
           if (event.result === 'incorrect') this.emit('wrong');
-          if (event.result === 'repaired') this.notice('수리 완료! 다시 사용할 수 있어요.', 'good', { strip: false });
+          if (event.result === 'repaired') this.notice('수리 완료! 다시 사용할 수 있다.', 'good', { strip: false });
           break;
         case 'scores': this.scores = event.scores; break;
         case 'results': this.results = event.results; this.mine = event.mine; break;
         case 'lesson': this.setLesson(event.lesson, true); break;
         case 'quiz-pick': this.quizPick = event.pick; break;
-        case 'away-back': this.notice(`${event.reason === 'fullscreen' ? '⛶ 전체 화면을 껐어요' : '🚪 게임 화면을 벗어났어요'} (${event.count}번째, ${event.seconds}초) · 선생님 화면과 TV에 표시돼요`, 'warn'); break;
+        case 'away-back': this.notice(`${event.reason === 'fullscreen' ? '⛶ 전체 화면을 껐다' : '🚪 게임 화면을 벗어났다'} (${event.count}번째, ${event.seconds}초) · 선생님 화면과 TV에 표시된다`, 'warn'); break;
         case 'bait-offer': this.emit('bait-offer', event.offer); break;
         case 'bait-result': this.emit('bait-result', event); this.notice(event.message, event.ok ? 'good' : 'warn', { strip: false }); break;
         case 'contaminated':
           this.setRemote(event.state); this.publish();
-          this.notice(`🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었어요! 찾아서 정화하세요`, 'bad', { strip: `🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었어요!` });
+          this.notice(`🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었다! 찾아서 정화하라`, 'bad', { strip: `🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었다!` });
           break;
         case 'cleanse-result':
           this.setRemote(event.state); this.publish(); this.emit('cleanse-result', event);
-          this.notice(event.correct ? `✨ 정화 성공! +${event.points}` : '정화 실패… 정답을 확인하세요', event.correct ? 'good' : 'warn');
+          this.notice(event.correct ? `✨ 정화 성공! +${event.points}` : '정화 실패. 정답을 확인하라', event.correct ? 'good' : 'warn');
           break;
-        case 'trap-sprung': this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸어요`, 'good'); break;
-        case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰어요! ${event.by}의 고장이 실패했어요`, 'good', { strip: `🪤 우리 팀 함정이 ${event.by}의 ${event.era}년대 고장을 막았어요!` }); break;
-        case 'trap-penalty': this.notice(`🪤 함정이었어요! ${event.era}년대에서 ${event.stolen}점을 빼앗겼어요`, 'bad'); break;
+        case 'trap-sprung': this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸다`, 'good'); break;
+        case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰다! ${event.by}의 고장은 실패했다`, 'good', { strip: `🪤 우리 팀 함정이 ${event.by}의 ${event.era}년대 고장을 막았다!` }); break;
+        case 'trap-penalty': this.notice(`🪤 함정에 걸렸다! ${event.era}년대에서 ${event.stolen}점을 빼앗겼다`, 'bad'); break;
         case 'right':
-          if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있어요.', 'good', { strip: false });
-          if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있어요.', 'good', { strip: false });
+          if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있다.', 'good', { strip: false });
+          if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있다.', 'good', { strip: false });
           break;
         case 'joined': this.players.set(event.player.id, event.player); break;
         case 'left': this.players.delete(event.id); break;
@@ -193,20 +193,20 @@ export class SessionState {
           const role = this.raid?.role ?? event.role; this.raid = null;
           const points = event.stolen ? ` · ${event.stolen}점` : '';
           if (event.reason) this.notice(event.reason, 'warn');
-          else if (role === 'attacker') this.notice(`공격 종료! ${event.shocks}번 감전시켰어요${points ? `${points} 빼앗음` : ''}.`, 'good');
-          else this.notice(event.shocks ? `공격이 끝났어요. ${event.shocks}번 감전당했어요${points ? `${points} 빼앗김` : ''}.` : '공격을 완벽하게 피했어요!', event.shocks ? 'warn' : 'good');
+          else if (role === 'attacker') this.notice(event.shocks ? `공격 종료! ${event.shocks}번 감전시켰다${points ? `${points} 빼앗음` : ''}.` : '공격 종료! 한 번도 감전시키지 못했다.', event.shocks ? 'good' : 'info');
+          else this.notice(event.shocks ? `공격이 끝났다. ${event.shocks}번 감전당했다${points ? `${points} 빼앗김` : ''}.` : '공격을 완벽하게 피했다!', event.shocks ? 'warn' : 'good');
           this.emit('raid-end', event);
           break;
         }
         case 'sabotage-target': this.sabotageTarget = { ...event, sabotages: localize(event.sabotages) }; this.emit('sabotage-target', this.sabotageTarget); break;
         case 'sabotage-done':
           this.sabotageTarget = null; this.emit('sabotage-done', event);
-          if (event.trapped) this.notice(`🪤 ${event.name}의 함정이었어요! 고장은 실패했어요`, 'bad');
-          else this.notice(`${event.name}의 방에 ${event.kind === 'broken' ? '단말기 고장' : '바리케이드'}를 걸었어요!`, 'good');
+          if (event.trapped) this.notice(`🪤 ${event.name}의 함정에 걸렸다! 고장은 실패했다`, 'bad');
+          else this.notice(`${event.name}의 방에 ${event.kind === 'broken' ? '단말기 고장' : '바리케이드'}를 걸었다!`, 'good');
           break;
         case 'sabotaged':
           this.setRemote(event.state); this.publish();
-          this.notice(`⚠️ ${event.by}이(가) ${event.era}년대 ${event.kind === 'broken' ? '단말기를 고장 냈어요!' : '통로에 바리케이드를 쳤어요!'}`, 'bad');
+          this.notice(`⚠️ ${event.by}이(가) ${event.era}년대 ${event.kind === 'broken' ? '단말기를 고장 냈다!' : '통로에 바리케이드를 쳤다!'}`, 'bad');
           break;
         case 'correction': this.correction = event.player; break;
     }

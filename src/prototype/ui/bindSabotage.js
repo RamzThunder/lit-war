@@ -35,7 +35,7 @@ export function bindSabotage(state) {
   }
   const render = target => {
     $('#sabotage-title').textContent = `${teamName(target.team)} · ${target.name}의 방`;
-    $('#sabotage-description').textContent = target.kind === 'barricade' ? '상대 방의 통로를 골라 바리케이드를 설치하세요. 120초 뒤 자동 해제되며, 상대가 수리할 수도 있습니다.' : '상대 방의 단말기 한 곳을 골라 고장 내세요. 상대가 수리할 때까지 사용할 수 없습니다.';
+    $('#sabotage-description').textContent = target.kind === 'barricade' ? '상대 방의 통로를 골라 바리케이드를 설치하라. 120초 뒤 저절로 풀리며, 상대가 수리할 수도 있다.' : '상대 방의 단말기 한 곳을 골라 고장 내라. 상대가 수리할 때까지 쓸 수 없다.';
     const full = target.sabotages.filter(s => s.kind === target.kind).length >= target.max;
     for (const button of spots) {
       const taken = target.sabotages.some(s => s.kind === button.dataset.kind && s.era === button.dataset.era);

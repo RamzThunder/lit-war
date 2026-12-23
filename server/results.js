@@ -2,16 +2,16 @@ import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
 // End-of-game summary: per-student counters, awards, team comparison and the best moment.
 export const newStats = () => ({ points: 0, shocks: 0, stolen: 0, lost: 0, escapes: 0, sabotages: 0, repairs: 0, cleansed: 0, baits: 0, traps: 0, clutch: 0, flawless: 0 });
 export const AWARDS = Object.freeze([
-  { id: 'restorer', title: '기록 복원왕', desc: '미션을 가장 많이 복원했어요', unit: '개', value: p => p.game?.missions ?? 0 },
-  { id: 'flawless', title: '완벽주의자', desc: '실수 없이 깬 미션이 가장 많아요', unit: '개', value: p => p.stats.flawless },
-  { id: 'hunter', title: '번개 사냥꾼', desc: '감전으로 점수를 가장 많이 빼앗았어요', unit: '점', value: p => p.stats.stolen },
-  { id: 'clutch', title: '막판의 손', desc: '마지막 30초에 미션을 가장 많이 깼어요', unit: '개', value: p => p.stats.clutch },
-  { id: 'cleanser', title: '오염 정화사', desc: '가짜 기록을 가장 많이 바로잡았어요', unit: '건', value: p => p.stats.cleansed },
-  { id: 'baiter', title: '미끼 장인', desc: '가짜 기록을 가장 많이 심었어요', unit: '건', value: p => p.stats.baits },
-  { id: 'escape', title: '철벽 회피', desc: '공격을 한 번도 안 맞고 가장 많이 버텼어요', unit: '번', value: p => p.stats.escapes },
-  { id: 'trapper', title: '함정 설계자', desc: '함정으로 상대를 가장 많이 잡았어요', unit: '번', value: p => p.stats.traps },
-  { id: 'saboteur', title: '그림자 공작원', desc: '방해 공작을 가장 많이 성공했어요', unit: '번', value: p => p.stats.sabotages },
-  { id: 'mechanic', title: '수리 장인', desc: '고장 난 곳을 가장 많이 고쳤어요', unit: '번', value: p => p.stats.repairs },
+  { id: 'restorer', title: '기록 복원왕', desc: '미션을 가장 많이 복원했다', unit: '개', value: p => p.game?.missions ?? 0 },
+  { id: 'flawless', title: '완벽주의자', desc: '실수 없이 깬 미션이 가장 많다', unit: '개', value: p => p.stats.flawless },
+  { id: 'hunter', title: '번개 사냥꾼', desc: '감전으로 점수를 가장 많이 빼앗았다', unit: '점', value: p => p.stats.stolen },
+  { id: 'clutch', title: '막판의 손', desc: '마지막 30초에 미션을 가장 많이 깼다', unit: '개', value: p => p.stats.clutch },
+  { id: 'cleanser', title: '오염 정화사', desc: '가짜 기록을 가장 많이 바로잡았다', unit: '건', value: p => p.stats.cleansed },
+  { id: 'baiter', title: '미끼 장인', desc: '가짜 기록을 가장 많이 심었다', unit: '건', value: p => p.stats.baits },
+  { id: 'escape', title: '철벽 회피', desc: '공격을 한 번도 안 맞고 가장 많이 버텼다', unit: '번', value: p => p.stats.escapes },
+  { id: 'trapper', title: '함정 설계자', desc: '함정으로 상대를 가장 많이 잡았다', unit: '번', value: p => p.stats.traps },
+  { id: 'saboteur', title: '그림자 공작원', desc: '방해 공작을 가장 많이 성공했다', unit: '번', value: p => p.stats.sabotages },
+  { id: 'mechanic', title: '수리 장인', desc: '고장 난 곳을 가장 많이 고쳤다', unit: '번', value: p => p.stats.repairs },
 ]);
 const MAX_AWARDS = 6;
 const TEAM_KEYS = ['shocks', 'stolen', 'escapes', 'sabotages', 'repairs', 'cleansed', 'baits'];

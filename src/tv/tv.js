@@ -70,10 +70,10 @@ function renderJoin() {
 // ---- lobby / opening ---------------------------------------------------------------------
 function renderLobby() {
   const opening = view.lesson?.phase === 'opening' ? view.lesson.opening : null;
-  $('#lobby-title').textContent = opening ? (opening.ready ? '모두 게임 준비를 마쳤어요' : '영상 시청 · 튜토리얼 진행 중') : '기록원 접속을 기다리는 중';
+  $('#lobby-title').textContent = opening ? (opening.ready ? '전원 게임 준비 완료' : '영상 시청 · 튜토리얼 진행 중') : '기록원 접속을 기다리는 중';
   $('#lobby-state').textContent = opening ? '오프닝 상영' : '대기 중';
   $('#lobby-sector').textContent = opening ? '오프닝 상영' : '기록원 소집';
-  $('#lobby-foot').textContent = opening ? `준비 완료 ${opening.done} / ${opening.total}명 · 튜토리얼까지 마치면 선생님이 게임을 시작해요` : '모두 들어오면 선생님이 오프닝을 시작해요. 영상은 각자 기기에서 나와요.';
+  $('#lobby-foot').textContent = opening ? `준비 완료 ${opening.done} / ${opening.total}명 · 튜토리얼까지 마치면 선생님이 게임을 시작한다` : '모두 들어오면 선생님이 오프닝을 시작한다. 영상은 각자 기기에서 나온다.';
   const names = new Set();
   for (const team of ['blue', 'red']) {
     const list = view.roster.filter(p => p.team === team).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -154,7 +154,7 @@ function renderBoard() {
 }
 function renderFeed() {
   const list = [...view.feed].reverse().slice(0, 8);
-  if (!list.length) { $('#feed').innerHTML = '<li class="empty">아직 소식이 없어요</li>'; return; }
+  if (!list.length) { $('#feed').innerHTML = '<li class="empty">아직 들어온 소식 없음</li>'; return; }
   $('#feed').replaceChildren(...list.map(item => {
     const li = document.createElement('li'); li.className = item.tone;
     const time = document.createElement('time'); time.textContent = feedTime(item.at);
@@ -204,16 +204,16 @@ function renderRaidSide() {
   nameTag($('#raid-att'), raid.attacker); nameTag($('#raid-def'), raid.defender);
   const shocks = view.result ? view.result.shocks : raid.shocks;
   $('#shocks').replaceChildren(...Array.from({ length: raid.maxShocks }, (_, i) => { const pip = document.createElement('i'); if (i < shocks) pip.className = 'on'; return pip; }));
-  $('#shock-label').textContent = `감전 ${shocks} / ${raid.maxShocks} · 한 번에 5점씩 빼앗아요`;
+  $('#shock-label').textContent = `감전 ${shocks} / ${raid.maxShocks} · 한 번에 5점씩 탈취`;
   $('#raid-stolen').textContent = view.result ? view.result.stolen : raid.stolen ?? 0;
   $('#raid-def-name').textContent = raid.defender.name;
-  $('#raid-def-state').textContent = !view.result ? '도망치는 중' : shocks ? '감전당했어요' : view.result.cut ? '중단' : '피했어요!';
+  $('#raid-def-state').textContent = !view.result ? '도망치는 중' : shocks ? '감전당함' : view.result.cut ? '중단' : '회피 성공';
   const result = $('#raid-result');
   result.hidden = !view.result;
   if (view.result) {
     const win = shocks ? raid.attacker : view.result.cut ? null : raid.defender;
     result.className = `result ${win?.team ?? ''}`;
-    result.textContent = shocks ? `${raid.attacker.name} 승! ${view.result.stolen}점 탈취` : win ? `${raid.defender.name} 완벽 회피!` : '공격이 중간에 끝났어요';
+    result.textContent = shocks ? `${raid.attacker.name} 승! ${view.result.stolen}점 탈취` : win ? `${raid.defender.name} 완벽 회피!` : '공격이 중간에 끝났다';
     $('#raid-seconds').textContent = '00';
   }
   // These end before their turn comes, so the log shows how they went.

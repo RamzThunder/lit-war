@@ -40,8 +40,9 @@ export function bindUI(state) {
     document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
     const result = state.connect(author, id);
     if (result === 'incorrect') wrongPair();
-    // The tutorial answers at once: its completion line may already be on screen.
-    else if (result === 'correct' && !state.snapshot.round?.complete) {
+    // The tutorial answers at once: its completion line may already be on screen, or the last pair
+    // of the alert exercise has already closed this window for the bait.
+    else if (result === 'correct' && state.snapshot.round?.complete === false) {
       const r = records.find(r => r.id === id);
       showHint(feedback, `연결 복구 · ${r.author} 「${r.title}」 · ${r.keyword}`);
     }
@@ -174,14 +175,14 @@ export function bindUI(state) {
     let prompt = '', status;
     if (raid?.role === 'attacker') {
       prompt = inRange ? '<kbd>SPACE</kbd> 감전!' : '';
-      status = inRange ? '사정거리 안! 스페이스바를 누르세요' : '상대에게 다가가세요';
+      status = inRange ? '사정거리 안! 스페이스바를 눌러라' : '상대에게 다가가라';
     } else if (raid?.role === 'defender') {
-      status = stunned ? '감전! 잠시 움직일 수 없어요' : '침입자에게서 도망가세요!';
+      status = stunned ? '감전! 잠시 움직일 수 없다' : '침입자에게서 도망쳐라!';
     } else if (open) status = '작업 중 · 이동 잠금';
-    else if (target?.action === 'open') { prompt = `<kbd>E</kbd> ${eraLabel(target.era)} 기록 열기`; status = '접속 가능 · E 키를 누르세요'; }
+    else if (target?.action === 'open') { prompt = `<kbd>E</kbd> ${eraLabel(target.era)} 기록 열기`; status = '접속 가능 · E 키를 눌러라'; }
     else if (target?.action === 'cleanse') { prompt = `<kbd>E</kbd> 🧪 오염된 기록 정화`; status = '가짜 기록 발견 · E 키로 정화 (기회 한 번)'; }
     else if (target?.action === 'repair') { prompt = `<kbd>E</kbd> ${target.kind === 'broken' ? '고장 난 단말기 수리' : '바리케이드 치우기'}`; status = '방해 공작 발견 · E 키로 수리'; }
-    else status = recommend ? `➜ 추천 ${recommend.label} · ${recommend.reason}` : '단말기에 접근하세요';
+    else status = recommend ? `➜ 추천 ${recommend.label} · ${recommend.reason}` : '단말기에 접근하라';
     $('#interaction').classList.toggle('shock-prompt', raid?.role === 'attacker');
     $('#interaction').innerHTML = prompt;
     $('#interaction').hidden = !prompt;

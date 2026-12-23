@@ -11,10 +11,10 @@ export const secondsLeft = (quiz, now = performance.now()) => Math.max(0, Math.c
 // What the line next to the name says: to a student about their own answer, to the class what to do.
 export function subtitle({ stage, result }, { tv = false, choice = null } = {}) {
   if (stage === 'notice') return '반 전체가 함께 푸는 문제';
-  if (stage === 'ask') return tv ? '각자 화면에서 답을 고르세요' : choice == null ? '한 번만 고를 수 있어요' : '답을 보냈어요';
-  if (stage === 'hold') return tv ? '곧 정답이 나와요' : choice == null ? '시간이 끝났어요' : '답을 보냈어요';
+  if (stage === 'ask') return tv ? '각자 화면에서 답을 골라라' : choice == null ? '한 번만 고를 수 있다' : '답을 보냈다';
+  if (stage === 'hold') return tv ? '곧 정답 공개' : choice == null ? '시간이 끝났다' : '답을 보냈다';
   if (tv) return '결과';
-  return choice == null ? '답을 고르지 못했어요' : choice === result.answer ? '정답을 맞혔어요' : '정답을 확인해 보세요';
+  return choice == null ? '답을 고르지 못했다' : choice === result.answer ? '정답을 맞혔다' : '정답을 확인하라';
 }
 
 function eraCard(era, score, taken) {
@@ -32,8 +32,8 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
   let key = '', seconds = null, count = null;
   const draws = {
     notice: (quiz, { scores }) => [
-      node('div', 'qz-main', node('h2', 'qz-lead', '곧 문제가 나와요 ', seconds), node('p', '', tv ? '팀 정답률만큼 아래 세 시대의 점수를 얻어요.' : '우리 팀 정답률만큼 아래 세 시대의 점수를 얻어요.')),
-      node('div', 'qz-foot', eraCards(quiz, scores), tv ? null : node('p', 'qz-hint', '하던 미션은 끝난 뒤에 이어서 풀 수 있어요.')),
+      node('div', 'qz-main', node('h2', 'qz-lead', '문제 공개까지 ', seconds), node('p', '', tv ? '팀 정답률만큼 아래 세 시대의 점수를 얻는다.' : '우리 팀 정답률만큼 아래 세 시대의 점수를 얻는다.')),
+      node('div', 'qz-foot', eraCards(quiz, scores), tv ? null : node('p', 'qz-hint', '하던 미션은 검증이 끝난 뒤 이어서 할 수 있다.')),
     ],
     ask: (quiz, { choice }) => {
       const over = quiz.stage === 'hold', locked = over || choice != null;
@@ -44,7 +44,7 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       });
       return [
         node('div', 'qz-main', node('h2', '', quiz.question), node('div', `qz-options${!tv && locked ? ' done' : ''}`, ...options)),
-        node('div', 'qz-foot', tv ? count : over ? node('p', 'qz-hint', '곧 정답이 나와요.') : choice == null ? node('p', 'qz-hint qz-keys', '숫자 키 1~4로도 고를 수 있어요.') : node('p', 'qz-hint', '모두 답하면 바로 결과가 나와요.')),
+        node('div', 'qz-foot', tv ? count : over ? node('p', 'qz-hint', '곧 정답을 공개한다.') : choice == null ? node('p', 'qz-hint qz-keys', '숫자 키 1~4로도 고를 수 있다.') : node('p', 'qz-hint', '모두 답하면 바로 결과를 공개한다.')),
       ];
     },
     result: ({ options, eras, result }) => [
@@ -66,7 +66,7 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       }
       const left = String(secondsLeft(quiz)), total = answered ? `${answered.answered}/${answered.total}` : '';
       if (seconds.textContent !== left) seconds.textContent = left;
-      if (count.dataset.total !== total) { count.dataset.total = total; count.replaceChildren(...(answered ? [node('b', 'sys', answered.answered), ` / ${answered.total}명이 답했어요`] : [])); }
+      if (count.dataset.total !== total) { count.dataset.total = total; count.replaceChildren(...(answered ? [node('b', 'sys', answered.answered), ` / ${answered.total}명 응답`] : [])); }
     },
   };
 }

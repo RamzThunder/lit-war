@@ -37,9 +37,9 @@ test('strip turns into a countdown with a task for each team during the alert', 
   assert.match(now.say, new RegExp(`^이 미션을 깨면 미끼를.*\\+${BAIT_POINTS}$`));
   assert.match(stripView(red, { ...mission, complete: true }, null, NOW).say, /^다음 미션을/);
   assert.match(stripView(red, { ...mission, repair: true }, null, NOW).say, /^수리를 끝내고/);
-  assert.match(stripView(online('blue', { event: 47000 }), mission, null, NOW).say, /^미션을 계속하세요/);
+  assert.match(stripView(online('blue', { event: 47000 }), mission, null, NOW).say, /^미션을 계속하라/);
   const hit = online('blue', { event: 47000, sabotages: [{ kind: 'contam', era: '1980' }, { kind: 'contam', era: '1950' }, { kind: 'broken', era: '1910' }] });
-  assert.equal(stripView(hit, mission, null, NOW).say, `내 1950·1980년대 단말기가 오염됐어요 · 나가서 정화하면 +${CLEANSE_POINTS}`);
+  assert.equal(stripView(hit, mission, null, NOW).say, `내 1950·1980년대 단말기가 오염됐다 · 나가서 정화하면 +${CLEANSE_POINTS}`);
 });
 
 test('strip shows news in place of the score, but the clock stays', () => {
@@ -75,7 +75,7 @@ test('news the open window already shows is kept off the strip', () => {
   state.applyGameEvent({ type: 'sabotaged', by: '바다', kind: 'broken', era: '1970', state: room });
   state.applyGameEvent({ type: 'right', rights: ['raid', 'sabotage'] });
   state.applyGameEvent({ type: 'state', result: 'repaired', state: room });
-  assert.deepEqual(seen, ['⚠️ 바다이(가) 1970년대 단말기를 고장 냈어요!', false, false, false]);
+  assert.deepEqual(seen, ['⚠️ 바다이(가) 1970년대 단말기를 고장 냈다!', false, false, false]);
 });
 
 test('a wrong answer judged by the server is announced after the window is redrawn', () => {
