@@ -2,7 +2,8 @@
 .training-guide strong,.training-guide span { display:block; }
 .training-guide span { font-size:13px; line-height:1.5; }
 /* Always two lines high, so a shorter hint does not move the mission buttons. */
-.training-mini-hint { display:grid; place-items:center; min-height:calc(2lh + 20px); padding:10px; text-align:center; background:#173342; color:#e0fff4; }
+.training-mini-hint { flex:none; display:grid; place-items:center; min-height:calc(2lh + 20px); padding:10px 28px; text-align:center; background:#173342; color:#e0fff4; font-size:16px; line-height:24px; }
+.guided-training #terminal .stage { --h:clamp(280px,calc(min(704px,100dvh - 24px) - 274px),430px); }
 .guided-training #next-round,.guided-training #use-trap { display:none; }
 .training-team { display:flex; gap:4px; }
 .training-team button[aria-pressed=false] { opacity:.55; }

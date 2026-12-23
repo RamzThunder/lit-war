@@ -1,26 +1,19 @@
 import { recordById, roundRecords } from '../minigames/wiring.js';
 import { showHint } from './hintLine.js';
-import { instrumentScene, showShelf } from './recordInstruments.js';
-
-function element(tag, name, text = '') {
-  const node = document.createElement(tag);
-  node.className = name;
-  node.textContent = text;
-  return node;
-}
+import { node, plate, slots, wide } from './recordInstruments.js';
 
 function control(name, text) {
-  const key = element('button', name, text);
+  const key = node('button', name, text);
   key.type = 'button';
   return key;
 }
 
 function movingField(kind, words, removed, onPick) {
-  const field = element('div', 'moving-field ' + kind);
+  const field = node('div', 'moving-field ' + kind);
   field.setAttribute('role', 'group');
   field.setAttribute('aria-label', kind === 'aquarium' ? '키워드 수조' : '추적 레이더');
   words.forEach((word, i) => {
-    const lane = element('div', 'target-lane');
+    const lane = node('div', 'target-lane');
     field.append(lane);
     if (removed.includes(word)) return;
     const target = control('moving-target', word);
@@ -36,7 +29,7 @@ function movingField(kind, words, removed, onPick) {
 function impact(target, text, kind) {
   const host = target.closest('dialog[open]') ?? document.body;
   const box = target.getBoundingClientRect();
-  const mark = element('span', 'field-impact ' + kind, text);
+  const mark = node('span', 'field-impact ' + kind, text);
   mark.setAttribute('aria-hidden', 'true');
   mark.style.left = box.left + box.width / 2 + 'px';
   mark.style.top = box.top + box.height / 2 + 'px';
@@ -44,78 +37,101 @@ function impact(target, text, kind) {
   setTimeout(() => mark.remove(), 480);
 }
 
-export function fishingField(round, submit) {
-  return movingField('aquarium', round.pond, round.caught, (word, target) => {
+export function fishingBoard(round, submit) {
+  const field = movingField('aquarium', round.pond, round.caught, (word, target) => {
     const correct = round.concepts.some(record => record.word === word);
-    impact(target, correct ? word : '놓아주기', correct ? 'reel-up' : 'miss');
+    impact(target, correct ? word : '놓아줌', correct ? 'reel-up' : 'miss');
     submit(word);
   });
+  const basket = node('section', 'side', node('h4', '', '낚은 키워드'), slots('column', 3, round.caught));
+  return node('div', 'stage field', field, basket);
 }
 
 export function shooterBoard(round, shoot) {
-  const board = element('div', 'tracking-console');
-  board.append(element('p', 'tracking-reference', '정상 신호 · ' + round.concepts.map(r => r.word).join(' / ')));
-  board.append(movingField('tracking-radar', round.targets, round.hit, (word, target) => {
+  const field = movingField('tracking-radar', round.targets, round.hit, (word, target) => {
     const wrong = round.wrong.includes(word);
     impact(target, wrong ? '✳' : '정상 신호', wrong ? 'burst' : 'miss');
     shoot(word);
-  }));
-  return board;
+  });
+  const safe = node('section', 'side', node('h4', '', '정상 신호 · 사격 금지'), node('ul', 'safe', ...round.concepts.map(record => node('li', '', record.word))));
+  return node('div', 'stage field', field, safe);
+}
+
+// A book standing upright. The same book is drawn on the desk and in its place on the shelf.
+function tome(id, order, tag) {
+  const record = recordById(id), book = node(tag, 'tome');
+  book.dataset.tone = order.indexOf(id) % 3;
+  // Titles run across the cover, so the longest word decides how large they can be.
+  book.style.setProperty('--word', Math.max(3, ...record.title.split(' ').map(word => word.length)));
+  book.append(node('strong', '', record.title), node('span', '', record.year + (record.yearNote ? ' ' + record.yearNote : '')));
+  return book;
 }
 
 export function bookBoard(round, shelve) {
-  const board = element('div', 'book-station');
-  const shelf = element('div', '');
-  showShelf(shelf, round);
-  const stack = element('div', 'book-stack');
-  for (const id of round.order) {
-    const record = recordById(id);
-    const spine = control('bound-book', '');
-    spine.append(element('strong', '', '「' + record.title + '」'),
-      element('span', '', record.year + '년' + (record.yearNote ? ' ' + record.yearNote : '')));
-    spine.disabled = round.picked.includes(id);
-    spine.addEventListener('click', () => shelve(id));
-    stack.append(spine);
-  }
-  board.append(instrumentScene('shelf', shelf), stack);
+  const board = wide('shelf');
+  board.classList.add('library');
+  const part = (name, title, ...ends) => {
+    const box = node('section', name), row = node('div', 'library-row'), foot = node('div', 'library-ends');
+    foot.append(...ends.map(text => node('span', '', text)));
+    box.append(node('h4', '', title), row, foot);
+    board.append(box);
+    return row;
+  };
+  const desk = part('library-desk', '책상 위의 책', '·');
+  board.append(node('div', 'library-arrow', '➜'));
+  const shelf = part('library-shelf', '책장', '← 먼저 나온 책', '나중에 나온 책 →');
+  round.order.forEach((id, i) => {
+    const book = tome(id, round.order, 'button'), record = recordById(id);
+    book.type = 'button';
+    book.setAttribute('aria-label', `「${record.title}」 ${record.year}년`);
+    book.disabled = round.picked.includes(id);
+    book.addEventListener('click', () => shelve(id));
+    desk.append(book);
+    const placed = round.picked[i], slot = node('div', 'library-slot', placed ? '' : String(i + 1));
+    if (placed) { slot.classList.add('filled'); slot.append(tome(placed, round.order, 'div')); }
+    if (i === round.picked.length - 1) slot.classList.add('just');
+    if (i === round.picked.length) slot.classList.add('next');
+    shelf.append(slot);
+  });
   return board;
 }
 
 export function identityBoard(round, verify) {
   const author = recordById(round.order[round.stage]);
-  const board = element('div', 'identity-station');
-  const options = element('div', 'identity-options');
-  const track = element('div', 'badge-track');
-  const card = control('swipe-badge', author.author);
-  const hint = element('p', 'badge-hint', '작품을 고른 뒤 카드를 오른쪽 판독구로 밀어 주세요.');
+  const options = node('div', 'plates');
+  const card = control('swipe-badge', ''), title = node('span', '', '작품 미확인');
+  card.append(node('strong', '', author.author), title);
+  const hint = node('p', 'mission-line badge-hint', '작품을 고르면 카드에 적힌다.');
   hint.setAttribute('role', 'status');
-  const slot = element('span', 'badge-slot', '판독구');
+  const track = node('div', 'badge-track', node('span', 'badge-way', '➤ ➤ ➤'), node('span', 'badge-slot', '판독기'), card);
+  const board = node('div', 'stage station art-identity', track, options);
   let selected, pointer, start, offset = 0;
   const setOffset = value => {
     offset = value;
     card.style.transform = 'translateX(' + offset + 'px)';
   };
-  const travel = () => Math.max(1, track.clientWidth - card.offsetWidth - 16);
+  const travel = () => Math.max(1, track.clientWidth - card.offsetWidth);
   function read() {
     setOffset(0);
-    if (!selected) { hint.textContent = '먼저 작품을 선택하세요.'; return; }
+    if (!selected) { hint.textContent = '작품을 먼저 골라라.'; return; }
     verify(author.id, selected, true);
   }
   for (const record of roundRecords(round)) {
-    const key = control('identity-work', '「' + record.title + '」');
-    key.setAttribute('aria-pressed', 'false');
-    key.addEventListener('click', () => {
+    const key = plate(`「${record.title}」`, () => {
       selected = record.id;
+      title.textContent = `「${record.title}」`;
+      board.classList.add('ready');
       for (const other of options.children) other.setAttribute('aria-pressed', String(key === other));
-      showHint(hint, '카드를 오른쪽으로 밀어 판독하세요. 키보드는 카드에서 Enter.');
+      showHint(hint, '카드를 끌어 판독기에 넣어라. 키보드는 카드에서 Enter.');
     });
+    key.setAttribute('aria-pressed', 'false');
     options.append(key);
   }
   card.setAttribute('aria-label', author.author + ' 신원카드. 오른쪽으로 밀거나 Enter로 판독');
   card.ondragstart = () => false;
   card.onpointerdown = e => {
     if (pointer != null || e.button !== 0) return;
-    if (!selected) { hint.textContent = '먼저 작품을 선택하세요.'; return; }
+    if (!selected) { hint.textContent = '작품을 먼저 골라라.'; return; }
     e.preventDefault();
     card.focus({ preventScroll: true });
     pointer = e.pointerId; start = e.clientX;
@@ -134,7 +150,5 @@ export function identityBoard(round, verify) {
   };
   card.onlostpointercapture = card.onpointercancel = reset;
   card.addEventListener('click', e => { if (e.detail === 0) read(); });
-  track.append(slot, card);
-  board.append(options, track, hint);
-  return board;
+  return [board, hint];
 }

@@ -1,13 +1,9 @@
-import { fishingField } from './directControls.js';
+import { fishingBoard } from './directControls.js';
 import { showHint, showWrong } from './hintLine.js';
 import { motorDrive } from './motorDrive.js';
-import { instrumentScene } from './recordInstruments.js';
+import { node, plate, slots, station, wide, workName } from './recordInstruments.js';
 import { ERAS, eraLabel, recordById } from '../minigames/wiring.js';
 import { COOKING, decadeOf, uploadOptions } from '../minigames/extraMissions.js';
-
-const el = (tag, text = '', className = '') => { const node = document.createElement(tag); node.textContent = text; node.className = className; return node; };
-const button = (text, action) => { const node = el('button', text); node.type = 'button'; node.addEventListener('click', action); return node; };
-const grid = root => { const box = el('div', '', 'mission-choices'); root.append(box); return box; };
 
 export function extraProgress(round) {
   if (round.type === 'truth') return [round.stage, round.claims.length];
@@ -17,41 +13,16 @@ export function extraProgress(round) {
   return [round.stage, round.order.length];
 }
 
-function recordCard(board, kind, label, title, detail) {
-  const card = el('div', '', 'bench-record');
-  card.append(el('small', label), el('strong', title), el('span', detail));
-  const scene = instrumentScene(kind, card);
-  board.append(scene);
-  return scene;
-}
-
-function rack(board, kind, items, size) {
-  const tray = el('ol', '', 'bench-rack');
-  for (let index = 0; index < size; index++) {
-    const slot = el('li', items[index] ?? '·');
-    if (index < items.length) slot.className = 'filled';
-    tray.append(slot);
-  }
-  board.append(instrumentScene(kind, tray));
-}
-
-function mountChipReader(reader, drive, options, send) {
-  const chip = el('span', '', 'reader-chip');
+// A chip has to sit in the reader before it can be sent.
+function chipReader(options, send) {
+  const chip = node('span', 'reader-chip'), bay = node('div', 'plates chips');
   chip.setAttribute('aria-hidden', 'true');
-  const display = el('output', '장착할 칩을 선택하세요', 'bench-socket');
-  const bay = grid(drive);
-  let selected;
-  let mountTimer;
-  const mounted = () => {
-    reader.dataset.phase = 'mounted';
-    display.textContent = selected + ' · 장착 완료';
-    commit.disabled = false;
-  };
-  const commit = button('장착한 칩 전송', () => {
+  let reader, selected, mountTimer;
+  const phase = (name, label) => { reader.dataset.phase = name; commit.textContent = label; commit.disabled = name !== 'mounted'; };
+  const mounted = () => phase('mounted', '전송');
+  const commit = plate('칩을 먼저 꽂아라', () => {
     if (reader.dataset.phase !== 'mounted') return;
-    reader.dataset.phase = 'sending';
-    display.textContent = selected + ' · 데이터 전송 중';
-    commit.disabled = true;
+    phase('sending', '전송 중');
     for (const key of bay.children) key.disabled = true;
     setTimeout(() => {
       // Leaving the terminal or switching missions cancels the pending transfer.
@@ -63,120 +34,119 @@ function mountChipReader(reader, drive, options, send) {
   });
   commit.disabled = true;
   for (const value of options) {
-    const key = button(value, () => {
+    const key = plate(value, () => {
       clearTimeout(mountTimer);
       selected = value;
       chip.textContent = value;
       reader.append(chip);
       chip.getAnimations().forEach(animation => animation.cancel());
-      reader.dataset.phase = 'mounting';
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         chip.animate([{ transform: 'translateY(65%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }],
           { duration: 360, easing: 'ease-out' });
       }
-      display.textContent = value + ' · 장착 중';
-      commit.disabled = true;
+      phase('mounting', '꽂는 중');
       for (const other of bay.children) other.setAttribute('aria-pressed', String(other === key));
       mountTimer = setTimeout(mounted, 380);
     });
     key.setAttribute('aria-pressed', 'false');
     bay.append(key);
   }
-  drive.prepend(display);
-  drive.append(commit);
+  return { bay, commit: node('div', 'plates', commit), into: scene => { reader = scene; return scene; } };
 }
 
 const yearOf = record => `「${record.title}」 ${record.year}년${record.yearNote ? ` ${record.yearNote}` : ''}`;
 const WRONG = {
-  upload: '키워드가 달라요. 다른 칩을 장착해 보세요.',
-  truth: '판정이 달라요. 작가와 작품을 다시 살펴보세요.',
-  mail: '시대가 달라요. 다른 우편함에 넣어 보세요.',
-  cooking: '순서가 달라요. 첫 사건부터 다시 올리세요.',
-  fishing: '다른 시대 키워드예요. 이 시대 것만 낚으세요.',
-  puzzle: '순서가 달라요. 첫 조각부터 다시 조립하세요.',
+  upload: '이 작품의 키워드가 아니다. 다른 칩을 꽂아라.',
+  truth: '판정이 틀렸다. 작품과 지은이를 다시 확인하라.',
+  mail: '시대가 다르다. 다른 우편함을 골라라.',
+  cooking: '순서가 다르다. 맨 처음 사건부터 다시 골라라.',
+  fishing: '다른 시대의 키워드다. 이 시대 것만 낚아라.',
+  puzzle: '순서가 다르다. 첫 조각부터 다시 맞춰라.',
 };
 // The dial says which way to turn from the year that was judged.
-const engineWrong = round => `${round.miss}년보다 더 ${round.miss < recordById(round.order[round.stage]).year ? '뒤예요' : '앞이에요'}. 눈금을 다시 맞추세요.`;
+const engineWrong = round => `${round.miss}년보다 ${round.miss < recordById(round.order[round.stage]).year ? '뒤다' : '앞이다'}. 눈금을 다시 맞춰라.`;
 export function showExtraWrong(root, round) {
-  const line = root.querySelector('.extra-status');
+  const line = root.querySelector('.mission-line');
   if (line) showWrong(line, round.type === 'engine' ? engineWrong(round) : WRONG[round.type]);
 }
 
+function engineBoard(work, send) {
+  const decade = decadeOf(work.year), output = node('output', 'year');
+  const slider = node('input');
+  Object.assign(slider, { type: 'range', min: decade, max: decade + 9, value: decade });
+  slider.setAttribute('aria-label', '작품의 ' + (work.yearNote ?? '발표') + ' 연도');
+  const ticks = node('div', 'ticks', ...Array.from({ length: 10 }, (_, i) => node('span', '', String(decade + i))));
+  ticks.setAttribute('aria-hidden', 'true');
+  const board = station('motor', workName(work), output, node('div', 'rail', slider, ticks), node('div', 'plates', plate('이 연도로 고정', () => send(Number(slider.value)))));
+  const turn = motorDrive(board);
+  const read = () => {
+    turn(Number(slider.value) - decade);
+    output.textContent = slider.value + '년';
+    slider.setAttribute('aria-valuetext', output.textContent);
+    [...ticks.children].forEach((tick, i) => tick.classList.toggle('now', decade + i === Number(slider.value)));
+  };
+  slider.addEventListener('input', read);
+  read();
+  return board;
+}
+
+function truthBoard(claim, send) {
+  const { title } = recordById(claim.id);
+  const key = (name, text, value) => { const button = plate('', () => send(value)); button.className = name; button.append(node('span', 'mark'), text); return button; };
+  return station('inspection',
+    node('div', 'paper', node('div', 'work', node('strong', title.length > 10 ? 'long' : '', `「${title}」`), node('small', '', '지은이'), node('strong', 'by', claim.author))),
+    node('div', 'plates two', key('yes', '일치', true), key('no', '불일치', false)));
+}
+
+function storyBoard(round, send) {
+  const { steps } = COOKING[round.era], last = steps.length - 1;
+  const film = node('ol', 'film', ...steps.map((_, i) => {
+    const placed = i < round.picked.length;
+    const frame = node('li', placed ? 'filled' : i === round.picked.length ? 'next' : '', node('b', '', String(i + 1)), placed ? steps[round.picked[i]] : i === 0 ? '맨 처음' : i === last ? '맨 마지막' : '');
+    if (i === round.picked.length - 1) frame.classList.add('just');
+    return frame;
+  }));
+  const cards = node('div', 'sheets', ...round.order.map(index => {
+    const card = plate(steps[index], () => send(index));
+    card.disabled = round.picked.includes(index);
+    return card;
+  }));
+  return wide('optics', film, cards);
+}
+
+function puzzleBoard(round, send) {
+  const pieces = node('div', 'scraps', ...round.pieces.map(piece => {
+    const key = plate(piece.text, () => send(piece.id));
+    key.disabled = round.picked.includes(piece.id);
+    return key;
+  }));
+  const size = round.pieces.some(piece => piece.text.length > 4) ? 'title long' : 'title';
+  return station('tools', slots(size, round.pieces.length, round.picked.map(id => round.pieces.find(piece => piece.id === id).text)), pieces);
+}
+
 export function renderExtraMission(root, round, submit) {
-  const board = el('div', '', 'mission-bench bench-' + round.type);
-  const status = el('p', '', 'extra-status');
+  const status = node('p', 'mission-line'), send = value => submit(value, round.stage);
   status.setAttribute('role', 'status');
-  root.replaceChildren(board, status);
-  const send = value => submit(value, round.stage);
+  const work = round.order && round.type !== 'cooking' ? recordById(round.order[round.stage]) : null;
+  let board;
   if (round.type === 'engine') {
-    const work = recordById(round.order[round.stage]);
     // A year off counts as right, so say the real one.
-    if (round.stage) showHint(status, `맞았어요 · ${yearOf(recordById(round.order[round.stage - 1]))}`);
-    const turn = motorDrive(recordCard(board, 'motor', '연도 보정', work.title, work.author));
-    const instrument = el('div', '', 'bench-instrument');
-    const face = el('div', '', 'bench-dial');
-    face.setAttribute('aria-hidden', 'true');
-    const decade = decadeOf(work.year);
-    const output = el('output', decade + '년');
-    const slider = el('input');
-    Object.assign(slider, { type: 'range', min: decade, max: decade + 9, value: decade });
-    slider.setAttribute('aria-label', '작품의 ' + (work.yearNote ?? '발표') + ' 연도');
-    const read = () => {
-      turn(Number(slider.value) - decade);
-      face.style.setProperty('--angle', (-108 + (slider.value - decade) * 24) + 'deg');
-      output.textContent = slider.value + '년';
-      slider.setAttribute('aria-valuetext', output.textContent);
-    };
-    read();
-    slider.addEventListener('input', read);
-    instrument.append(face, output, slider, button('눈금 고정', () => send(Number(slider.value))));
-    board.append(instrument);
+    if (round.stage) showHint(status, `정답 · ${yearOf(recordById(round.order[round.stage - 1]))}`);
+    board = engineBoard(work, send);
   } else if (round.type === 'upload') {
-    const work = recordById(round.order[round.stage]);
-    const reader = recordCard(board, 'reader', '업로드 대상', work.title, work.author);
-    const drive = el('div', '', 'bench-drive');
-    mountChipReader(reader, drive, uploadOptions(round), send);
-    board.append(drive);
+    const { bay, commit, into } = chipReader(uploadOptions(round), send);
+    board = into(station('reader', workName(work), bay, commit));
   } else if (round.type === 'truth') {
-    const claim = round.claims[round.stage];
-    recordCard(board, 'inspection', '저자 확인서', recordById(claim.id).title, '등록 저자 · ' + claim.author);
-    const stamps = grid(board);
-    stamps.append(button('✓ 일치 · 승인', () => send(true)), button('× 불일치 · 반려', () => send(false)));
+    // Say what the last answer was, so a lucky guess still teaches the right pair.
+    const before = round.stage && recordById(round.claims[round.stage - 1].id);
+    if (before) showHint(status, `정답 · 「${before.title}」의 지은이는 ${before.author}`);
+    board = truthBoard(round.claims[round.stage], send);
   } else if (round.type === 'mail') {
-    const letter = recordById(round.order[round.stage]);
-    recordCard(board, 'sorter', '배달할 서신', letter.title, letter.author);
-    const boxes = grid(board);
+    const boxes = node('div', 'drawers', ...ERAS.map(era => plate(eraLabel(era), () => send(era))));
     boxes.setAttribute('aria-label', '시대별 우편함');
-    for (const era of ERAS) boxes.append(button(eraLabel(era), () => send(era)));
-  } else if (round.type === 'cooking') {
-    const story = COOKING[round.era];
-    board.append(el('p', `${story.author}, 「${story.title}」의 사건을 일어난 순서대로 올리세요.`));
-    const tray = el('ol', '', 'bench-recipe');
-    for (let i = 0; i < story.steps.length; i++) {
-      tray.append(el('li', story.steps[round.picked[i]] ?? '사건 대기', i < round.picked.length ? 'filled' : ''));
-    }
-    board.append(instrumentScene('kitchen', tray));
-    const box = grid(board);
-    for (const index of round.order) {
-      const key = button(story.steps[index], () => send(index));
-      key.disabled = round.picked.includes(index);
-      box.append(key);
-    }
-  } else if (round.type === 'fishing') {
-    board.append(el('p', eraLabel(round.era) + ' 키워드가 헤엄쳐 오면 눌러 낚으세요.'));
-    board.append(fishingField(round, send));
-    const basket = el('ol', '', 'bench-rack');
-    basket.setAttribute('aria-label', '낚은 키워드');
-    for (let i = 0; i < 3; i++) basket.append(el('li', round.caught[i] ?? '·', i < round.caught.length ? 'filled' : ''));
-    board.append(basket);
-  } else if (round.type === 'puzzle') {
-    board.append(el('p', recordById(round.work).author + '의 작품명을 왼쪽부터 조립하세요.'));
-    rack(board, 'tools', round.picked.map(id => round.pieces.find(piece => piece.id === id).text), round.pieces.length);
-    const box = grid(board);
-    for (const piece of round.pieces) {
-      const key = button(piece.text, () => send(piece.id));
-      key.disabled = round.picked.includes(piece.id);
-      box.append(key);
-    }
-  }
+    board = wide('sorter', node('div', 'letter', workName(work)), boxes);
+  } else if (round.type === 'cooking') board = storyBoard(round, send);
+  else if (round.type === 'fishing') board = fishingBoard(round, send);
+  else board = puzzleBoard(round, send);
+  root.replaceChildren(board, status);
 }

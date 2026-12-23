@@ -245,8 +245,8 @@ test('a wrong clock on the student device changes neither the words nor the rest
 });
 
 test('the badge says what is still to win, what is lost and what was won', () => {
-  assert.equal(bonusBadge({}), `✨ 실수 없이 깨면 +${FLAWLESS_POINTS}`);
+  assert.equal(bonusBadge({}), `실수 없이 깨면 +${FLAWLESS_POINTS}`);
   assert.equal(bonusBadge({ mistakes: 2 }), '실수 2번 · 보너스 없음');
   assert.equal(bonusBadge({ mistakes: 2, complete: true }), '실수 2번 · 보너스 없음');
-  assert.equal(bonusBadge({ complete: true }), `✨ 실수 없음 +${FLAWLESS_POINTS}`);
+  assert.equal(bonusBadge({ complete: true }), `실수 없음 +${FLAWLESS_POINTS}`);
 });

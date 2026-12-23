@@ -10,7 +10,7 @@ const questionOf = round => JSON.stringify([round.type, round.era, round.works, 
 
 export function bonusBadge({ mistakes = 0, complete }) {
   if (mistakes) return `실수 ${mistakes}번 · 보너스 없음`;
-  return complete ? `✨ 실수 없음 +${FLAWLESS_POINTS}` : `✨ 실수 없이 깨면 +${FLAWLESS_POINTS}`;
+  return complete ? `실수 없음 +${FLAWLESS_POINTS}` : `실수 없이 깨면 +${FLAWLESS_POINTS}`;
 }
 
 // Bind after the code that draws the missions: it repeats the wrong-answer line on top of theirs.

@@ -21,6 +21,7 @@ if (training) {
 } else bindSession(state);
 // Dev-only handle for automated browser checks; not included in production builds.
 if (import.meta.env.DEV) window.__litwar = state;
+const preview = new URLSearchParams(location.search);
 const updateContext = bindUI(state);
 const touch = bindTouch();
 if (!training) bindOpening(state, bindTutorial(state));
@@ -28,6 +29,7 @@ bindShortcuts(state);
 if (!training) bindFocus(state);
 if (!training) bindGameOver(state);
 if (!training) bindQuiz(state);
+if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
 new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', backgroundColor: '#101b25',
   pixelArt: true, roundPixels: true, antialias: false,

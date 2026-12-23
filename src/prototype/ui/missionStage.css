@@ -1,0 +1,303 @@
+/* Play areas of the missions. Pictures keep their own proportions: a painting is as tall as the
+   stage, a button face is cut in nine (border-image) so its corners never stretch. */
+@import '@fontsource/nanum-myeongjo/800.css';
+
+.mission { --brass: #a58a55; --lit: #f0cf8e; --ivory: #efe4cc; --dim: #a3aeb0; --ink: #2c2318; --sheet: linear-gradient(#e6dabdb0, #d6c5a0b0); --title: 'Nanum Myeongjo', AppleMyungjo, Batang, serif;
+  container-type: inline-size; color: var(--ivory); word-break: keep-all; }
+.stage {
+  --h: 440px; position: relative; isolation: isolate; box-sizing: border-box; display: grid; align-content: center; gap: 18px;
+  height: var(--h); padding: 20px 28px; overflow: hidden; background: #0f1418;
+}
+.stage::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--art) left center / auto 100% no-repeat; }
+.station { --cut: .6; padding-left: calc(var(--h) * 1.5 * var(--cut) + 26px); }
+.station::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, #0f141800 calc(var(--h) * 1.5 * var(--cut) - 50px), #0f1418d9 calc(var(--h) * 1.5 * var(--cut) + 20px), #0f1418 calc(var(--h) * 1.5)); }
+.wide::before { inset: -8px; background: linear-gradient(#0f1418b8, #0f1418d9), var(--art) center / cover; filter: blur(2px); }
+.art-memory { --art: url('../assets/instruments/memory.jpg'); --cut: .66; }
+.art-identity { --art: url('../assets/instruments/identity.jpg'); --cut: .53; }
+.art-sort-chutes { --art: url('../assets/instruments/sort-chutes.jpg'); }
+.art-motor { --art: url('../assets/instruments/motor.jpg'); --cut: .69; }
+.art-reader { --art: url('../assets/instruments/reader.jpg'); --cut: .58; }
+.art-inspection { --art: url('../assets/instruments/inspection.jpg'); }
+.art-receiver { --art: url('../assets/instruments/receiver.jpg'); --cut: .58; }
+.art-tools { --art: url('../assets/instruments/tools.jpg'); --cut: .63; }
+.art-sorter { --art: url('../assets/instruments/sorter.jpg'); }
+.art-shelf { --art: url('../assets/instruments/shelf.jpg'); }
+.art-optics { --art: url('../assets/instruments/optics.jpg'); }
+.art-bay { --art: url('../assets/archive-wall-bay.webp'); }
+.console { display: grid; gap: clamp(12px, calc(var(--h) * .036), 18px); min-width: 0; }
+
+/* One line under the stage answers the student. After a wrong answer the buttons rest. */
+.mission-line { flex: 1; border-top: 1px solid #2b3338; position: relative; box-sizing: border-box; margin: 0; padding: 13px 28px; min-height: 54px; font-size: 18px; font-weight: 600; line-height: 1.5; color: #b9d8c6; }
+.mission-line.wrong { color: #f0b56a; font-weight: 700; }
+#mission-content.resting button, #terminal.resting .dialog-body button { opacity: .4; pointer-events: none; }
+
+/* ── buttons and paper ── */
+.plates { display: grid; gap: 12px; }
+.plates.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plates button, .port {
+  box-sizing: border-box; min-height: 66px; padding: 2px 6px; border: 14px solid #26332c; border-image: url('../assets/instruments/key.jpg') 44 fill / 14px; background: none;
+  color: var(--ivory); font: 700 20px/1.25 var(--ui, sans-serif); word-break: keep-all; text-shadow: 0 1px 3px #000; cursor: pointer;
+}
+.plates.chips button { min-height: 58px; }
+.plates.chips button, .port { border-image: url('../assets/instruments/chip.jpg') 34 44 54 44 fill / 10px 14px 16px 14px; }
+.stage button { transition: filter .12s, transform .12s; }
+.stage button:hover:not(:disabled) { filter: brightness(1.25); }
+.stage button:active:not(:disabled) { transform: translateY(2px); filter: brightness(.85); }
+.stage button:disabled { cursor: default; }
+.plates button:disabled { opacity: .42; }
+.stage button[aria-pressed=true] { outline: 2px solid var(--lit); outline-offset: 1px; color: var(--lit); }
+.stage :focus-visible { outline: 3px solid var(--lit); outline-offset: 3px; }
+.work { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.work strong { font: 800 38px/1.3 var(--title); }
+.work .long { font-size: 28px; }
+.work span { font-size: 20px; font-weight: 600; color: var(--dim); }
+.paper {
+  box-sizing: border-box; display: grid; align-content: center; justify-self: center; width: min(400px, 100%); aspect-ratio: 380 / 253; padding: 3% 8% 4% 15%;
+  background: url('../assets/instruments/sheet.webp') center / 100% 100% no-repeat; color: var(--ink); filter: drop-shadow(0 10px 16px #000a);
+}
+.paper .work span, .paper .work small { color: #6b5636; }
+
+/* A numbered row of places that fill up one by one. */
+.slots { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.slots li {
+  position: relative; box-sizing: border-box; display: grid; place-items: center; min-height: 60px; padding: 8px 14px 8px 48px; border: 1px dashed #6a6b62; border-radius: 3px;
+  background: #0b0f12b8; color: var(--ivory); font-size: 23px; font-weight: 700; line-height: 1.25; text-align: center;
+}
+.slots b { position: absolute; left: 14px; font: 800 22px/1 var(--title); color: #8b8a7c; }
+.slots .next { border: 2px solid var(--lit); } .slots .next b, .slots .filled b { color: var(--lit); }
+.slots .filled { border: 1px solid var(--brass); background: #2a2417e6; }
+
+/* ── 키워드 기억 ── */
+.recall { position: relative; }
+.recall.showing::after { content: ''; position: absolute; inset: auto 0 -11px; height: 4px; background: var(--lit); transform-origin: left; animation: fade-out-time 2.5s linear both; }
+@keyframes fade-out-time { to { transform: scaleX(0); } }
+
+/* ── 오답 격추 · 키워드 낚시 ── */
+.field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 30px; }
+.side { display: grid; gap: 12px; }
+.side h4 { margin: 0; font-size: 18px; font-weight: 700; color: var(--lit); }
+.safe { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.safe li { padding: 14px 16px; border-left: 3px solid #6fae83; background: #17231d; font-size: 21px; font-weight: 700; line-height: 1.3; }
+.moving-field {
+  position: relative; isolation: isolate; box-sizing: border-box; display: grid; overflow: hidden; height: calc(var(--h) - 40px); aspect-ratio: 764 / 508;
+  background: center / 100% 100% no-repeat; border-radius: 6px;
+}
+.aquarium { grid-auto-rows: 1fr; padding: 7% 5% 8%; background-image: url('../assets/instruments/aquarium.jpg'); }
+.tracking-radar { grid-template: repeat(3, 1fr) / repeat(2, minmax(0, 1fr)); gap: 4px; padding: 9% 16%; background-image: url('../assets/instruments/radar-glass.jpg'); }
+.tracking-radar::before {
+  content: ''; position: absolute; z-index: -1; top: 8%; bottom: 8%; left: 50%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
+  background: conic-gradient(transparent 290deg, #7ae89330 357deg, transparent 360deg); animation: radar-sweep 5s linear infinite; pointer-events: none;
+}
+@keyframes radar-sweep { to { transform: rotate(1turn); } }
+.target-lane { position: relative; min-width: 0; }
+.moving-field .moving-target {
+  position: absolute; top: calc(50% - 23px); left: 0; box-sizing: border-box; width: max-content; max-width: 100%; min-height: 46px; border: 0; color: #f2fff4;
+  font: 700 20px/1.2 var(--ui, sans-serif); cursor: pointer; touch-action: manipulation; animation: swim var(--period) ease-in-out infinite alternate;
+}
+.stage .moving-target:active:not(:disabled) { transform: none; }
+@keyframes swim {
+  from { left: 1%; transform: translate(0, 1px); }
+  to { left: 99%; transform: translate(-100%, -1px); }
+}
+.aquarium .moving-target { padding: 4px 26px 4px 34px; background: none; isolation: isolate; text-shadow: 0 1px 3px #021c1c, 0 0 6px #021c1c; }
+.aquarium .moving-target::before {
+  content: ''; position: absolute; z-index: -1; inset: -3px 0; background: linear-gradient(170deg, #6d9c93, #1f4a49 48%, #2b5f5c 72%, #7da79c);
+  clip-path: polygon(0 12%,15% 34%,29% 12%,48% 0,66% 8%,85% 19%,100% 51%,87% 78%,63% 93%,35% 92%,14% 65%,0 92%,4% 52%);
+  animation: fish-heading calc(var(--period) * 2) steps(1,end) infinite; animation-delay: inherit;
+}
+@keyframes fish-heading { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+.tracking-radar .moving-target { padding: 4px 12px; border: 1px solid #58c27c66; border-radius: 2px; background: #06180fd9; color: #d2ffdb; cursor: crosshair; }
+.moving-target:focus-visible { animation-play-state: paused; }
+.field-impact {
+  pointer-events: none; position: fixed; transform: translate(-50%,-50%); z-index: 999; padding: 4px 10px; color: #f6ffe6; background: #122627e0; border-radius: 3px;
+  font-size: 18px; font-weight: 700; animation: land-catch 480ms ease-out both;
+}
+.field-impact.burst { font: 44px/1 monospace; color: #ffe19c; background: transparent; animation-name: radar-hit; }
+.field-impact.miss { color: #efc8a5; }
+@keyframes land-catch { to { transform: translate(-50%,-150%); opacity: .15; } }
+@keyframes radar-hit { to { transform: translate(-50%,-50%) scale(1.9); opacity: 0; } }
+
+/* ── 작가 신원 확인: 기계가 오른쪽에 오도록 그림을 뒤집는다 ── */
+.art-identity { padding: 20px 28px; --card: calc((var(--h) - 40px) * .43); }
+.art-identity::before { transform: scaleX(-1); }
+.art-identity::after { transform: scaleX(-1); }
+.art-identity > .plates { width: calc(100% - var(--h) * 1.5 * var(--cut) + 20px); gap: 8px; }
+.art-identity .plates button { min-height: 58px; font: 800 22px/1.25 var(--title); }
+.badge-track { position: relative; height: var(--card); }
+.badge-slot, .swipe-badge { box-sizing: border-box; width: calc(var(--card) * 1.504); height: var(--card); border-radius: 9px; }
+.badge-slot { position: absolute; right: 0; display: grid; place-items: center; border: 3px dashed #7cc7c4; background: #06181dc9; color: #a8e4e0; font-size: 20px; font-weight: 700; }
+.badge-way { position: absolute; inset: 0 calc(var(--card) * 1.504) 0 calc(var(--card) * 1.504); display: grid; place-items: center; font-size: 26px; letter-spacing: .5em; text-indent: .5em; color: #5d6b6d; }
+.ready .badge-way, .ready .badge-slot { color: var(--lit); border-color: var(--lit); }
+.swipe-badge {
+  position: relative; display: grid; align-content: center; gap: 6px; padding: 5% 3px 7% calc(var(--card) * .47); border: 0; color: var(--ink); text-align: center;
+  background: url('../assets/instruments/id-card.jpg') center / 100% 100%; box-shadow: 0 6px 14px #000b; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.stage .swipe-badge { padding: 0 4px calc(var(--card) * .06) calc(var(--card) * .47); transition: transform .16s ease-out; }
+.stage .swipe-badge:hover, .stage .swipe-badge:active { filter: none; }
+.stage .swipe-badge.dragging { cursor: grabbing; transition: none; }
+.swipe-badge strong { font: 800 27px/1.2 var(--title); }
+.swipe-badge span { font: 700 15px/1.3 var(--ui, sans-serif); color: #6b5f4a; word-break: keep-all; }
+
+/* ── 시대 분류 필터 · 진위 판별 ── */
+.plates .tray-green, .plates .tray-red { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 84px; font-size: 22px; }
+/* A punched card in the color of its tray in the painting. */
+.tray-green::before, .tray-red::before { content: ''; width: 31px; height: 22px; flex: none; clip-path: polygon(0 0, 84% 0, 100% 24%, 100% 100%, 0 100%); background: radial-gradient(circle, #0009 0 1.6px, transparent 2px) 2px 1px / 7px 8px, #8cc7a0; }
+.tray-red::before { background-color: #d98f8c; }
+.paper small { font-size: 16px; font-weight: 600; }
+.paper .by { padding: 0 14px 2px; border-bottom: 3px solid #8f4632; font-size: 32px; }
+.plates .yes, .plates .no { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 84px; font-size: 25px; }
+.mark { width: 34px; height: 34px; flex: none; box-sizing: border-box; }
+.yes .mark { border: 6px solid #8fc7a0; border-radius: 50%; }
+.no .mark { background: linear-gradient(45deg, transparent 42%, #d98d76 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #d98d76 42% 58%, transparent 58%); }
+
+/* ── 연도순 책 꽂기 ── */
+.library { grid-template-columns: 1fr auto 1fr; align-items: end; gap: 14px; }
+.library h4 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: var(--dim); text-align: center; }
+.library-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 12px 0; }
+.library-desk .library-row { border-bottom: 12px solid #3f2f20; }
+.library-shelf .library-row { border: solid #4a3724; border-width: 10px 10px 12px; background: linear-gradient(#120c07, #21160d); box-shadow: 0 0 0 1px #7a6039; }
+.library-arrow { align-self: center; font-size: 34px; line-height: 1; color: var(--lit); }
+.tome {
+  position: relative; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  width: 100%; aspect-ratio: 347 / 744; padding: 34% 5px 39%; container-type: inline-size; border: 0; background: none; color: #f6e6bf; font-family: inherit;
+}
+.tome::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: url('../assets/instruments/tome.webp') center / 100% 100%; box-shadow: 0 5px 10px #000a; }
+.tome[data-tone='1']::before { filter: hue-rotate(205deg) saturate(.55) brightness(.95); }
+.tome[data-tone='2']::before { filter: hue-rotate(130deg) saturate(.4) brightness(.95); }
+.tome strong {
+  flex: 1; min-height: 0; display: grid; place-content: center; font: 800 20px/1.3 var(--title); font-size: min(30px, 98cqw / var(--word, 5)); text-align: center; word-break: keep-all; text-shadow: 0 2px 4px #000;
+}
+.tome span { font: 700 20px/1.2 var(--ui, sans-serif); text-shadow: 0 2px 4px #000; }
+button.tome { cursor: pointer; }
+.stage button.tome:hover:not(:disabled) { transform: translateY(-8px); }
+button.tome:disabled { visibility: hidden; }
+.library-slot { position: relative; aspect-ratio: 347 / 744; display: grid; place-items: center; border: 1px dashed #7d6547; color: #94805f; font: 800 32px var(--title); }
+.library-slot.next { border: 2px solid var(--lit); color: var(--lit); background: #f0cf8e12; }
+.library-slot.filled { border: 0; }
+.library-slot.just .tome, .film .just { animation: shelve .28s ease-out; }
+@keyframes shelve { from { transform: translateY(-26px); opacity: .3; } }
+.library-ends { display: flex; justify-content: space-between; margin: 8px 6px 0; font-size: 16px; font-weight: 600; color: var(--dim); }
+.library-desk .library-ends { visibility: hidden; }
+
+/* ── 줄거리 순서 · 수리: 필름 칸과 원고 카드 ── */
+.film {
+  --n: 4; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 25px 12px; list-style: none; border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, #a9a595 0 12px, transparent 12px 28px) 8px 7px / calc(100% - 16px) 10px no-repeat,
+    repeating-linear-gradient(90deg, #a9a595 0 12px, transparent 12px 28px) 8px calc(100% - 7px) / calc(100% - 16px) 10px no-repeat, #060708;
+}
+.film li {
+  position: relative; box-sizing: border-box; display: grid; place-content: center; gap: 4px; min-height: 146px; padding: 34px 12px 12px; border: 1px dashed #5d5c52; color: #8f8e80;
+  font-size: 19px; font-weight: 600; line-height: 1.4; text-align: center;
+}
+.film b { position: absolute; top: 9px; left: 12px; font: 800 20px/1 var(--title); }
+.film .next { border: 2px solid var(--lit); color: var(--lit); background: #f0cf8e12; }
+.film .filled { border: 0; background: #d9c8a3; color: var(--ink); }
+.film .filled b { color: #8f4632; }
+.film strong { font: 800 30px/1.1 var(--title); } .film li span { font-size: 16px; }
+.sheets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 0 12px; }
+.sheets button {
+  display: grid; place-content: center; gap: 6px; min-height: 136px; padding: 12px; border: 0; border-top: 3px solid #8f4632; border-radius: 1px; color: var(--ink); cursor: pointer;
+  background: var(--sheet), url('../assets/instruments/paper.jpg') center / 340% auto; box-shadow: inset 0 0 26px #6b451c70, 0 6px 14px #000a; font: 700 19px/1.45 var(--ui, sans-serif); word-break: keep-all;
+}
+.sheets button:hover:not(:disabled) { transform: translateY(-5px); }
+.sheets button:disabled { visibility: hidden; }
+.sheets span { font-size: 17px; font-weight: 600; color: #6b5636; } .sheets strong { font: 800 23px/1.3 var(--title); }
+
+/* ── 엔진 정렬 · 주파수 조정 ── */
+.year { display: block; text-align: center; font: 800 62px/1 var(--title); color: var(--lit); }
+.rail input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: ew-resize; touch-action: pan-y; }
+.rail input::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(#050708, #262c30); box-shadow: 0 0 0 1px #6b5a35; }
+.rail input::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(#050708, #262c30); box-shadow: 0 0 0 1px #6b5a35; }
+.rail input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 28px; height: 40px; margin-top: -15px; border: 1px solid #f0cf8e; border-radius: 4px; background: linear-gradient(90deg, #6f5527, #e3c27c 45%, #6f5527); box-shadow: 0 3px 6px #000; }
+.rail input::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 40px; border: 1px solid #f0cf8e; border-radius: 4px; background: linear-gradient(90deg, #6f5527, #e3c27c 45%, #6f5527); }
+.ticks { display: flex; justify-content: space-between; padding: 0 14px; }
+.ticks span { display: flex; justify-content: center; width: 0; font-size: 14px; font-weight: 600; color: #8b949a; }
+.ticks .now { color: var(--lit); }
+.motor-drive { position: absolute; z-index: -2; top: 0; left: 0; width: auto; height: 100%; aspect-ratio: 3 / 2; pointer-events: none; }
+.flywheel, .pinion { transform-origin: 0 0; transition: transform 180ms ease-out; }
+.flywheel { transform: rotate(var(--wheel-turn, 0deg)); }
+.pinion { transform: rotate(var(--pinion-turn, 0deg)); }
+.wave-legend { display: flex; justify-content: center; gap: 32px; margin-bottom: -8px; font-size: 17px; font-weight: 600; color: var(--dim); }
+.wave-legend span::before { content: ''; display: inline-block; width: 34px; margin-right: 10px; vertical-align: middle; border-top: 3px dashed #a9c1cb; }
+.wave-legend span:last-child::before { border-top: 3px solid #f0b95c; }
+#frequency-wave { display: block; box-sizing: border-box; width: 100%; height: calc(var(--h) - 268px); border: 2px solid #4b4536;
+  background: repeating-linear-gradient(0deg, transparent 0 23px, #27394455 24px), repeating-linear-gradient(90deg, #08110f 0 29px, #27394455 30px); }
+#frequency-wave path { fill: none; stroke-width: 4; vector-effect: non-scaling-stroke; }
+#target-wave { stroke: #a9c1cb; stroke-dasharray: 9 8; } #live-wave { stroke: #f0b95c; } .tuned #live-wave { stroke: #7fdca8; }
+.signal-meter { display: block; width: 100%; height: 12px; }
+
+/* ── 데이터 업로드: 칩이 판독기 위에 얹힌다 ── */
+.reader-chip {
+  position: absolute; z-index: 1; left: calc(var(--h) * .235); top: 60%; box-sizing: border-box; display: grid; place-items: center; width: calc(var(--h) * .42); aspect-ratio: 1.5; padding: 4% 12px 7%;
+  background: url('../assets/instruments/chip.jpg') center / 100% 100%; box-shadow: 0 8px 12px #000c; color: var(--ivory); font-size: 18px; font-weight: 700; line-height: 1.3; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none;
+}
+.station[data-phase=mounted] .reader-chip { box-shadow: 0 6px 10px #000a, 0 0 22px #e8ad4f80; }
+.station[data-phase=sending] .reader-chip::after { content: ''; position: absolute; bottom: 20%; left: 9%; width: 82%; height: 5px; background: #ffd27a; box-shadow: 0 0 8px #ffb84a; transform-origin: left; animation: chip-transfer 520ms linear both; }
+@keyframes chip-transfer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ── 우편 배달 ── */
+.art-sorter { --drawer: min(calc((var(--h) - 200px) / 2), calc((100cqw - 90px) / 6)); justify-items: center; }
+.letter { box-sizing: border-box; display: grid; align-content: center; width: min(620px, 100%); height: 132px; padding: 8px 24px; background: var(--sheet), url('../assets/instruments/paper.jpg') center / 135% auto; outline: 1px solid #8f463266; outline-offset: -9px; box-shadow: inset 0 0 34px #6b451c80, 0 8px 18px #000a; color: var(--ink); }
+.letter .work span { color: #6b5636; } .letter .work { gap: 2px; }
+.drawers { display: grid; grid-template-columns: repeat(4, auto); gap: 10px; }
+.drawers button {
+  width: calc(var(--drawer) * 1.5); height: var(--drawer); padding: 12% 4px 10%; border: 0; background: url('../assets/instruments/drawer.jpg') center / 100% 100%;
+  color: var(--ivory); font: 700 19px/1.2 var(--ui, sans-serif); text-shadow: 0 1px 3px #000; cursor: pointer; box-shadow: 0 4px 8px #0008;
+}
+
+/* ── 퍼즐 조각: 찢어진 제목 ── */
+.slots.title { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.slots.title li { min-height: 104px; padding: 26px 4px 6px; font: 800 28px/1.2 var(--title); }
+.slots.title.long li { font-size: 21px; }
+.slots.title b { top: 9px; left: 10px; font-size: 17px; }
+.slots.title .filled { border: 0; background: #d9c8a3; color: var(--ink); } .slots.title .filled b { color: #8f4632; }
+.scraps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; filter: drop-shadow(0 6px 8px #000a); }
+.scraps button {
+  min-height: 96px; border: 0; background: var(--sheet), url('../assets/instruments/paper.jpg') center / 220% auto; color: var(--ink); font: 800 32px/1.2 var(--title); cursor: pointer;
+  clip-path: polygon(0 6%, 7% 0, 21% 5%, 38% 1%, 55% 6%, 74% 0, 90% 5%, 100% 1%, 98% 24%, 100% 47%, 97% 71%, 100% 95%, 86% 100%, 68% 95%, 49% 100%, 30% 94%, 13% 100%, 1% 95%, 3% 70%, 0 48%, 3% 25%);
+}
+.scraps button:nth-child(even) { clip-path: polygon(2% 0, 18% 5%, 36% 0, 52% 4%, 71% 0, 88% 6%, 99% 2%, 97% 22%, 100% 44%, 98% 68%, 100% 97%, 82% 94%, 63% 100%, 45% 95%, 27% 100%, 11% 95%, 0 99%, 3% 74%, 0 52%, 2% 27%); }
+.scraps button:focus-visible { outline: 0; box-shadow: inset 0 0 0 5px #8f4632; }
+.scraps button:disabled { visibility: hidden; }
+
+/* ── 배선 복원 ── */
+#wiring-board, .patchbay { --row: calc((var(--h) - 40px) / 11 * 3.2); display: grid; grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1fr); height: calc(var(--row) * 3.4375); touch-action: none; user-select: none; -webkit-user-select: none; grid-template-rows: 100%; }
+.ports { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(var(--row) * .21875); }
+.port { position: relative; min-height: 0; font: 800 25px/1.25 var(--title); touch-action: none; }
+.port::before { content: ''; position: absolute; top: calc(50% - 6px); width: 14px; height: 14px; border-radius: 50%; background: #b79a5e; box-shadow: 0 0 0 3px #1b1712; }
+.port[data-author]::before { right: -20px; } .port[data-work]::before { left: -20px; }
+.port.matched { color: #a7e0bd; } .port.matched::before { background: #7fdca8; } .port.drop-target { outline: 2px solid var(--lit); outline-offset: 1px; }
+:is(#wires, .patchbay svg) { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+:is(#wires, .patchbay svg) path { fill: none; stroke: #7fdca8; stroke-width: 6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 2px #000); }
+#wires .pending-wire { stroke: var(--lit); stroke-dasharray: 10 7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .moving-field .moving-target, .aquarium .moving-target::before, .tracking-radar::before, .field-impact, .library-slot.just .tome, .film .just, .station[data-phase=sending] .reader-chip::after { animation: none; }
+  .target-lane:nth-child(even) .moving-target { left: auto; right: 0; }
+  .flywheel, .pinion, .stage button, .stage .swipe-badge { transition: none; }
+}
+
+/* ── 폰: 기계 그림은 뒤로 물러나고 놀이판이 폭을 다 쓴다 ── */
+@container (max-width: 700px) {
+  .stage, .art-identity { height: auto; min-height: 380px; padding: 18px 14px; gap: 14px; }
+  .stage::before { inset: 0; background: linear-gradient(#0f1418c7, #0f1418e6), var(--art) left center / cover; }
+  .station::after, .motor-drive, .reader-chip { display: none; }
+  .console { gap: 14px; } .plates { gap: 8px; } .plates button, .port { font-size: 17px; min-height: 58px; }
+  .work strong { font-size: 28px; } .work .long { font-size: 22px; } .paper { width: min(320px, 100%); } .paper .by { font-size: 25px; }
+  .slots li { font-size: 19px; min-height: 52px; }
+  .field { grid-template-columns: minmax(0, 1fr); } .moving-field { width: 100%; height: auto; } .moving-field .moving-target { font-size: 16px; } .tracking-radar { padding: 8% 12%; }
+  .aquarium { aspect-ratio: 1 / 1; background-size: cover; } .side { gap: 8px; } .side h4 { font-size: 16px; }
+  .safe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .safe li { padding: 9px 8px; font-size: 16px; } .slots.column { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .slots.column li { padding: 22px 4px 6px; font-size: 16px; } .slots.column b { top: 7px; left: 8px; font-size: 14px; }
+  .art-identity { --card: 116px; } .art-identity > .plates { width: 100%; } .badge-way { font-size: 12px; letter-spacing: 0; text-indent: 0; overflow: hidden; } .badge-slot { width: 90px; } .swipe-badge strong { font-size: 20px; } .swipe-badge span { font-size: 12px; } .badge-way { inset-inline: 175px 90px; }
+  .library { grid-template-columns: 1fr; gap: 12px; } .library-arrow, .library-desk .library-ends { display: none; } .library h4 { margin-bottom: 4px; font-size: 15px; }
+  .library-row, .library-shelf .library-row { grid-template-columns: repeat(3, 84px); justify-content: space-evenly; padding: 8px 4px 0; } .library-ends { margin-top: 5px; font-size: 14px; } .tome span { font-size: 17px; }
+  .film, .sheets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .film { padding-block: 24px; } .film li { min-height: 90px; padding: 28px 8px 6px; font-size: 15px; line-height: 1.35; } .film b { top: 6px; left: 8px; font-size: 16px; } .film strong { font-size: 22px; } .film li span { font-size: 13px; }
+  .sheets button { min-height: 90px; padding: 8px; font-size: 15px; line-height: 1.35; } .sheets strong { font-size: 18px; } .sheets span { font-size: 14px; }
+  .year { font-size: 48px; } .ticks span { font-size: 11px; } #frequency-wave { height: 150px; }
+  .letter { height: 110px; } .drawers { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; } .drawers button { width: 100%; height: 78px; padding: 18px 4px 14px; background-size: cover; font-size: 16px; }
+  .slots.title li { min-height: 84px; font-size: 21px; } .slots.title.long li { font-size: 16px; } .plates .tray-green, .plates .tray-red { flex-direction: column; gap: 5px; font-size: 18px; min-height: 92px; } .scraps button { min-height: 76px; font-size: 24px; }
+  #wiring-board, .patchbay { --row: 88px; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); } .port { font-size: 17px; border-width: 10px; } .port[data-author]::before { right: -15px; } .port[data-work]::before { left: -15px; }
+  .mission-line { padding: 12px 14px; font-size: 16px; }
+}
