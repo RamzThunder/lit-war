@@ -106,7 +106,8 @@ h1,h2,p{margin:0}
 .headline .blue{color:var(--blue)} .headline .red{color:var(--red)}
 .raid .main{display:grid;grid-template-columns:1fr 500px;column-gap:44px;min-height:0}
 .arena{position:relative;border-radius:var(--r);overflow:hidden;background:#101b25;min-height:0}
-.arena canvas{display:block;image-rendering:pixelated}
+/* Phaser sizes the canvas from the scaled box on screen; filling the box undoes the second scaling. */
+.arena canvas,.rs-arena canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}
 .raid .info{display:flex;flex-direction:column;gap:30px;min-height:0}
 .raid .count .sys{display:block;font-size:200px;line-height:.85}
 .raid .count>span:last-child{display:block;font-size:24px;color:var(--muted);margin-top:12px}
@@ -183,7 +184,6 @@ h1,h2,p{margin:0}
 .rs-replay header .rs-kicker{margin-bottom:6px;font-size:26px}.rs-replay h2{font-size:56px}.rs-replay h2 i{color:var(--muted);font-style:normal}
 .rs-tag{position:absolute;top:8px;right:0;padding:8px 18px;border-radius:6px;background:var(--danger);color:#fff;font-size:30px;letter-spacing:.1em;animation:sys-blink 1.4s steps(2) infinite}
 .rs-arena{position:relative;flex:1;align-self:center;aspect-ratio:4/5;min-height:0;overflow:hidden;border-radius:var(--r);background:#101b25}
-.rs-arena canvas{display:block;image-rendering:pixelated}
 .rs-callout{position:absolute;left:50%;bottom:110px;padding:18px 44px;border-radius:10px;background:#000d;font-size:72px;font-weight:800;white-space:nowrap;transform:translateX(-50%);animation:rs-shout .45s cubic-bezier(.2,1.6,.4,1) both}
 .rs-callout.hit{color:var(--alert)}.rs-callout.safe{color:#8ff0c0}
 @keyframes rs-shout{from{opacity:0;transform:translateX(-50%) scale(.6)}to{opacity:1;transform:translateX(-50%) scale(1)}}
