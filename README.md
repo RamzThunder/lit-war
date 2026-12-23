@@ -15,6 +15,8 @@ Node.js 22.12 이상을 권장합니다. 의존성을 처음 받거나 갱신할
 
 **미니게임만 확인:** `npm run dev`를 실행하고 터미널에 표시된 주소 뒤에 `/minigames.html`을 붙여 여세요. 시대와 미션을 직접 고르고 같은 문제를 반복할 수 있습니다. 이 페이지는 서버·교실 입장 없이 혼자 실행됩니다.
 
+**결과 공개만 확인:** 같은 방법으로 `/results-demo.html`을 여세요. 보존관 승리·러다이트 승리·접전을 골라 엔딩 영상부터, 또는 결과 화면만 볼 수 있습니다. 학생 이름과 점수는 예시이고 화면·음악·판정은 실제 코드를 씁니다.
+
 ```sh
 npm ci
 npm run dev:multi
@@ -148,6 +150,7 @@ index.html                         게임 HUD / 단말기 / 교실 입장
 minigames.html                     서버 없이 미니게임 14종을 고르는 실험실
 teacher.html                       교사용 수업 관제 콘솔 (src/teacher/)
 tv.html                            교실 TV, 보기 전용 (src/tv/)
+results-demo.html                  서버 없이 엔딩 영상과 결과 발표를 보는 미리보기
 vite.config.js                     Vite 및 로컬 WebSocket 프록시
 wrangler.jsonc                     Worker/정적 파일/SQLite DO 설정
 server/
