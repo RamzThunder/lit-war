@@ -1,5 +1,6 @@
 import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { CLEANSE_POINTS, MAX_TRAP_ERAS } from '../../shared/rules.js';
+import { SETTLE_MS } from './bindMistakes.js';
 // Contamination alert (bait for Luddites, cleansing for Guardians) and the Guardian trap picker.
 // Every outcome ends on the true record, so a fake is never the last thing a student sees.
 export function bindContam(state) {
@@ -28,7 +29,8 @@ export function bindContam(state) {
       return button;
     }));
   };
-  const open = () => { locked = false; $('#contam-done').hidden = true; $('#contam-feedback').textContent = ''; if (!dialog.open) dialog.showModal(); };
+  // The offer opens right where the last answer was pressed: a double press must not choose a fake unread.
+  const open = () => { locked = true; setTimeout(() => { locked = false; }, SETTLE_MS); $('#contam-done').hidden = true; $('#contam-feedback').textContent = ''; if (!dialog.open) dialog.showModal(); };
   const finish = (message, truth) => {
     $('#contam-feedback').textContent = message;
     $('#contam-options').replaceChildren(truthCard(truth));

@@ -127,8 +127,9 @@ export class Classroom extends DurableObject {
     try { socket.close(code, reason); } catch { /* already closed */ }
     this.dispatch(out);
   }
-  webSocketClose(socket) { this.remove(socket.deserializeAttachment()?.id); }
-  webSocketError(socket) { this.remove(socket.deserializeAttachment()?.id); }
+  // Leaving also stores something: the unfinished mission this student comes back to.
+  async webSocketClose(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); }
+  async webSocketError(socket) { this.remove(socket.deserializeAttachment()?.id); await this.flush(); }
   async alarm() {
     const now = Date.now();
     this.dispatch(this.room.tick(now));

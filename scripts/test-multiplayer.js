@@ -1,9 +1,9 @@
 // Real WebSocket integration against the local Wrangler runtime (no browser required).
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import { wiringRecords, recordById } from '../src/prototype/minigames/wiring.js';
 import { repairAnswer } from '../src/prototype/minigames/repair.js';
-import { EXTRA_TYPES, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
+import { FLAWLESS_POINTS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
+import { answer } from '../tests/answers.js';
 import { map, terminalFor, doorFor, validPosition, isNearTerminal } from '../src/prototype/map.js';
 const base = process.env.TEST_WS_URL ?? 'ws://127.0.0.1:8787';
 const room = `T${Date.now().toString(36).toUpperCase()}`;
@@ -29,34 +29,14 @@ async function openRoom(code = room) {
   while (!messages.some(m => m.type === 'lesson' && m.lesson.phase === 'playing')) { if (Date.now() > end) throw new Error('Timeout: lesson start'); await delay(15); }
   clients.push({ socket });
 }
-async function mission(client, era) {
+async function open(client, era) {
   client.send({ type: 'open', era, ...near(era) });
-  let round = (await client.wait('state', m => m.state.terminal === era)).state.round;
-  if (round.type === 'memory') {
-    await delay(Math.max(0, round.revealUntil - Date.now()) + 30);
-    for (const word of round.order) { client.send({ type: 'recall', word }); round = (await client.wait('state')).state.round; }
-  } else if (round.type === 'shooter') {
-    for (const word of round.wrong) { client.send({ type: 'shoot', word }); round = (await client.wait('state')).state.round; }
-  } else if (round.type === 'identity') {
-    for (const id of round.order) { client.send({ type: 'identify', author: id, work: id, swiped: true }); round = (await client.wait('state')).state.round; }
-  } else if (round.type === 'filter') {
-    for (const id of round.order) { client.send({ type: 'classify', id, era: wiringRecords[era].some(r => r.id === id) ? 'current' : 'other' }); round = (await client.wait('state')).state.round; }
-  } else if (round.type === 'chronology') {
-    const order = [...round.order].sort((a, b) => {
-      const left = recordById(a), right = recordById(b);
-      return left.year - right.year || left.title.localeCompare(right.title, 'ko');
-    });
-    for (const id of order) { client.send({ type: 'shelve', id }); round = (await client.wait('state')).state.round; }
-  } else if (EXTRA_TYPES.includes(round.type)) {
-    const total = round.type === 'mail' ? round.order.length : round.type === 'truth' ? round.claims.length : round.type === 'cooking' ? COOKING[era].steps.length : round.type === 'puzzle' ? round.pieces.length : 3;
-    for (let step = 0; step < total; step++) {
-      const value = round.type === 'fishing' ? round.concepts[step].word : extraTarget(round);
-      client.send({ type: 'extra', value }); round = (await client.wait('state')).state.round;
-    }
-  } else if (round.type === 'frequency') {
-    for (const target of round.targets) { client.send({ type: 'lock', value: target }); round = (await client.wait('state')).state.round; }
-  } else for (const id of round.works) { client.send({ type: 'connect', author: id, work: id }); round = (await client.wait('state')).state.round; }
-  assert.equal(round.complete, true);
+  return (await client.wait('state', m => m.state.terminal === era)).state;
+}
+async function mission(client, era) {
+  let { round, now } = await open(client, era);
+  if (round.type === 'memory') await delay(round.revealUntil - now + 30);
+  while (!round.complete) { client.send(answer(round)); round = (await client.wait('state')).state.round; }
   client.send({ type: 'close' }); await client.wait('state', m => !m.state.terminalOpen);
 }
 try {
@@ -72,7 +52,8 @@ try {
   a.send({ type: 'move', x: 480, y: 360, direction: 'up', moving: true }); await delay(200);
   assert.equal(b.messages.some(m => m.type === 'peer'), false);
   for (let i = 1; i <= 10; i++) { await mission(a, i % 2 ? '1920' : '1930'); await delay(20); }
-  assert.equal((await b.wait('scores', m => m.scores['1930'][wa.me.team] === 50)).scores['1920'][wa.me.team], 50);
+  const five = 5 * (MISSION_POINTS + FLAWLESS_POINTS);
+  assert.equal((await b.wait('scores', m => m.scores['1930'][wa.me.team] === five)).scores['1920'][wa.me.team], five);
   assert.deepEqual((await a.wait('right')).rights, ['raid', 'sabotage'], 'the fifth mission gives both rights');
   assert.deepEqual((({ sabotageRights, raidRights }) => [sabotageRights, raidRights])((await a.wait('right')).me), [2, 1]);
   assert.equal(other.messages.some(m => m.type === 'scores'), false, 'rooms are isolated');
@@ -110,6 +91,21 @@ try {
   b.socket.close(); await a.wait('left', m => m.id === wb.id);
   const rejoined = await connect('학생B', room, b.token); const welcome = await rejoined.wait('welcome');
   assert.equal(welcome.me.team, wb.me.team, 'rejoin keeps team'); assert.equal(welcome.players.length, 30);
+  // A wrong answer rests the buttons for three seconds; a reload brings back the same question.
+  let state = await open(rejoined, '1910');
+  while (state.round.type === 'frequency') { // the only mission nobody can fail
+    while (!state.round.complete) { rejoined.send(answer(state.round)); state = (await rejoined.wait('state')).state; }
+    rejoined.send({ type: 'next' }); state = (await rejoined.wait('state')).state;
+  }
+  if (state.round.type === 'memory') await delay(state.round.revealUntil - state.now + 30);
+  rejoined.send(answer(state.round, false));
+  const wrong = await rejoined.wait('state', m => m.result === 'incorrect');
+  assert.equal(wrong.state.round.pausedUntil - wrong.state.now, WRONG_PAUSE_MS);
+  rejoined.send(answer(state.round)); assert.equal((await rejoined.wait('state')).result, 'ignored', 'nothing is judged during the rest');
+  rejoined.socket.close(); await a.wait('left', m => m.id === welcome.id);
+  const reloaded = await connect('학생B', room, b.token); await reloaded.wait('welcome');
+  const kept = (await open(reloaded, '1910')).round;
+  assert.deepEqual([kept.type, kept.resumed, kept.mistakes, kept.works], [state.round.type, true, 1, state.round.works]);
   assert.ok(doorFor('1920'));
-  console.log('PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team');
+  console.log('PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload');
 } finally { for (const client of clients) client.socket.close(); }

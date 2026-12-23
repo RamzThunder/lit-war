@@ -1,4 +1,4 @@
-import { GameState, MISSION_POINTS } from '../src/prototype/state/GameState.js';
+import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount } from '../src/shared/eras.js';
@@ -20,7 +20,9 @@ export const RULES = Object.freeze({
   sealScoresMs: 30000,
 });
 const emptyScores = () => Object.fromEntries(ERAS.map(era => [era, { blue: 0, red: 0 }]));
-const newProfile = (name, team) => ({ name, team, sabotageRights: 0, raidRights: 0, trap: null, stats: newStats(), game: { missions: 0, sabotages: [] } });
+// What a student keeps between connections: mission count, sabotages in the room, unfinished missions.
+const newGame = () => ({ missions: 0, sabotages: [], parked: {} });
+const newProfile = (name, team) => ({ name, team, sabotageRights: 0, raidRights: 0, trap: null, stats: newStats(), game: newGame() });
 const BLOCKING = new Set(['barricade', 'broken']);
 const recordOf = (era, id) => wiringRecords[era].find(r => r.id === id);
 // Lesson flow. `free` = no teacher has claimed the room yet, so students play right away.
@@ -196,7 +198,7 @@ export class RoomEngine {
     for (const raid of [...this.raids.values()]) out.push(...this.#endRaid(raid.id, now, reason));
     for (const [id, s] of this.sessions) {
       s.pending = null; s.bait = null;
-      if (s.game.snapshot.terminalOpen) { s.game.closeTerminal(); out.push(this.stateMessage(id, now)); }
+      if (this.#closeTerminal(s)) out.push(this.stateMessage(id, now));
     }
     return out;
   }
@@ -213,7 +215,7 @@ export class RoomEngine {
     Object.assign(this.lesson, UNSEALED, { highlight: null, replay: null });
     this.raidTracks.clear();
     this.scores = emptyScores(); this.scoresDirty = true;
-    for (const [token, p] of this.profiles) { Object.assign(p, { sabotageRights: 0, raidRights: 0, trap: null, awayCount: 0, stats: newStats(), game: { missions: 0, sabotages: [] } }); this.dirty.add(token); }
+    for (const [token, p] of this.profiles) { Object.assign(p, { sabotageRights: 0, raidRights: 0, trap: null, awayCount: 0, stats: newStats(), game: newGame() }); this.dirty.add(token); }
     for (const s of this.sessions.values()) s.away = null;
     this.contamLog = []; out.push(...this.#toTeachers({ type: 'contam-log', log: this.contamLog }));
     for (const [id, s] of this.sessions) { s.game = new GameState(s.profile.game, this.random); out.push(this.stateMessage(id, now)); }
@@ -401,8 +403,14 @@ export class RoomEngine {
     return Object.keys(entries).length ? entries : null;
   }
   #persist(s) {
-    const { missions, sabotages } = s.game.snapshot;
-    s.profile.game = { missions, sabotages }; this.dirty.add(s.token);
+    const { missions, sabotages, parked } = s.game.snapshot;
+    s.profile.game = { missions, sabotages, parked }; this.dirty.add(s.token);
+  }
+  // However the window closes, its unfinished mission is kept for the next visit.
+  #closeTerminal(s) {
+    if (!s.game.snapshot.terminalOpen) return false;
+    if (s.game.closeTerminal()) this.#persist(s);
+    return true;
   }
   player(id) { const s = this.sessions.get(id); return { id, name: s.name, team: s.profile.team }; }
   players() { return [...this.sessions.keys()].map(id => this.player(id)); }
@@ -417,8 +425,9 @@ export class RoomEngine {
     return sabotages.filter(x => !x.until || x.until > now).map(({ until, truth, trueEra, ...rest }) => ({ ...rest, left: until ? until - now : null }));
   }
   state(id, now = Date.now()) {
-    const s = this.sessions.get(id); const snapshot = s.game.snapshot;
-    return { ...snapshot, sabotages: this.view(snapshot.sabotages, now) };
+    const s = this.sessions.get(id); const { parked, ...snapshot } = s.game.snapshot;
+    // `now` lets the client turn the round's times into its own clock, which may be minutes off.
+    return { ...snapshot, now, sabotages: this.view(snapshot.sabotages, now) };
   }
   stateMessage(id, now, extra = {}) { return { to: id, data: { type: 'state', state: this.state(id, now), me: this.me(id), ...extra } }; }
   welcome(id, now = Date.now()) {
@@ -429,6 +438,7 @@ export class RoomEngine {
     const s = this.sessions.get(id);
     if (!s) return [];
     const out = s.raid ? this.#endRaid(s.raid, now, '상대가 접속을 끊어 공격이 끝났습니다.') : [];
+    this.#closeTerminal(s);
     this.sessions.delete(id);
     return [...out, { to: '*', data: { type: 'left', id } }, ...this.teacherUpdate(), ...this.openingUpdate(now)];
   }
@@ -504,7 +514,9 @@ export class RoomEngine {
         const terminal = terminalFor(message.era);
         if (!terminal || !validPosition(at.x, at.y) || !isNearTerminal(at, terminal)) return error('단말기 가까이에서 접속하세요.');
         if (s.game.hasSabotage('broken', terminal.era, now)) return error('고장 난 단말기예요. 먼저 수리하세요.');
-        s.game.openTerminal(terminal.era, now); break;
+        // A resumed mission no longer waits there; from here on the attachment holds it.
+        if (s.game.openTerminal(terminal.era, now) && s.game.snapshot.round.resumed) this.#persist(s);
+        break;
       }
       case 'repair': {
         const kind = message.kind;
@@ -514,17 +526,17 @@ export class RoomEngine {
         break;
       }
       case 'pick': result = s.game.pickRepair(message.id, now); if (result === 'repaired') { this.#persist(s); this.#stat(s.token, 'repairs'); } break;
-      case 'close': s.game.closeTerminal(); break;
+      case 'close': this.#closeTerminal(s); break;
       // Mission selection is random. A client cannot change the issued round.
-      case 'next': s.game.nextRound(); break;
-      case 'connect': result = s.game.connect(message.author, message.work); break;
-      case 'lock': s.game.tune(message.value); result = s.game.lockFrequency(); break;
+      case 'next': s.game.nextRound(now); break;
+      case 'connect': result = s.game.connect(message.author, message.work, now); break;
+      case 'lock': s.game.tune(message.value); result = s.game.lockFrequency(now); break;
       case 'recall': result = s.game.recall(message.word, now); break;
-      case 'shoot': result = s.game.shoot(message.word); break;
-      case 'identify': result = s.game.verifyIdentity(message.author, message.work, message.swiped); break;
-      case 'classify': result = s.game.classify(message.id, message.era); break;
-      case 'shelve': result = s.game.shelve(message.id); break;
-      case 'extra': result = s.game.submitExtra(message.value); break;
+      case 'shoot': result = s.game.shoot(message.word, now); break;
+      case 'identify': result = s.game.verifyIdentity(message.author, message.work, message.swiped, now); break;
+      case 'classify': result = s.game.classify(message.id, message.era, now); break;
+      case 'shelve': result = s.game.shelve(message.id, now); break;
+      case 'extra': result = s.game.submitExtra(message.value, { stage: message.stage, now }); break;
       case 'raid': return this.#startRaid(s, now);
       case 'trap': return this.#setTrap(s, message);
       case 'bait': return this.#plantBait(s, message, now);
@@ -543,8 +555,9 @@ export class RoomEngine {
   #award(s, now) {
     const { round, missions } = s.game.snapshot;
     const before = eraOwner(this.scores[round.era]);
-    this.scores[round.era][s.profile.team] += MISSION_POINTS; this.scoresDirty = true;
-    this.#stat(s.token, 'points', MISSION_POINTS);
+    this.scores[round.era][s.profile.team] += round.points; this.scoresDirty = true;
+    this.#stat(s.token, 'points', round.points);
+    if (!round.mistakes) this.#stat(s.token, 'flawless');
     if (this.lesson.sealed) this.#stat(s.token, 'clutch');
     this.#noteFlip(s, round.era, before, now);
     const rights = [];
@@ -576,7 +589,7 @@ export class RoomEngine {
     s.raid = target.raid = raid.id;
     const actor = x => ({ name: x.name, team: x.profile.team });
     this.raidTracks.set(raid.id, newTrack({ attacker: actor(s), defender: actor(target), room: this.view(target.game.activeSabotages(now), now), entry: map.entry, now }));
-    s.game.closeTerminal(); target.game.closeTerminal();
+    this.#closeTerminal(s); this.#closeTerminal(target);
     s.player = { ...map.entry, direction: 'up', moving: false }; s.lastMove = now;
     target.player = null; // learned from the defender's first raid move
     const base = { type: 'raid', ms: RULES.raidMs, maxShocks: RULES.maxShocks, counter };

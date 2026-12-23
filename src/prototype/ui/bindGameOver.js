@@ -1,7 +1,7 @@
 import { teamName, teamShort } from '../teams.js';
 // Once the game ends the student's screen is covered: first "look at the classroom TV",
 // then, when the teacher's reveal arrives, this student's own result card.
-const STATS = [['missions', '복원 미션'], ['stolen', '빼앗은 점수'], ['escapes', '공격 회피'], ['cleansed', '오염 정화'], ['baits', '미끼'], ['sabotages', '방해 공작'], ['repairs', '수리']];
+const STATS = [['missions', '복원 미션'], ['flawless', '실수 없는 미션'], ['stolen', '빼앗은 점수'], ['escapes', '공격 회피'], ['cleansed', '오염 정화'], ['baits', '미끼'], ['sabotages', '방해 공작'], ['repairs', '수리']];
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;

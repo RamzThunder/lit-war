@@ -1,8 +1,9 @@
 import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
 // End-of-game summary: per-student counters, awards, team comparison and the best moment.
-export const newStats = () => ({ points: 0, shocks: 0, stolen: 0, lost: 0, escapes: 0, sabotages: 0, repairs: 0, cleansed: 0, baits: 0, traps: 0, clutch: 0 });
+export const newStats = () => ({ points: 0, shocks: 0, stolen: 0, lost: 0, escapes: 0, sabotages: 0, repairs: 0, cleansed: 0, baits: 0, traps: 0, clutch: 0, flawless: 0 });
 export const AWARDS = Object.freeze([
   { id: 'restorer', title: '기록 복원왕', desc: '미션을 가장 많이 복원했어요', unit: '개', value: p => p.game?.missions ?? 0 },
+  { id: 'flawless', title: '완벽주의자', desc: '실수 없이 깬 미션이 가장 많아요', unit: '개', value: p => p.stats.flawless },
   { id: 'hunter', title: '번개 사냥꾼', desc: '감전으로 점수를 가장 많이 빼앗았어요', unit: '점', value: p => p.stats.stolen },
   { id: 'clutch', title: '막판의 손', desc: '마지막 30초에 미션을 가장 많이 깼어요', unit: '개', value: p => p.stats.clutch },
   { id: 'cleanser', title: '오염 정화사', desc: '가짜 기록을 가장 많이 바로잡았어요', unit: '건', value: p => p.stats.cleansed },

@@ -3,7 +3,7 @@ import { GameState } from './prototype/state/GameState.js';
 import { map, doorFor, validPosition } from './prototype/map.js';
 import { wiringRecords } from './prototype/minigames/wiring.js';
 import { TEAM_INFO } from './prototype/teams.js';
-import { RAID_EVERY, RAID_FIRST } from './shared/rules.js';
+import { FLAWLESS_POINTS, RAID_EVERY, RAID_FIRST, WRONG_PAUSE_MS } from './shared/rules.js';
 import './tutorial-preview.css';
 
 export function startTraining(state) {
@@ -72,8 +72,10 @@ export function startTraining(state) {
     }
     else {
       const count = round.matched.length;
-      miniHint.textContent = count ? `③ ${count} / 3쌍 연결! 남은 작가와 작품도 연결하세요.` :
-        '③ 배선 복원 · 왼쪽에서 작가 한 명을 누르고, 오른쪽에서 그 작가의 작품을 누르세요. 세 쌍을 연결하면 완료예요.';
+      // The pause hint belongs to the mistake just made. The next right answer brings the usual one back.
+      miniHint.textContent = round.pausedUntil > Date.now() ? `③ 틀려도 점수는 깎이지 않아요. 버튼이 ${WRONG_PAUSE_MS / 1000}초 쉬는 동안 안내를 읽고 다시 연결하세요.` :
+        count ? `③ ${count} / 3쌍 연결! 남은 작가와 작품도 연결하세요.` :
+        `③ 배선 복원 · 왼쪽에서 작가 한 명을 누르고, 오른쪽에서 그 작가의 작품을 누르세요. 세 쌍을 연결하면 완료예요.${round.mistakes ? '' : ` 실수 없이 깨면 +${FLAWLESS_POINTS}점을 더 받아요.`}`;
     }
   };
   document.querySelector('#open-join').hidden = true;

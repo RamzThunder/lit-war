@@ -27,7 +27,8 @@ export function reasonFor(score, team) {
   const other = team === 'blue' ? 'red' : 'blue';
   const diff = score[team] - score[other];
   switch (eraTier(score, team)) {
-    case 1: return `${-diff}점 차로 밀려요 · 한 판이면 ${-diff === CLOSE_GAP ? '동점' : '역전'}`;
+    // Exactly one mission behind: a clean win brings the bonus and turns the era over.
+    case 1: return `${-diff}점 차로 밀려요 · 한 판이면 ${-diff === CLOSE_GAP ? '동점, 실수 없으면 역전' : '역전'}`;
     case 2: return `${-diff}점 차로 밀려요 · 따라잡아요`;
     case 3: return score[team] ? '동점 · 한 판이면 앞서요' : '아직 아무도 점령하지 않았어요';
     case 4: return `${diff}점 차로 앞서요 · 지켜요`;

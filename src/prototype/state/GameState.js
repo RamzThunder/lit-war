@@ -1,16 +1,16 @@
 import { createFrequencyRound, isTuned } from '../minigames/frequency.js';
 import { ERAS, createWiringRound, recordById, roundRecords, samePeriod, wiringRecords } from '../minigames/wiring.js';
 import { createRepairRound, nextRepairId } from '../minigames/repair.js';
-import { createMissionRound, MISSION_POOL } from '../minigames/missionTypes.js';
-import { EXTRA_TYPES, extraTarget, COOKING, decadeOf } from '../minigames/extraMissions.js';
-import { MISSION_POINTS } from '../../shared/rules.js';
-export { MISSION_POINTS };
+import { createMissionRound, MISSION_POOL, REVEAL_MS } from '../minigames/missionTypes.js';
+import { EXTRA_TYPES, extraTarget, decadeOf } from '../minigames/extraMissions.js';
+import { ENGINE_TOLERANCE, WRONG_PAUSE_MS, missionPoints } from '../../shared/rules.js';
 const emptyProgress = () => Object.fromEntries(ERAS.map(era => [era, 0]));
 // One student's room: mission rounds, personal progress and the sabotages placed in it.
 // Used locally (solo practice) and by the server, which owns the multiplayer copy.
 export class GameState {
   #listeners = new Set();
-  #state = { terminalOpen: false, terminal: null, round: null, missions: 0, progress: emptyProgress(), sabotages: [] };
+  // `parked`: the unfinished mission waiting at each terminal, by era.
+  #state = { terminalOpen: false, terminal: null, round: null, missions: 0, progress: emptyProgress(), sabotages: [], parked: {} };
   constructor(snapshot, random = Math.random) { if (snapshot) this.#state = { ...this.#state, ...structuredClone(snapshot) }; this.random = random; }
   get snapshot() { return structuredClone(this.#state); }
   subscribe(listener) {
@@ -35,25 +35,48 @@ export class GameState {
     if (type === 'wiring') return createWiringRound(era, this.random);
     return createMissionRound(era, type, this.random, now);
   }
-  #complete(round) {
-    const { progress, missions } = this.#state;
-    this.#publish({ round, missions: missions + 1, progress: { ...progress, [round.era]: progress[round.era] + MISSION_POINTS } });
+  // The open mission if it can be answered now: this type, unfinished, not resting after a mistake.
+  #answerable(now, ...types) {
+    const { round, terminalOpen } = this.#state;
+    return terminalOpen && round && types.includes(round.type) && !round.complete && !(now < round.pausedUntil) ? round : null;
+  }
+  // Every mission answer ends in one of these two, so bonus and pause work the same everywhere.
+  #right(next) {
+    if (!next.complete) { this.#publish({ round: next }); return 'correct'; }
+    const { progress, missions } = this.#state, points = missionPoints(next.mistakes);
+    this.#publish({ round: { ...next, points }, missions: missions + 1, progress: { ...progress, [next.era]: progress[next.era] + points } });
+    return 'complete';
+  }
+  #wrong(now, patch) {
+    const { round } = this.#state;
+    this.#publish({ round: { ...round, ...patch, mistakes: (round.mistakes ?? 0) + 1, pausedUntil: now + WRONG_PAUSE_MS } });
+    return 'incorrect';
   }
   openTerminal(era, now = Date.now()) {
     if (this.#state.terminalOpen || !ERAS.includes(era) || this.hasSabotage('broken', era, now)) return false;
-    this.#publish({ terminalOpen: true, terminal: era, round: this.#newRound(era, null, now) });
+    const { [era]: waiting, ...parked } = this.#state.parked;
+    this.#publish({ terminalOpen: true, terminal: era, parked, round: waiting ? this.#resume(waiting, now) : this.#newRound(era, null, now) });
     return true;
   }
+  // The same question with its progress, mistakes and rest time. Memory words are shown once more.
+  #resume(round, now) { return { ...round, resumed: true, ...(round.type === 'memory' ? { revealUntil: now + REVEAL_MS } : {}) }; }
   openRepair(kind, era, now = Date.now(), random = Math.random) {
     if (this.#state.terminalOpen || !this.hasSabotage(kind, era, now)) return false;
     this.#publish({ terminalOpen: true, terminal: null, round: createRepairRound(kind, era, random) });
     return true;
   }
-  closeTerminal() { this.#publish({ terminalOpen: false, terminal: null, round: null }); }
-  nextRound() {
+  // Leaving keeps the unfinished mission: a raid must not cost the work done, and closing the
+  // window after a mistake must not deal an easier question. Returns whether one was kept.
+  closeTerminal() {
+    const { round, parked } = this.#state;
+    const waiting = Boolean(round) && round.type !== 'repair' && !round.complete;
+    this.#publish({ terminalOpen: false, terminal: null, round: null, parked: waiting ? { ...parked, [round.era]: round } : parked });
+    return waiting;
+  }
+  nextRound(now = Date.now()) {
     const { terminalOpen, round } = this.#state;
     if (!terminalOpen || !round?.complete || round.type === 'repair') return;
-    this.#publish({ round: this.#newRound(round.era) });
+    this.#publish({ round: this.#newRound(round.era, null, now) });
   }
   chooseGame(type) {
     const { terminalOpen, terminal, round } = this.#state;
@@ -65,103 +88,93 @@ export class GameState {
     if (!this.#state.terminalOpen || round?.type !== 'frequency' || round.complete || !Number.isFinite(value)) return;
     this.#publish({ round: { ...round, value: Math.max(0, Math.min(100, Math.round(value))) } });
   }
-  lockFrequency() {
-    const { round, terminalOpen } = this.#state;
-    if (!terminalOpen || round?.type !== 'frequency' || round.complete) return 'ignored';
+  // The button works only while both waves match, so an early press is not a mistake.
+  lockFrequency(now = Date.now()) {
+    const round = this.#answerable(now, 'frequency');
+    if (!round) return 'ignored';
     if (!isTuned(round)) return 'incorrect';
-    const stage = round.stage + 1;
-    const complete = stage === round.concepts.length;
-    const next = { ...round, stage, complete, value: complete ? round.value : 0 };
-    if (complete) this.#complete(next); else this.#publish({ round: next });
-    return complete ? 'complete' : 'correct';
+    const stage = round.stage + 1, complete = stage === round.concepts.length;
+    return this.#right({ ...round, stage, complete, value: complete ? round.value : 0 });
   }
-  connect(authorId, workId) {
-    const { round, terminalOpen } = this.#state;
-    const records = roundRecords(round);
-    if (!terminalOpen || round?.type !== 'wiring' || round.complete || !records.some(r => r.id === authorId) || round.matched.includes(authorId)) return 'ignored';
-    if (authorId !== workId) return 'incorrect';
+  connect(authorId, workId, now = Date.now()) {
+    const round = this.#answerable(now, 'wiring'), records = roundRecords(round);
+    if (!round || !records.some(r => r.id === authorId) || round.matched.includes(authorId)) return 'ignored';
+    if (authorId !== workId) return this.#wrong(now);
     const matched = [...round.matched, authorId];
-    const complete = matched.length === records.length;
-    const next = { ...round, matched, complete };
-    if (complete) this.#complete(next); else this.#publish({ round: next });
-    return complete ? 'complete' : 'correct';
+    return this.#right({ ...round, matched, complete: matched.length === records.length });
   }
   recall(word, now = Date.now()) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || round?.type !== 'memory' || round.complete || now < round.revealUntil || !round.options.includes(word)) return 'ignored';
-    if (word !== round.order[round.stage]) { this.#publish({ round: { ...round, stage: 0 } }); return 'incorrect'; }
-    const stage = round.stage + 1, next = { ...round, stage, complete: stage === round.order.length };
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+    const round = this.#answerable(now, 'memory');
+    // A word already in its slot is a double press, not a wrong order.
+    if (!round || now < round.revealUntil || !round.options.includes(word) || round.order.slice(0, round.stage).includes(word)) return 'ignored';
+    if (word !== round.order[round.stage]) return this.#wrong(now, { stage: 0 });
+    const stage = round.stage + 1;
+    return this.#right({ ...round, stage, complete: stage === round.order.length });
   }
-  shoot(word) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || round?.type !== 'shooter' || round.complete || !round.targets.includes(word) || round.hit.includes(word)) return 'ignored';
-    if (!round.wrong.includes(word)) return 'incorrect';
-    const hit = [...round.hit, word], next = { ...round, hit, complete: hit.length === round.wrong.length };
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+  shoot(word, now = Date.now()) {
+    const round = this.#answerable(now, 'shooter');
+    if (!round || !round.targets.includes(word) || round.hit.includes(word)) return 'ignored';
+    if (!round.wrong.includes(word)) return this.#wrong(now);
+    const hit = [...round.hit, word];
+    return this.#right({ ...round, hit, complete: hit.length === round.wrong.length });
   }
-  verifyIdentity(authorId, workId, swiped) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || round?.type !== 'identity' || round.complete || !swiped || authorId !== round.order[round.stage]) return 'ignored';
-    if (authorId !== workId) return 'incorrect';
-    const stage = round.stage + 1, next = { ...round, stage, complete: stage === round.order.length };
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+  verifyIdentity(authorId, workId, swiped, now = Date.now()) {
+    const round = this.#answerable(now, 'identity');
+    if (!round || !swiped || authorId !== round.order[round.stage]) return 'ignored';
+    if (authorId !== workId) return this.#wrong(now);
+    const stage = round.stage + 1;
+    return this.#right({ ...round, stage, complete: stage === round.order.length });
   }
-  classify(id, era) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || round?.type !== 'filter' || round.complete || id !== round.order[round.stage] || !['current', 'other'].includes(era)) return 'ignored';
+  classify(id, era, now = Date.now()) {
+    const round = this.#answerable(now, 'filter');
+    if (!round || id !== round.order[round.stage] || !['current', 'other'].includes(era)) return 'ignored';
     const isCurrent = wiringRecords[round.era].some(record => record.id === id) || samePeriod(recordById(id).era, round.era);
-    if (era !== (isCurrent ? 'current' : 'other')) return 'incorrect';
-    const stage = round.stage + 1, next = { ...round, stage, complete: stage === round.order.length };
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+    if (era !== (isCurrent ? 'current' : 'other')) return this.#wrong(now);
+    const stage = round.stage + 1;
+    return this.#right({ ...round, stage, complete: stage === round.order.length });
   }
-  shelve(id) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || round?.type !== 'chronology' || round.complete || !round.order.includes(id) || round.picked.includes(id)) return 'ignored';
+  shelve(id, now = Date.now()) {
+    const round = this.#answerable(now, 'chronology');
+    if (!round || !round.order.includes(id) || round.picked.includes(id)) return 'ignored';
     const remaining = round.order.filter(item => !round.picked.includes(item));
     const expected = [...remaining].sort((a, b) => {
       const left = recordById(a);
       const right = recordById(b);
       return left.year - right.year || left.title.localeCompare(right.title, 'ko');
     })[0];
-    if (id !== expected) { this.#publish({ round: { ...round, picked: [] } }); return 'incorrect'; }
-    const picked = [...round.picked, id], next = { ...round, picked, complete: picked.length === round.order.length };
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+    if (id !== expected) return this.#wrong(now, { picked: [] });
+    const picked = [...round.picked, id];
+    return this.#right({ ...round, picked, complete: picked.length === round.order.length });
   }
-  submitExtra(value) {
-    const round = this.#state.round;
-    if (!this.#state.terminalOpen || !EXTRA_TYPES.includes(round?.type) || round.complete) return 'ignored';
+  // `stage`: the question the student was looking at. A second press that arrives after the
+  // next question was dealt must not answer that one unread.
+  submitExtra(value, { stage, now = Date.now() } = {}) {
+    const round = this.#answerable(now, ...EXTRA_TYPES);
+    if (!round || (stage != null && round.stage != null && stage !== round.stage)) return 'ignored';
     const expected = extraTarget(round);
-    let correct = false, next;
     if (round.type === 'fishing') {
       if (typeof value !== 'string' || !round.pond.includes(value) || round.caught.includes(value)) return 'ignored';
-      correct = round.concepts.some(r => r.word === value);
-      if (correct) next = { ...round, caught: [...round.caught, value] };
-    } else if (round.type === 'cooking' || round.type === 'puzzle') {
-      if (!Number.isInteger(value)) return 'ignored';
-      if (round.type === 'cooking' && !round.order.includes(value)) return 'ignored';
-      if (round.type === 'puzzle' && !round.pieces.some(p => p.id === value)) return 'ignored';
-      correct = value === expected;
-      next = { ...round, picked: correct ? [...round.picked, value] : [] };
-    } else {
-      if (round.type === 'engine' && (!Number.isInteger(value) || decadeOf(value) !== decadeOf(expected))) return 'ignored';
-      if (round.type === 'upload' && typeof value !== 'string') return 'ignored';
-      if (round.type === 'truth' && typeof value !== 'boolean') return 'ignored';
-      if (round.type === 'mail' && !ERAS.includes(value)) return 'ignored';
-      correct = round.type === 'mail' ? samePeriod(value, expected) : value === expected;
-      next = { ...round, stage: round.stage + (correct ? 1 : 0) };
+      if (!round.concepts.some(r => r.word === value)) return this.#wrong(now);
+      const caught = [...round.caught, value];
+      return this.#right({ ...round, caught, complete: caught.length === round.concepts.length });
     }
-    if (!correct) { if (next && next !== round) this.#publish({ round: next }); return 'incorrect'; }
-    const total = round.type === 'truth' ? round.claims.length : round.type === 'fishing' ? round.concepts.length : round.type === 'cooking' ? COOKING[round.era].steps.length : round.type === 'puzzle' ? round.pieces.length : round.order.length;
-    const progress = round.type === 'fishing' ? next.caught.length : ['cooking', 'puzzle'].includes(round.type) ? next.picked.length : next.stage;
-    next.complete = progress === total;
-    if (next.complete) this.#complete(next); else this.#publish({ round: next });
-    return next.complete ? 'complete' : 'correct';
+    if (round.type === 'cooking' || round.type === 'puzzle') {
+      const pieces = round.type === 'cooking' ? round.order : round.pieces.map(p => p.id);
+      if (!pieces.includes(value) || round.picked.includes(value)) return 'ignored';
+      if (value !== expected) return this.#wrong(now, { picked: [] });
+      const picked = [...round.picked, value];
+      return this.#right({ ...round, picked, complete: picked.length === pieces.length });
+    }
+    if (round.type === 'engine' && (!Number.isInteger(value) || decadeOf(value) !== decadeOf(expected))) return 'ignored';
+    if (round.type === 'upload' && typeof value !== 'string') return 'ignored';
+    if (round.type === 'truth' && typeof value !== 'boolean') return 'ignored';
+    if (round.type === 'mail' && !ERAS.includes(value)) return 'ignored';
+    const correct = round.type === 'mail' ? samePeriod(value, expected)
+      : round.type === 'engine' ? Math.abs(value - expected) <= ENGINE_TOLERANCE : value === expected;
+    // The dial tells which way to turn, so it needs the year that was judged.
+    if (!correct) return this.#wrong(now, round.type === 'engine' ? { miss: value } : undefined);
+    const next = round.stage + 1;
+    return this.#right({ ...round, stage: next, complete: next === (round.claims ?? round.order).length });
   }
   pickRepair(id, now = Date.now()) {
     const { round, terminalOpen } = this.#state;

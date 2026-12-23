@@ -7,6 +7,8 @@ const storage = {
 };
 // Server sabotages carry remaining milliseconds; convert to the local clock once on receipt.
 const localize = list => (list ?? []).map(({ left, ...rest }) => ({ ...rest, expiresAt: left == null ? null : performance.now() + left }));
+// Times inside a mission round: until when memory words show, and buttons rest after a mistake.
+const ROUND_TIMES = ['revealUntil', 'pausedUntil'];
 // Online commands go to the room authority. Solo mode retains the local model.
 export class SessionState {
   constructor() {
@@ -14,7 +16,7 @@ export class SessionState {
     this.online = false; this.connected = false; this.players = new Map(); this.status = '혼자 연습 중';
     this.remote = this.local.snapshot; this.me = null; this.scores = null; this.raid = null; this.sabotageTarget = null;
     this.local.subscribe(() => { if (!this.online) this.publish(); });
-    this.correction = null; this.retry = 0;
+    this.correction = null; this.retry = 0; this.roundTimes = {};
     this.events = new EventTarget(); this.lesson = null;
   }
   // Server sends remaining ms; keep a local deadline for the countdown.
@@ -59,7 +61,21 @@ export class SessionState {
     const list = this.raid?.role === 'attacker' ? this.raid.room : this.online ? this.remote.sabotages : [];
     return (list ?? []).filter(s => s.expiresAt == null || s.expiresAt > now);
   }
-  setRemote(state) { this.remote = { ...state, sabotages: localize(state.sabotages) }; }
+  setRemote({ now, ...state }) { this.remote = { ...state, round: this.localRound(state.round, now), sabotages: localize(state.sabotages) }; }
+  // A round's times are on the server's clock, and this device's clock may be wrong by seconds or
+  // more. Each time is converted once: converting it again with every message would move it by the
+  // network delay and redraw the question.
+  localRound(round, serverNow) {
+    if (!round || serverNow == null) return round;
+    const local = { ...round };
+    for (const key of ROUND_TIMES) {
+      const at = round[key];
+      if (at == null) continue;
+      if (this.roundTimes[key]?.at !== at) this.roundTimes[key] = { at, local: Date.now() + at - serverNow };
+      local[key] = this.roundTimes[key].local;
+    }
+    return local;
+  }
   join(room, name) {
     this.stopSocket(); this.online = true; this.connected = false;
     this.token = storage.get(tokenKey(room, name)) ?? crypto.randomUUID();
@@ -220,7 +236,8 @@ export class SessionState {
   verifyIdentity(author, work, swiped) { if (this.online) this.send({ type: 'identify', author, work, swiped }); else return this.local.verifyIdentity(author, work, swiped); }
   classify(id, era) { if (this.online) this.send({ type: 'classify', id, era }); else return this.local.classify(id, era); }
   shelve(id) { if (this.online) this.send({ type: 'shelve', id }); else return this.local.shelve(id); }
-  submitExtra(value) { if (this.online) this.send({ type: 'extra', value }); else return this.local.submitExtra(value); }
+  // `stage`: the question on screen when the button was pressed (see GameState.submitExtra).
+  submitExtra(value, stage) { if (this.online) this.send({ type: 'extra', value, stage }); else return this.local.submitExtra(value, { stage }); }
   tune(value) {
     if (!this.online) return this.local.tune(value);
     if (this.remote.round?.type === 'frequency' && !this.remote.round.complete && Number.isFinite(value)) { this.remote.round.value = Math.max(0, Math.min(100, Math.round(value))); this.publish(); }
@@ -229,7 +246,8 @@ export class SessionState {
   connect(author, work) {
     if (!this.online) return this.local.connect(author, work);
     this.send({ type: 'connect', author, work });
-    return author === work ? 'correct' : 'incorrect';
+    // A right pair is confirmed at once; a wrong one comes back as a 'wrong' event with its pause.
+    return author === work ? 'correct' : undefined;
   }
   pickRepair(id) { if (this.online) this.send({ type: 'pick', id }); }
   finishOpening() { if (this.openingWatched) return; this.openingWatched = true; this.send({ type: 'opening-done' }); this.emit('lesson', this.lesson); }

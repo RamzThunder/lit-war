@@ -8,7 +8,8 @@ import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
 import { createFrequencyRound, frequencyRecords } from '../src/prototype/minigames/frequency.js';
-import { toNextRaid, toNextSabotage } from '../src/shared/rules.js';
+import { FLAWLESS_POINTS, MISSION_POINTS, toNextRaid, toNextSabotage } from '../src/shared/rules.js';
+const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS;
 const near = era => { const t=terminalFor(era); return [-58,50].map(dy=>({x:t.x,y:t.y+dy})).find(p=>validPosition(p.x,p.y)&&isNearTerminal(p,t)); };
 const progress = ({ done, total, ready }) => ({ done, total, ready });
 const data = (out, type, to) => out.find(o => o.data.type === type && (to === undefined || o.to === to))?.data;
@@ -50,7 +51,7 @@ test('missions award team points per era; sabotage every 5, live raid at 5, 15, 
     assert.equal(toNextSabotage(i - 1) === 1, Boolean(right?.rights.includes('sabotage')), `sabotage countdown before mission ${i}`);
   }
   assert.deepEqual(earned, { 5: 'raid+sabotage', 10: 'sabotage', 15: 'raid+sabotage', 20: 'sabotage', 25: 'raid+sabotage' });
-  assert.equal(room.scores['1920'][team], 130); assert.equal(room.scores['1950'][team], 120);
+  assert.equal(room.scores['1920'][team], 13 * FLAWLESS); assert.equal(room.scores['1950'][team], 12 * FLAWLESS);
   assert.deepEqual({ s: room.me('a').sabotageRights, r: room.me('a').raidRights }, { s: 5, r: 3 });
   assert.ok(data(out, 'scores', '*'));
   const dirty = room.takeDirty(); assert.ok(dirty['p:ta'] && dirty.scores);
@@ -78,9 +79,9 @@ test('server judges filter and chronology without accepting a direct score comma
       for (const id of order) room.command('a', { type: 'shelve', id });
     }
   }
-  assert.equal(room.scores['1930'].blue, 20);
+  assert.equal(room.scores['1930'].blue, 2 * FLAWLESS);
   assert.deepEqual(room.command('a', { type: 'score', amount: 999 }), []);
-  assert.equal(room.scores['1930'].blue, 20);
+  assert.equal(room.scores['1930'].blue, 2 * FLAWLESS);
 });
 test('server judges every additional mission before awarding points', () => {
   const room = setup();
@@ -96,9 +97,9 @@ test('server judges every additional mission before awarding points', () => {
       assert.equal(data(out, 'state').result, i === total - 1 ? 'complete' : 'correct');
     }
   }
-  assert.equal(room.scores['1930'].blue, 70);
+  assert.equal(room.scores['1930'].blue, 7 * FLAWLESS);
   assert.deepEqual(room.command('a', { type: 'score', amount: 9999 }), []);
-  assert.equal(room.scores['1930'].blue, 70);
+  assert.equal(room.scores['1930'].blue, 7 * FLAWLESS);
 });
 test('server reports a wrong answer in every mission and in repairs, even on the first try', () => {
   const room = setup(), player = room.sessions.get('a');
@@ -107,7 +108,7 @@ test('server reports a wrong answer in every mission and in repairs, even on the
     const before = structuredClone(room.scores), { result, state } = data(room.command('a', message, 9000), 'state');
     assert.equal(result, 'incorrect', `${round.type} ${JSON.stringify(message)}`);
     assert.equal(state.round.complete, false);
-    assert.deepEqual(room.scores, before, 'a wrong answer costs nothing');
+    assert.deepEqual(room.scores, before, 'a wrong answer takes no points');
   };
   const deal = type => createMissionRound('1930', type, () => .4, 0);
   const memory = deal('memory'); answer(memory, { type: 'recall', word: memory.order[1] });
@@ -119,7 +120,7 @@ test('server reports a wrong answer in every mission and in repairs, even on the
   answer(createFrequencyRound('1930'), { type: 'lock', value: 0 });
   for (const type of ['engine', 'upload', 'truth', 'mail', 'cooking', 'fishing', 'puzzle']) {
     const round = createExtraRound('1930', type, () => .3), right = extraTarget(round);
-    const value = { engine: right % 10 ? right - 1 : right + 1, truth: !right, mail: right === '1910' ? '1920' : '1910', cooking: 2, puzzle: 2, fishing: round.pond?.find(word => !round.concepts.some(c => c.word === word)) }[type] ?? '틀린 키워드';
+    const value = { engine: right % 10 > 4 ? right - 2 : right + 2, truth: !right, mail: right === '1910' ? '1920' : '1910', cooking: 2, puzzle: 2, fishing: round.pond?.find(word => !round.concepts.some(c => c.word === word)) }[type] ?? '틀린 키워드';
     answer(round, { type: 'extra', value });
   }
   const repair = createRepairRound('broken', '1930'); answer(repair, { type: 'pick', id: repairAnswer(repair)[1] }, null);
@@ -342,7 +343,7 @@ test('teacher reset zeroes scores and rights, kick closes a student, feed report
   room.joinTeacher('t', 'hash', 0); room.command('t', { type: 'start', minutes: 30 }, 0);
   let feed = [];
   for (let i = 0; i < 5; i++) feed.push(...mission(room, 'a', '1920', 1000));
-  assert.equal(room.scores['1920'][room.profiles.get('ta').team], 50);
+  assert.equal(room.scores['1920'][room.profiles.get('ta').team], 5 * FLAWLESS);
   assert.ok(feed.some(o => o.to === 't' && o.data.type === 'feed' && o.data.item.text.includes('방해 권한')));
   assert.equal(room.roster().find(p => p.name === 'A').missions, 5);
   room.command('t', { type: 'end' }, 2000);
@@ -551,7 +552,7 @@ test('results name awards and the best moment, and give each student their own c
   const restorer = shared.awards.find(award => award.id === 'restorer');
   assert.deepEqual([restorer.name, restorer.value], ['A', 2]);
   assert.equal(JSON.stringify(shared).includes('"ta"'), false);
-  assert.deepEqual(data(out, 'results', 'a').mine.awards.map(award => award.id), ['restorer', 'clutch']);
+  assert.deepEqual(data(out, 'results', 'a').mine.awards.map(award => award.id), ['restorer', 'flawless', 'clutch']);
   assert.deepEqual(data(out, 'results', 'b').mine.awards, []);
   assert.equal(room.welcome('a', flipAt + 4000).mine.missions, 2);
   room.command('t', { type: 'reset' }, flipAt + 5000);

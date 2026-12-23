@@ -5,7 +5,8 @@ import { createMissionRound, MISSION_LABEL } from './prototype/minigames/mission
 import { ERAS, createWiringRound, eraLabel, recordById, roundRecords } from './prototype/minigames/wiring.js';
 import { createFrequencyRound, wavePath, TOLERANCE } from './prototype/minigames/frequency.js';
 import { EXTRA_TYPES } from './prototype/minigames/extraMissions.js';
-import { renderExtraMission, extraProgress } from './prototype/ui/renderExtraMission.js';
+import { WRONG_PAUSE_MS } from './shared/rules.js';
+import { renderExtraMission, extraProgress, showExtraWrong } from './prototype/ui/renderExtraMission.js';
 
 const $ = selector => document.querySelector(selector);
 const content = $('#mission-content');
@@ -27,13 +28,13 @@ const instructions = {
   frequency: '슬라이더로 두 파형을 겹친 뒤 신호를 복구하세요.',
 };
 const requestedMission = new URLSearchParams(location.search).get('mission');
-let era = '1930', type = types.includes(requestedMission) ? requestedMission : 'memory', game, selected = null, memoryTimer;
+let era = '1930', type = types.includes(requestedMission) ? requestedMission : 'memory', game, selected = null, memoryTimer, restTimer;
 const node = (tag, className = '', label = '') => { const el = document.createElement(tag); el.className = className; el.textContent = label; return el; };
 const button = (label, action) => { const el = node('button', '', label); el.type = 'button'; el.addEventListener('click', action); return el; };
 const feedback = message => { $('#feedback').textContent = message; };
 const choices = () => { const box = node('div', 'choices'); content.append(box); return box; };
 const record = id => recordById(id);
-const tryAction = (result, success = '복구 중…') => feedback(result === 'incorrect' ? '다시 확인해 보세요.' : result === 'complete' ? '완료!' : success);
+const tryAction = (result, success = '복구 중…') => feedback(result === 'incorrect' ? `다시 확인해 보세요. 버튼이 ${WRONG_PAUSE_MS / 1000}초 쉬어요.` : result === 'complete' ? '완료!' : success);
 
 function createRound() {
   if (type === 'wiring') return createWiringRound(era);
@@ -41,7 +42,7 @@ function createRound() {
   return createMissionRound(era, type);
 }
 function start() {
-  clearTimeout(memoryTimer); selected = null; feedback('');
+  clearTimeout(memoryTimer); clearTimeout(restTimer); selected = null; feedback('');
   game = new GameState({ terminalOpen: true, terminal: era, round: createRound() });
   game.subscribe(render);
   document.querySelectorAll('#mission-list button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === type)));
@@ -55,11 +56,14 @@ function render({ round }) {
   $('#mission-progress').textContent = `${progress} / ${total}`;
   $('#completed').hidden = !round.complete;
   content.dataset.mission = type;
+  const rest = round.complete ? 0 : (round.pausedUntil ?? 0) - Date.now();
+  content.classList.toggle('resting', rest > 0);
+  if (rest > 0) { clearTimeout(restTimer); restTimer = setTimeout(() => content.classList.remove('resting'), rest); }
   content.replaceChildren();
   if (round.complete) return;
 
   if (EXTRA_TYPES.includes(type)) {
-    renderExtraMission(content, round, value => game.submitExtra(value));
+    renderExtraMission(content, round, (value, stage) => { if (game.submitExtra(value, { stage }) === 'incorrect') showExtraWrong(content, game.snapshot.round); });
     return;
   }
 
@@ -77,7 +81,7 @@ function render({ round }) {
   } else if (type === 'shooter') {
     content.append(shooterBoard(round, word => tryAction(game.shoot(word), '오염 신호 격추!')));
   } else if (type === 'identity') {
-    content.append(identityBoard(round, (...args) => game.verifyIdentity(...args)));
+    content.append(identityBoard(round, (...args) => tryAction(game.verifyIdentity(...args), '신원 확인!')));
   } else if (type === 'filter') {
     const r = record(round.order[round.stage]);
     content.append(instrumentScene('sort-chutes', node('div', 'card', `${r.author} · 「${r.title}」`)));

@@ -1,5 +1,5 @@
 import { recordById, roundRecords } from '../minigames/wiring.js';
-import { showHint, showWrong } from './hintLine.js';
+import { showHint } from './hintLine.js';
 import { instrumentScene, showShelf } from './recordInstruments.js';
 
 function element(tag, name, text = '') {
@@ -99,8 +99,7 @@ export function identityBoard(round, verify) {
   function read() {
     setOffset(0);
     if (!selected) { hint.textContent = '먼저 작품을 선택하세요.'; return; }
-    const result = verify(author.id, selected, true);
-    if (result === 'incorrect' || selected !== author.id) showWrong(hint, '신원이 일치하지 않아요. 작품을 다시 골라 주세요.');
+    verify(author.id, selected, true);
   }
   for (const record of roundRecords(round)) {
     const key = control('identity-work', '「' + record.title + '」');

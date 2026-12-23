@@ -7,6 +7,8 @@ import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
 import { createMissionRound, MISSION_POOL } from '../src/prototype/minigames/missionTypes.js';
 import { createExtraRound, extraTarget, COOKING, makePieces } from '../src/prototype/minigames/extraMissions.js';
 import { createRepairRound, repairAnswer } from '../src/prototype/minigames/repair.js';
+import { FLAWLESS_POINTS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
+const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS;
 const solve = state => state.snapshot.round.works.forEach(id => state.connect(id, id));
 // Flood fill on a 4px grid over valid foot positions.
 function reachable(from, extra = []) {
@@ -63,8 +65,8 @@ test('random era missions include the five new types and reward once', () => {
       assert.equal(state.recall(round.order[0], 1001), 'ignored');
       round.order.forEach(word => state.recall(word, 3500));
     } else if (type === 'shooter') {
-      assert.equal(state.shoot(round.concepts[0].word), 'incorrect');
-      round.wrong.forEach(word => state.shoot(word));
+      assert.equal(state.shoot(round.concepts[0].word, 4000), 'incorrect');
+      round.wrong.forEach(word => state.shoot(word, 4000 + WRONG_PAUSE_MS));
     } else if (type === 'identity') {
       assert.equal(state.verifyIdentity(round.order[0], round.order[0], false), 'ignored');
       round.order.forEach(id => state.verifyIdentity(id, id, true));
@@ -77,7 +79,7 @@ test('random era missions include the five new types and reward once', () => {
       }).forEach(id => state.shelve(id));
     }
     assert.equal(state.snapshot.missions, 1, `${era} ${type}`);
-    assert.equal(state.snapshot.progress[era], 10);
+    assert.equal(state.snapshot.progress[era], type === 'shooter' ? MISSION_POINTS : FLAWLESS);
   }
 });
 test('seven additional mini games use era data and each award only once', () => {
@@ -91,7 +93,7 @@ test('seven additional mini games use era data and each award only once', () => 
       assert.equal(state.submitExtra(answer), step === total - 1 ? 'complete' : 'correct', `${era} ${type} ${step}`);
     }
     assert.equal(state.snapshot.missions, 1);
-    assert.equal(state.snapshot.progress[era], 10);
+    assert.equal(state.snapshot.progress[era], FLAWLESS);
     assert.equal(state.submitExtra(extraTarget(round)), 'ignored');
   }
 });
@@ -115,23 +117,25 @@ test('wiring uses the terminal era, requires three correct pairs and awards once
   state.openTerminal('1920');
   const [first, second, third] = state.snapshot.round.works;
   assert.equal(state.connect('dongbaek', 'dongbaek'), 'ignored', 'records from another era are rejected');
-  assert.equal(state.connect(first, second), 'incorrect');
-  assert.equal(state.connect(first, first), 'correct');
-  assert.equal(state.connect(first, first), 'ignored');
-  state.connect(second, second);
-  assert.equal(state.connect(third, third), 'complete');
-  assert.equal(state.snapshot.missions, 1); assert.equal(state.snapshot.progress['1920'], 10);
+  assert.equal(state.connect(first, second, 1000), 'incorrect');
+  const later = 1000 + WRONG_PAUSE_MS;
+  assert.equal(state.connect(first, first, later), 'correct');
+  assert.equal(state.connect(first, first, later), 'ignored');
+  state.connect(second, second, later);
+  assert.equal(state.connect(third, third, later), 'complete');
+  assert.equal(state.snapshot.missions, 1); assert.equal(state.snapshot.progress['1920'], MISSION_POINTS);
   solve(state); assert.equal(state.snapshot.missions, 1);
   state.nextRound(); solve(state); assert.equal(state.snapshot.missions, 2);
 });
-test('closing cancels unfinished work; snapshots cannot inject answers', () => {
+test('closing keeps unfinished work; snapshots cannot inject answers', () => {
   const state = new GameState(undefined, () => .92); state.openTerminal('1930');
   const [first, second, third] = state.snapshot.round.works; state.connect(first, first);
   state.nextRound(); assert.deepEqual(state.snapshot.round.matched, [first]);
   state.snapshot.round.matched.push(second, third);
   state.closeTerminal(); assert.equal(state.snapshot.round, null);
-  state.openTerminal('1930'); assert.deepEqual(state.snapshot.round.matched, []);
-  state.connect(state.snapshot.round.works[0], state.snapshot.round.works[0]); assert.equal(state.snapshot.missions, 0);
+  state.openTerminal('1930'); assert.deepEqual(state.snapshot.round.matched, [first]);
+  state.connect(second, second); assert.equal(state.snapshot.missions, 0);
+  state.connect(third, third); assert.equal(state.snapshot.missions, 1);
 });
 test('frequency requires three tuned signals per era and rewards once', () => {
   const state = new GameState(undefined, () => .78); state.openTerminal('1950'); state.chooseGame('frequency');
@@ -141,7 +145,7 @@ test('frequency requires three tuned signals per era and rewards once', () => {
     state.tune(state.snapshot.round.targets[stage] + 3);
     assert.equal(state.lockFrequency(), stage === 2 ? 'complete' : 'correct');
   }
-  assert.equal(state.snapshot.progress['1950'], 10);
+  assert.equal(state.snapshot.progress['1950'], FLAWLESS, 'an early lock is not a mistake');
   assert.equal(state.lockFrequency(), 'ignored');
   state.tune(NaN); state.nextRound(); state.chooseGame('frequency'); assert.equal(state.snapshot.round.stage, 0);
   state.tune(999); assert.equal(state.snapshot.round.value, 100);

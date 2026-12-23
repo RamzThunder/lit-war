@@ -5,12 +5,13 @@ import { bindContam } from './bindContam.js';
 import { bindHud } from './bindHud.js';
 import { bindStrip } from './bindStrip.js';
 import { bindNewMissions } from './bindNewMissions.js';
+import { bindMistakes } from './bindMistakes.js';
 import { showHint, showWrong } from './hintLine.js';
 import { MISSION_LABEL } from '../minigames/missionTypes.js';
 import { bindWiringDrag } from './wiringDrag.js';
 import { roundRecords, eraLabel } from '../minigames/wiring.js';
 import { reviewLines } from '../minigames/review.js';
-import { MISSION_POINTS, rightsAt } from '../../shared/rules.js';
+import { ENGINE_TOLERANCE, FLAWLESS_POINTS, MISSION_POINTS, rightsAt } from '../../shared/rules.js';
 export function bindUI(state) {
   const $ = selector => document.querySelector(selector);
   const dialog = $('#terminal'), feedback = $('#terminal-feedback');
@@ -37,13 +38,15 @@ export function bindUI(state) {
     selected = null;
     document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
     const result = state.connect(author, id);
-    if (result === 'incorrect') {
-      showWrong(feedback, '연결 정보가 맞지 않습니다. 작가를 다시 선택해 연결하세요. 감점은 없습니다.');
-    } else if (result === 'correct') {
+    if (result === 'incorrect') wrongPair();
+    // The tutorial answers at once: its completion line may already be on screen.
+    else if (result === 'correct' && !state.snapshot.round?.complete) {
       const r = records.find(r => r.id === id);
       showHint(feedback, `${r.author} — 「${r.title}」 연결 복구. ${r.keyword}`);
     }
   };
+  const wrongPair = () => showWrong(feedback, '연결 정보가 맞지 않아요. 작가와 작품을 다시 살펴보세요.');
+  state.events.addEventListener('wrong', () => { if (state.snapshot.round?.type === 'wiring') wrongPair(); });
   const makePort = (record, side) => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'port';
@@ -107,12 +110,12 @@ export function bindUI(state) {
     const complete = Boolean(missionRound?.complete);
     if (era) {
       $('#terminal-eyebrow').textContent = state.me?.team === 'red' ? `SOURCE EXTRACTION / ${era}s` : `ARCHIVE REPAIR / ${era}s`;
-      $('#terminal-title').textContent = `${eraLabel(era)} 데이터 서버`;
+      $('#terminal-title').textContent = `${eraLabel(era)} 데이터\u00a0서버`; // kept together: see #terminal-title in style.css
     }
     $('#wiring-panel').hidden = !round || complete;
-    $('#mission-type').textContent = missionRound ? `이번 미션 · ${MISSION_LABEL[missionRound.type]}` : '미션 로딩 중…';
-    const notes = { memory: '키워드 순서를 기억한 뒤 차례로 선택', shooter: '해당 시대가 아닌 키워드 3개 격추', identity: '작품을 선택하고 카드를 끝까지 밀기 · 3장', filter: '작가와 작품을 시대별로 분류 · 6장', chronology: '작품 3개를 발표 연도순으로 선택', engine: '발표 연도를 다이얼로 맞추기', upload: '빈 기록에 키워드 업로드', truth: '작가와 작품 연결의 진위 판별', mail: '작품을 맞는 시대 우편함에 배달', cooking: '작품의 사건을 일어난 순서대로 놓기', fishing: '이 시대 키워드만 낚기', puzzle: '작품명 조각을 순서대로 복원', frequency: '슬라이더로 파형 조정 → 신호 복구 · 3단계', wiring: '클릭 또는 드래그로 세 쌍 연결' };
-    $('#mission-note').textContent = `${notes[missionRound?.type] ?? ''} · 완료 시 +${MISSION_POINTS}점 · ESC 중단`;
+    $('#mission-type').textContent = missionRound ? `${missionRound.resumed && !complete ? '이어서' : '이번 미션'} · ${MISSION_LABEL[missionRound.type]}` : '미션 로딩 중…';
+    const notes = { memory: '키워드 순서를 기억한 뒤 차례로 선택', shooter: '해당 시대가 아닌 키워드 3개 격추', identity: '작품을 선택하고 카드를 끝까지 밀기 · 3장', filter: '작가와 작품을 시대별로 분류 · 6장', chronology: '작품 3개를 발표 연도순으로 선택', engine: `발표 연도를 다이얼로 맞추기 (${ENGINE_TOLERANCE}년 차이까지 정답)`, upload: '빈 기록에 키워드 업로드', truth: '작가와 작품 연결의 진위 판별', mail: '작품을 맞는 시대 우편함에 배달', cooking: '작품의 사건을 일어난 순서대로 놓기', fishing: '이 시대 키워드만 낚기', puzzle: '작품명 조각을 순서대로 복원', frequency: '슬라이더로 파형 조정 → 신호 복구 · 3단계', wiring: '클릭 또는 드래그로 세 쌍 연결' };
+    $('#mission-note').textContent = `${notes[missionRound?.type] ?? ''} · 완료 +${MISSION_POINTS}점 · 나갔다 와도 이 문제가 남아요`;
     // This line belongs to wiring and to the completion message; the other missions have their own.
     if (!round && !complete) showHint(feedback);
     // Rebuild only for a new round; preserve focus and DOM on individual connections.
@@ -145,7 +148,8 @@ export function bindUI(state) {
     // Sabotage or bait can republish the state while the result is on screen; draw it once.
     if (!complete) finished = null;
     else if (!finished) {
-      showHint(feedback, `${state.me?.team === 'red' ? '원본 탈취 완료! 인간의 기록으로 빼돌렸다' : `${MISSION_LABEL[missionRound.type]} 완료`} · ${eraLabel(era)} +${MISSION_POINTS}점`);
+      showHint(feedback, `${state.me?.team === 'red' ? '원본 탈취 완료! 인간의 기록으로 빼돌렸다' : `${MISSION_LABEL[missionRound.type]} 완료`} · ${eraLabel(era)} +${missionRound.points}점`);
+      if (!missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
       $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => node('p', '', line)));
       finished = { era, earned: showEarned() };
       nextKey = ''; showNext(null);
@@ -162,9 +166,10 @@ export function bindUI(state) {
     }
     if (!open && dialog.open) { cancelDrag(); dialog.close(); $('#game').focus({ preventScroll: true }); }
   });
+  const restTick = bindMistakes(state);
   let lastContext = '';
   return context => {
-    hudTick(context); stripTick();
+    hudTick(context); stripTick(); restTick();
     const { open, target, raid, inRange, stunned, recommend } = context;
     showNext(recommend);
     const key = `${open}:${target?.action}:${target?.kind}:${target?.era}:${raid?.role}:${inRange}:${stunned}:${recommend?.era}:${recommend?.reason}`;

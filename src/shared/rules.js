@@ -1,12 +1,18 @@
 // Numbers the server judges by and the screens explain, in one place so a notice never
 // disagrees with the rule. Everything else stays in RULES (server/RoomEngine.js).
 export const MISSION_POINTS = 10; // one finished mission, for the team in that era
+export const FLAWLESS_POINTS = 5; // on top of that when nothing was answered wrongly
+export const WRONG_PAUSE_MS = 3000; // a wrong answer rests the buttons, so guessing costs time
+export const ENGINE_TOLERANCE = 1; // years the engine dial may be off
 export const SABOTAGE_EVERY = 5; // sabotage right at 5, 10, 15 … missions
 export const RAID_FIRST = 5; // the first live raid comes early,
 export const RAID_EVERY = 10; // then every ten missions: 5, 15, 25 …
 export const MAX_TRAP_ERAS = 3; // eras the Guardians may have trapped at the same time
 export const BAIT_POINTS = 20;
 export const CLEANSE_POINTS = 30;
+
+// What a finished mission pays. A mistake never takes points away, it only costs the bonus.
+export const missionPoints = mistakes => MISSION_POINTS + (mistakes ? 0 : FLAWLESS_POINTS);
 
 // Rights earned in total after this many missions, and missions left until the next one.
 export const sabotagesEarned = missions => Math.floor(missions / SABOTAGE_EVERY);

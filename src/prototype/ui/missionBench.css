@@ -22,6 +22,10 @@
   border-radius: 3px; background: #234039; color: #e2f4e9; font: inherit; cursor: pointer;
 }
 .mission-bench button:disabled { opacity: .48; cursor: default; }
+/* After a wrong answer every answer button rests for a moment. */
+#mission-content.resting button, #terminal.resting .dialog-body button { opacity: .4; pointer-events: none; }
+/* The shelf edge has the same color as the countdown bar right below it. */
+.resting .book-stack { border-bottom: 7px solid #2a333a; }
 .mission-bench button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); }
 .mission-bench :focus-visible { outline: 2px solid #ffd48a; outline-offset: 2px; }
 .bench-instrument { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 18px; }
