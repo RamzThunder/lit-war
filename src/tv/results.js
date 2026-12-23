@@ -28,7 +28,7 @@ function momentSlide(r) {
   return slide;
 }
 // Plays the recorded raid through the same Phaser view the TV uses for live raids.
-function replaySlide(replay) {
+function replaySlide(replay, { onShock, onEscape }) {
   const slide = el('section', 'rs-slide rs-replay');
   const head = el('header');
   const names = el('h2');
@@ -57,13 +57,14 @@ function replaySlide(replay) {
         spectator.shock({ stolen: shock.stolen, defender: { x: shock.x, y: shock.y, direction: 'down', moving: false } });
         stolen += shock.stolen;
         shout(`⚡ 누적 ${stolen}점 탈취!`, 'hit');
+        onShock?.({ count: shockAt, team: replay.attacker.team });
       }
-      if (replay.kind === 'escape' && clock >= replay.durationMs - 900 && callout.hidden) shout('완벽 회피!', 'safe');
+      if (replay.kind === 'escape' && clock >= replay.durationMs - 900 && callout.hidden) { shout('완벽 회피!', 'safe'); onEscape?.({ team: replay.defender.team }); }
       if (clock >= replay.durationMs + LEAD_OUT_MS) { clearInterval(ticker); ticker = null; done(); }
     }, 33);
   };
   return {
-    node: slide,
+    kind: 'replay', node: slide,
     enter(done) {
       cancelled = false; callout.hidden = true;
       limit = setTimeout(done, LOAD_LIMIT_MS);
@@ -85,7 +86,7 @@ function replaySlide(replay) {
   };
 }
 // Missions keep no movement record, so this scene is labelled as a reenactment, not a replay.
-function flipSlide(r) {
+function flipSlide(r, { onFlip }) {
   const { flip, team } = r.highlight;
   const slide = el('section', 'rs-slide rs-replay');
   const head = el('header');
@@ -97,7 +98,7 @@ function flipSlide(r) {
   let spectator = null, limit = null, cancelled = false;
   const shout = (text, tone) => { callout.textContent = text; callout.className = `rs-callout ${tone}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
   return {
-    node: slide,
+    kind: 'flip', node: slide,
     enter(done) {
       cancelled = false; callout.hidden = true;
       limit = setTimeout(done, LOAD_LIMIT_MS);
@@ -109,7 +110,7 @@ function flipSlide(r) {
           clearTimeout(limit);
           spectator.stageFlip({ name: flip.name, team, era: flip.era }, {
             onArrive: () => shout(`${flip.era}년대 복원 중…`, 'typing'),
-            onFlip: () => shout(`${flip.era}년대 탈환!`, 'hit'),
+            onFlip: () => { shout(`${flip.era}년대 탈환!`, 'hit'); onFlip?.({ team }); },
             onDone: () => { if (!cancelled) done(); },
           });
         });
@@ -118,18 +119,21 @@ function flipSlide(r) {
     leave() { cancelled = true; clearTimeout(limit); spectator?.destroy(); spectator = null; arena.replaceChildren(); },
   };
 }
-function awardsSlide(r) {
+// `onAwards` may answer when each badge should drop (seconds from now), to follow the music.
+function awardsSlide(r, { onAwards }) {
   const slide = el('section', 'rs-slide rs-awards');
   slide.append(el('p', 'rs-kicker sys', 'RECORD KEEPERS'), el('h2', '', '오늘의 기록원'));
   const grid = el('div', 'rs-badges');
   r.awards.forEach((award, index) => {
     const card = el('article', `rs-badge ${award.team}`);
-    card.style.animationDelay = `${index * 450}ms`;
     card.append(el('span', 'rs-medal sys', String(index + 1).padStart(2, '0')), el('h3', '', award.title), el('b', '', award.name), el('small', '', teamShort(award.team)), el('p', '', award.desc), el('span', 'rs-value sys', `${award.value}${award.unit}`));
     grid.append(card);
   });
   slide.append(grid);
-  return slide;
+  return {
+    kind: 'awards', node: slide, hold: HOLD.awards,
+    enter() { const beats = onAwards?.(r.awards.length); [...grid.children].forEach((card, index) => { card.style.animationDelay = `${beats?.[index] ?? index * .45}s`; }); },
+  };
 }
 function statsSlide(r) {
   const slide = el('section', 'rs-slide rs-stats');
@@ -169,7 +173,7 @@ function statsSlide(r) {
   return slide;
 }
 
-export function createResults(root) {
+export function createResults(root, hooks = {}) {
   let slides = [], index = 0, timer = null, shownAt = null;
   const dots = el('div', 'rs-dots');
   const show = next => {
@@ -179,8 +183,9 @@ export function createResults(root) {
     slides.forEach(({ node }, i) => { node.hidden = i !== index; });
     [...dots.children].forEach((dot, i) => dot.classList.toggle('on', i === index));
     const slide = slides[index], at = index;
-    if (slide?.enter) slide.enter(() => { if (index === at) show(at + 1); });
-    else if (slide?.hold) timer = setTimeout(() => show(index + 1), slide.hold);
+    hooks.onSlide?.(slide.kind);
+    slide.enter?.(() => { if (index === at) show(at + 1); });
+    if (slide.hold) timer = setTimeout(() => show(at + 1), slide.hold);
   };
   root.addEventListener('click', () => { if (index < slides.length - 1) show(index + 1); });
   addEventListener('keydown', event => {
@@ -195,12 +200,12 @@ export function createResults(root) {
       slides[index]?.leave?.(); index = 0;
       shownAt = results.at;
       slides = [
-        { node: winnerSlide(results), hold: HOLD.winner },
-        ...(results.replay ? [replaySlide(results.replay)] : []),
+        { kind: 'winner', node: winnerSlide(results), hold: HOLD.winner },
+        ...(results.replay ? [replaySlide(results.replay, hooks)] : []),
         // A last-second comeback gets its own staged scene after any raid replay.
-        ...(results.highlight?.flip ? [flipSlide(results)] : results.highlight && !results.replay ? [{ node: momentSlide(results), hold: HOLD.moment }] : []),
-        ...(results.awards.length ? [{ node: awardsSlide(results), hold: HOLD.awards }] : []),
-        { node: statsSlide(results), hold: null },
+        ...(results.highlight?.flip ? [flipSlide(results, hooks)] : results.highlight && !results.replay ? [{ kind: 'moment', node: momentSlide(results), hold: HOLD.moment }] : []),
+        ...(results.awards.length ? [awardsSlide(results, hooks)] : []),
+        { kind: 'stats', node: statsSlide(results) },
       ];
       dots.replaceChildren(...slides.map(() => el('i')));
       root.replaceChildren(...slides.map(s => s.node), dots);

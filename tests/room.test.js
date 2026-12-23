@@ -615,3 +615,16 @@ test('the staged comeback route is walkable and ends beside every terminal', () 
     assert.equal(isNearTerminal(route.at(-1), terminal), true);
   }
 });
+test('the TV volume is kept with the room, clamped, and never sent to students', () => {
+  const room = setup();
+  room.joinTeacher('t1', 'hash', 0); room.joinTeacher('t2', 'hash', 0);
+  assert.equal(room.teacherWelcome(0).sound, null);
+  const out = room.command('t1', { type: 'sound', music: 140, effects: 33.4, muted: true }, 0);
+  assert.deepEqual(out.map(o => o.to), ['t1', 't2']);
+  assert.deepEqual(data(out, 'sound').sound, { music: 100, effects: 33, muted: true });
+  for (const bad of [{ music: 'x', effects: 50 }, { effects: 50 }, { music: NaN, effects: 50 }]) assert.deepEqual(room.command('t1', { type: 'sound', ...bad }, 0), []);
+  room.command('t1', { type: 'reset' }, 0);
+  assert.deepEqual(room.teacherWelcome(0).sound, { music: 100, effects: 33, muted: true }, 'a new game keeps the volume');
+  assert.equal('sound' in room.lessonView(0), false);
+  assert.equal(room.command('a', { type: 'sound', music: 0, effects: 0 }, 0).some(o => o.data.type === 'sound'), false, 'students cannot set it');
+});

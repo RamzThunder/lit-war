@@ -5,7 +5,7 @@ import qrcode from 'qrcode-generator';
 import { ERAS, eraLabel } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
-import { createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from './room.js';
+import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -217,6 +217,27 @@ function renderRaidTimer() {
   else if (view.result) $('#arena-timer').textContent = '00:00';
 }
 
+// ---- TV sound: the room keeps the setting, this browser remembers the volumes for the next one
+const SOUND_KEY = 'lit-war-tv-volume';
+const rememberedSound = () => { try { return { ...DEFAULT_SOUND, ...JSON.parse(localStorage.getItem(SOUND_KEY)) }; } catch { return DEFAULT_SOUND; } };
+let tvSound = DEFAULT_SOUND, soundTimer = null;
+function renderSound() {
+  for (const key of ['music', 'effects']) $(`#sound-${key}`).value = tvSound[key];
+  $('#sound').classList.toggle('muted', tvSound.muted);
+  $('#sound-mute').textContent = tvSound.muted ? '🔇 소리 켜기' : '소리 끄기';
+}
+function changeSound(patch, wait = 0) {
+  tvSound = { ...tvSound, ...patch }; renderSound();
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ music: tvSound.music, effects: tvSound.effects })); } catch { /* private mode */ }
+  clearTimeout(soundTimer); soundTimer = setTimeout(() => { soundTimer = null; room.send({ type: 'sound', ...tvSound }); }, wait);
+}
+function receiveSound() {
+  if (soundTimer) return;  // the slider is still moving
+  if (view.sound) { tvSound = view.sound; renderSound(); } else changeSound(rememberedSound());
+}
+for (const key of ['music', 'effects']) $(`#sound-${key}`).addEventListener('input', event => changeSound({ [key]: Number(event.target.value) }, 200));
+$('#sound-mute').addEventListener('click', () => changeSound({ muted: !tvSound.muted }));
+
 // ---- join code + QR ------------------------------------------------------------------
 function renderEntry() {
   const qr = qrcode(0, 'M'); qr.addData(joinUrl(view.room)); qr.make();
@@ -237,10 +258,11 @@ room.subscribe(async (type, detail) => {
   switch (type) {
     case 'status': $('#conn').textContent = detail.text; $('#conn').className = `conn${detail.ok ? ' ok' : ''}`; break;
     case 'welcome':
-      $('#join').hidden = true; $('#dash').hidden = false; $('#open-tv').hidden = false;
-      renderEntry(); renderLesson(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid();
+      $('#join').hidden = true; $('#dash').hidden = false; $('#open-tv').hidden = false; $('#sound').hidden = false;
+      renderEntry(); renderLesson(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
       break;
     case 'lesson': renderLesson(); break;
+    case 'sound': receiveSound(); break;
     case 'scores': renderScores(); break;
     case 'ending': renderLesson(); break;
     case 'roster': renderRoster(); renderScores(); if (view.lesson?.phase === 'opening') renderLesson(); break;
@@ -254,7 +276,7 @@ room.subscribe(async (type, detail) => {
     case 'watch-move': spectator?.move(detail.role, detail.player); break;
     case 'watch-shock': spectator?.shock(detail); renderRaid(); break;
     case 'error':
-      if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#open-tv').hidden = true; $('#join-error').textContent = detail.message; $('#conn').textContent = '접속 전'; $('#conn').className = 'conn'; }
+      if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#open-tv').hidden = true; $('#sound').hidden = true; $('#join-error').textContent = detail.message; $('#conn').textContent = '접속 전'; $('#conn').className = 'conn'; }
       else flash(detail.message);
       break;
   }

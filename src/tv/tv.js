@@ -6,15 +6,21 @@ import { ERAS } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { BAIT_POINTS, CLEANSE_POINTS } from '../shared/rules.js';
-import { createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from '../teacher/room.js';
+import { BOARD_MS, createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from '../teacher/room.js';
 import { createResults } from './results.js';
+import { createSound } from './sound.js';
+import { createSoundtrack } from './soundtrack.js';
 // View-only classroom TV. Same teacher socket as the console, but no controls.
 // Screens: lobby (waiting / opening), board (playing, paused, ended), raid (live spectate).
+// The only page of a lesson that plays music and sound effects.
 const $ = selector => document.querySelector(selector);
-const room = createRoom();
+const FLASH_MS = 2400;
+const room = createRoom({ boardMs: BOARD_MS });
 const { view } = room;
-let spectator = null, spectatorLoading = null, lastOwners = {}, knownNames = null;
-const resultShow = createResults($('#results'));
+let spectator = null, spectatorLoading = null, screenUp = null, lastOwners = {}, flashedAt = {}, knownNames = null;
+const sound = createSound({ onState: () => renderSoundOff() });
+const soundtrack = createSoundtrack(room, sound);
+const resultShow = createResults($('#results'), soundtrack.show);
 
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
 $('#alert-points').textContent = `미끼 심기 +${BAIT_POINTS} · 정화 +${CLEANSE_POINTS}`;
@@ -40,9 +46,10 @@ function screen() {
   for (const id of ['lobby', 'board']) $(`#${id}`).hidden = id !== which;
   // The raid screen hosts the Phaser spectator: hide it without collapsing it (0×0 breaks WebGL).
   $('#raid').classList.toggle('off', which !== 'raid');
-  return which;
+  if (which !== 'board' && which !== 'raid') lastOwners = {};
+  screenUp = which;
 }
-function renderAll() { renderJoin(); renderLobby(); renderBoard(); renderRaidSide(); screen(); }
+function renderAll() { screen(); renderJoin(); renderLobby(); renderBoard(); renderRaidSide(); }
 
 // ---- join code + QR --------------------------------------------------------------------
 function renderJoin() {
@@ -115,16 +122,24 @@ function renderBoard() {
   const shown = ended ? winner : leader;
   $('#lead').innerHTML = `${ended ? '최종 · ' : ''}${shown ? `<b class="c-${shown}"></b>` : `<b>${ended ? '접전' : '동점'}</b>`} · 점령 ${held.blue} : ${held.red}`;
   if (shown) $('#lead b').textContent = ended ? `${teamShort(shown)} 승리` : `${teamShort(shown)} 우세 +${Math.abs(gap)}`;
-  // Era tiles; a tile whose owner changed flashes once.
+  // A tile flashes once when its era has changed hands since the scoreboard was last on screen.
+  if (screenUp === 'board') {
+    const owners = Object.fromEntries(ERAS.map(era => [era, eraOwner(scores[era])]));
+    const changed = ERAS.filter(era => lastOwners[era] && lastOwners[era] !== owners[era]);
+    for (const era of changed) flashedAt[era] = performance.now();
+    soundtrack.flips(['blue', 'red'].filter(team => changed.some(era => owners[era] === team)));
+    lastOwners = owners;
+  }
   $('#eras').replaceChildren(...ERAS.map(era => {
     const s = scores[era], owner = eraOwner(s), sum = s.blue + s.red;
     const tile = document.createElement('div');
-    tile.className = `era-tile ${owner}${lastOwners[era] && lastOwners[era] !== owner ? ' flip' : ''}`;
+    tile.className = `era-tile ${owner}`;
+    const since = performance.now() - (flashedAt[era] ?? -FLASH_MS);
+    if (since < FLASH_MS) { tile.classList.add('flip'); tile.style.animationDelay = `${-since}ms`; }  // tiles are redrawn on every score
     const contam = view.contam.some(c => c.era === era && c.status === 'planted');
     const flags = (contam ? '<span class="flag contam">🧪 오염</span>' : '') + (isClose(s) ? '<span class="flag close">접전</span>' : '');
     tile.innerHTML = `${flags ? `<span class="flags">${flags}</span>` : ''}<span class="sys yr">${era}</span><span class="owner"></span><span class="split"><i style="width:${sum ? (s.blue / sum) * 100 : 0}%"></i></span><span class="nums"><span class="sys c-blue">${s.blue}</span><span class="sys c-red">${s.red}</span></span>`;
     tile.querySelector('.owner').textContent = { empty: '비어 있음', tie: '동점', blue: `${teamShort('blue')} 점령`, red: `${teamShort('red')} 점령` }[owner];
-    lastOwners[era] = owner;
     return tile;
   }));
   $('#paused').hidden = view.lesson.phase !== 'paused';
@@ -147,14 +162,20 @@ function renderClock() {
   $('#timer').textContent = text; $('#raid-clock').textContent = text;
   $('#phase-label').textContent = phaseLabel(view.lesson);
   const alert = view.eventEndsAt != null;
-  $('#alert').hidden = !alert;
-  if (alert) $('#alert-left').textContent = clock(view.eventEndsAt - performance.now()).replace(/^0/, '');
+  $('#alert').hidden = !alert; $('#raid-alert').hidden = !alert;
+  if (alert) for (const id of ['alert-left', 'raid-alert-left']) $(`#${id}`).textContent = clock(view.eventEndsAt - performance.now()).replace(/^0/, '');
+  const next = screenUp === 'board' && phase === 'playing' ? room.upNext() : null;
+  $('#upnext').hidden = !next;
+  if (next) $('#upnext').textContent = `⚡ 곧 중계 · ${next.attacker.name} → ${next.defender.name}`;
   const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
   for (const el of document.querySelectorAll('.clock-now')) el.textContent = now;
   const raid = view.raids.get(view.watching);
   if (raid) $('#raid-seconds').textContent = String(Math.max(0, Math.ceil((raid.endsAt - performance.now()) / 1000))).padStart(2, '0');
 }
-setInterval(renderClock, 250);
+setInterval(() => { renderClock(); soundtrack.tick(); }, 250);
+// The browser allows sound only after a click on this page.
+function renderSoundOff() { $('#sound-off').hidden = sound.running || Boolean(view.sound?.muted); }
+setTimeout(renderSoundOff, 1000);
 // Warning on every screen while someone is off the game tab (opening or game only).
 function renderAway() {
   const away = awayList(view);
@@ -179,17 +200,18 @@ function renderRaidSide() {
   $('#shock-label').textContent = `감전 ${shocks} / ${raid.maxShocks} · 한 번에 5점씩 빼앗아요`;
   $('#raid-stolen').textContent = view.result ? view.result.stolen : raid.stolen ?? 0;
   $('#raid-def-name').textContent = raid.defender.name;
-  $('#raid-def-state').textContent = view.result ? (shocks ? '감전당했어요' : '피했어요!') : '도망치는 중';
+  $('#raid-def-state').textContent = !view.result ? '도망치는 중' : shocks ? '감전당했어요' : view.result.cut ? '중단' : '피했어요!';
   const result = $('#raid-result');
   result.hidden = !view.result;
   if (view.result) {
-    const win = shocks ? raid.attacker : raid.defender;
-    result.className = `result ${win.team}`;
-    result.textContent = shocks ? `${raid.attacker.name} 승! ${view.result.stolen}점 탈취` : `${raid.defender.name} 완벽 회피!`;
+    const win = shocks ? raid.attacker : view.result.cut ? null : raid.defender;
+    result.className = `result ${win?.team ?? ''}`;
+    result.textContent = shocks ? `${raid.attacker.name} 승! ${view.result.stolen}점 탈취` : win ? `${raid.defender.name} 완벽 회피!` : '공격이 중간에 끝났어요';
     $('#raid-seconds').textContent = '00';
   }
-  const waiting = [...view.raids.values()].filter(r => r.id !== view.watching);
-  $('#raid-queue').textContent = waiting.length ? `다음 중계 대기 ${waiting.length}건 · ${waiting.map(r => `${r.attacker.name} → ${r.defender.name}`).join(', ')}` : '';
+  // These end before their turn comes, so the log shows how they went.
+  const others = [...view.raids.values()].filter(r => r.id !== view.watching);
+  $('#raid-queue').textContent = others.length ? `다른 공격 ${others.length}건도 진행 중 · ${others.map(r => `${r.attacker.name} → ${r.defender.name}`).join(', ')}` : '';
 }
 
 // ---- ending film -------------------------------------------------------------------------
@@ -216,18 +238,20 @@ $('#ending-play').addEventListener('click', tryPlayFilm);
 
 // ---- events --------------------------------------------------------------------------
 room.subscribe(async (type, detail) => {
+  soundtrack.on(type, detail);
   switch (type) {
     case 'status': $('#conn').textContent = detail.text; break;
-    case 'welcome': lastOwners = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); resultShow.render(view.results, { animate: false }); break;
+    case 'welcome': lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); break;
     case 'results': resultShow.render(view.results); break;
     case 'ending': renderEnding(); break;
-    case 'lesson': renderLobby(); renderBoard(); screen(); break;
+    case 'lesson': screen(); renderLobby(); renderBoard(); break;
+    case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;
     case 'feed': renderFeed(); break;
-    case 'raids': renderRaidSide(); break;
+    case 'raids': renderRaidSide(); renderClock(); break;
     case 'watch':
-      screen(); renderRaidSide();
+      screen(); renderRaidSide(); renderBoard();
       if (detail.raid) (await ensureSpectator()).show(detail.raid); else spectator?.clear();
       break;
     case 'watch-move': spectator?.move(detail.role, detail.player); break;

@@ -53,7 +53,7 @@
           <div class="map"><h2>기록 보관소 지도 <span class="legend"><span class="c-alert">●</span> 접전 = 10점 이내</span></h2><div class="eras" id="eras"></div></div>
           <div class="side">
             <div class="alertband" id="alert" hidden><div><b>⚠ 오염 경보</b><p id="alert-points"></p></div><span class="sys" id="alert-left">1:00</span></div>
-            <h2>관제 로그</h2>
+            <h2>관제 로그 <span class="upnext" id="upnext" hidden></span></h2>
             <ol class="sys-log log" id="feed"></ol>
           </div>
         </div>
@@ -62,7 +62,7 @@
 
       <!-- 실시간 공격 중계 -->
       <section id="raid" class="screen raid off">
-        <div class="strip"><span>남은 시간 <span class="sys" id="raid-clock">--:--</span></span><span class="sys c-blue" id="raid-blue">0</span><span class="bar" id="raid-tug"><i></i></span><span class="sys c-red" id="raid-red">0</span></div>
+        <div class="strip"><span>남은 시간 <span class="sys" id="raid-clock">--:--</span></span><span class="sys c-blue" id="raid-blue">0</span><span class="bar" id="raid-tug"><i></i></span><span class="sys c-red" id="raid-red">0</span><span class="contam" id="raid-alert" hidden>⚠ 오염 경보 <span class="sys" id="raid-alert-left"></span></span></div>
         <div class="headline"><span class="tag"><span class="dot live"></span> 실시간 공격</span><span id="raid-att"></span><span class="arrow">▶ 침입 ▶</span><span id="raid-def"></span><small>의 기록실</small></div>
         <div class="main">
           <div class="arena" id="arena"></div>
@@ -75,6 +75,7 @@
           </div>
         </div>
       </section>
+      <p id="sound-off" class="sound-off" role="status" hidden>🔇 이 화면을 한 번 클릭하면 소리가 나와요</p>
       <div id="away-bar" class="away-bar" role="alert" hidden><b>🚨 수업 이탈</b><span id="away-names"></span></div>
     </div>
   </div>

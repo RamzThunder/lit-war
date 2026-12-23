@@ -24,6 +24,13 @@ header .hright{margin-left:auto;display:flex;align-items:center;gap:16px}
 .conn{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
 .conn::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--faint)}
 .conn.ok::before{background:var(--text)}
+.sound{display:flex;align-items:center;gap:14px;padding:0 16px;border-left:1px solid var(--line);border-right:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sound b{font-weight:600}
+.sound label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sound input{width:88px;padding:0;border:0;background:none;accent-color:var(--text);cursor:pointer}
+.sound .btn{padding:6px 10px}
+.sound.muted label{opacity:.4}
+.sound.muted .btn{background:var(--alert-dim);box-shadow:none;color:var(--alert)}
 
 .join{max-width:460px;margin:9vh auto;padding:28px;background:var(--surface);border-radius:var(--r)}
 .join h1{font-size:24px;margin-bottom:8px}
@@ -125,8 +132,8 @@ h3 em{font-style:normal;color:var(--faint);font-weight:400}
 .qr-dialog p{color:var(--muted);font-size:18px;margin:8px 0 24px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;max-width:calc(100% - 32px);padding:12px 20px;background:var(--text);color:var(--bg);font-weight:700;border-radius:10px;box-shadow:0 10px 30px #000a}
 
-@media(max-width:1180px){main{grid-template-columns:240px minmax(0,1fr)}.col.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.eras{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:760px){main{display:flex;flex-direction:column;overflow:auto}.col{overflow:visible}.col+.col{border-left:0;border-top:1px solid var(--line)}.roster{grid-template-columns:1fr}header{gap:10px;padding:0 14px}header .title{display:none}}
+@media(max-width:1180px){header .title,.sound b{display:none}main{grid-template-columns:240px minmax(0,1fr)}.col.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.eras{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){main{display:flex;flex-direction:column;overflow:auto}.col{overflow:visible}.col+.col{border-left:0;border-top:1px solid var(--line)}.roster{grid-template-columns:1fr}header{gap:10px;padding:0 14px}.sound{padding:0;border:0}.sound label{display:none}}
 /* Students away from the game tab */
 .roster li.away{background:#e5484d26!important;box-shadow:inset 3px 0 0 var(--danger)}.roster li.away .st{color:#ff9d9f;font-weight:700}
 .c-danger{color:#ff9d9f}

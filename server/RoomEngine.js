@@ -30,7 +30,7 @@ const recordOf = (era, id) => wiringRecords[era].find(r => r.id === id);
 export const PHASES = ['free', 'lobby', 'opening', 'playing', 'paused', 'ended'];
 const ACTIVE = new Set(['free', 'playing']);
 const UNSEALED = Object.freeze({ sealed: false, sealedScores: null, ending: null, results: null, awardTokens: null });
-const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, ...UNSEALED });
+const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, sound: null, ...UNSEALED });
 // The team holding more eras wins; an equal count (including 0:0) is the draw ending.
 export const endingFilm = scores => {
   const blue = heldCount(scores, ERAS, 'blue'), red = heldCount(scores, ERAS, 'red');
@@ -121,7 +121,7 @@ export class RoomEngine {
     });
   }
   teacherWelcome(now = Date.now()) {
-    return { type: 'teacher-welcome', lesson: this.lessonView(now), scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
+    return { type: 'teacher-welcome', lesson: this.lessonView(now), sound: this.lesson.sound ?? null, scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
   }
   // Spectator snapshot of a live raid for teachers: both players, the defender's room
   // sabotages (the map the raid happens in), timer and shocks.
@@ -269,6 +269,14 @@ export class RoomEngine {
         return this.#reveal(now);
       }
       case 'reset': return this.#reset(now);
+      // Volume of the classroom TV, set on the console. Kept with the room, sent to teachers only.
+      case 'sound': {
+        const { music, effects, muted } = message;
+        if (!Number.isFinite(music) || !Number.isFinite(effects)) return [];
+        const level = value => Math.min(100, Math.max(0, Math.round(value)));
+        this.lesson.sound = { music: level(music), effects: level(effects), muted: muted === true }; this.lessonDirty = true;
+        return this.#toTeachers({ type: 'sound', sound: this.lesson.sound });
+      }
       case 'kick': {
         const target = [...this.sessions.values()].find(s => s.name === message.name);
         if (!target) return error('지금 접속 중인 학생이 아니에요.');

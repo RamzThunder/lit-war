@@ -11,7 +11,7 @@
     <span class="brand sys">2030<span>_</span></span>
     <span class="title">수업 관제 콘솔</span>
     <span id="room-label" class="room"></span>
-    <span class="hright"><span id="conn" class="conn">접속 전</span><button id="open-tv" type="button" class="btn" hidden>📺 TV 화면 열기 ↗</button></span>
+    <span class="hright"><span id="conn" class="conn">접속 전</span><span id="sound" class="sound" title="교실 TV의 배경음악과 효과음이에요. 영상 소리는 바뀌지 않아요." hidden><b>TV 소리</b><label>음악 <input id="sound-music" type="range" min="0" max="100" step="5"></label><label>효과음 <input id="sound-effects" type="range" min="0" max="100" step="5"></label><button id="sound-mute" type="button" class="btn ghost"></button></span><button id="open-tv" type="button" class="btn" hidden>📺 TV 화면 열기 ↗</button></span>
   </header>
 
   <section id="join" class="join">
@@ -56,7 +56,7 @@
         <h3>학생 입장 <em>QR · 코드</em></h3>
         <div class="entry"><div class="qr" id="entry-qr"></div><div><span class="sys" id="entry-code"></span><span><button id="qr-big" type="button" class="link">QR 크게 보기</button> · <button id="copy-code" type="button" class="link">코드 복사</button></span></div></div>
       </div>
-      <p class="note">TV 화면은 보기 전용이에요. 버튼이 없고 이 화면과 같은 내용을 크게 보여 줘요.</p>
+      <p class="note">TV 화면은 보기 전용이에요. 버튼이 없고 이 화면과 같은 내용을 크게 보여 줘요. 소리는 TV 화면을 한 번 클릭하면 나와요.</p>
     </aside>
 
     <section class="col center">
