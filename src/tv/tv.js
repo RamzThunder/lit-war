@@ -5,6 +5,7 @@ import qrcode from 'qrcode-generator';
 import { ERAS } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
+import { BAIT_POINTS, CLEANSE_POINTS } from '../shared/rules.js';
 import { createRoom, savedLogin, clock, timeLeft, feedTime, joinUrl, awayList } from '../teacher/room.js';
 import { createResults } from './results.js';
 // View-only classroom TV. Same teacher socket as the console, but no controls.
@@ -16,6 +17,7 @@ let spectator = null, spectatorLoading = null, lastOwners = {}, knownNames = nul
 const resultShow = createResults($('#results'));
 
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
+$('#alert-points').textContent = `미끼 심기 +${BAIT_POINTS} · 정화 +${CLEANSE_POINTS}`;
 
 // ---- fit the 1920×1080 stage to any screen ------------------------------------------
 const fit = () => { const scale = Math.min(innerWidth / 1920, innerHeight / 1080); $('#stage').style.transform = `scale(${scale})`; $('#results').style.setProperty('--rs-scale', scale); };

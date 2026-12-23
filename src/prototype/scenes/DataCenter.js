@@ -184,8 +184,9 @@ export class DataCenter extends Phaser.Scene {
     this.recArrow.fillTriangle(11, 0, -7, -8, -7, 8).strokeTriangle(11, 0, -7, -8, -7, 8);
   }
   renderSabotages() {
-    const trap = this.state.raid?.role !== 'attacker' && this.state.me?.trap;
-    const list = [...this.state.roomSabotages(), ...(trap ? [{ kind: 'trap', era: trap }] : [])];
+    // Team traps guard the same era in every Guardian's room, so each room shows all of them.
+    const traps = this.state.raid?.role === 'attacker' ? [] : this.state.me?.traps ?? [];
+    const list = [...this.state.roomSabotages(), ...traps.map(({ era }) => ({ kind: 'trap', era }))];
     const signature = list.map(s => `${s.kind}:${s.era}`).sort().join('|');
     if (signature === this.sabotageSignature) return;
     this.sabotageSignature = signature;

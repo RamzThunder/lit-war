@@ -73,7 +73,8 @@ try {
   assert.equal(b.messages.some(m => m.type === 'peer'), false);
   for (let i = 1; i <= 10; i++) { await mission(a, i % 2 ? '1920' : '1930'); await delay(20); }
   assert.equal((await b.wait('scores', m => m.scores['1930'][wa.me.team] === 50)).scores['1920'][wa.me.team], 50);
-  assert.equal((await a.wait('right', m => m.right === 'raid')).me.sabotageRights, 2);
+  assert.deepEqual((await a.wait('right')).rights, ['raid', 'sabotage'], 'the fifth mission gives both rights');
+  assert.deepEqual((({ sabotageRights, raidRights }) => [sabotageRights, raidRights])((await a.wait('right')).me), [2, 1]);
   assert.equal(other.messages.some(m => m.type === 'scores'), false, 'rooms are isolated');
   // Sabotage B's room, B repairs it.
   a.send({ type: 'sabotage-start' }); const target = await a.wait('sabotage-target'); assert.equal(target.name, '학생B');
@@ -110,5 +111,5 @@ try {
   const rejoined = await connect('학생B', room, b.token); const welcome = await rejoined.wait('welcome');
   assert.equal(welcome.me.team, wb.me.team, 'rejoin keeps team'); assert.equal(welcome.players.length, 30);
   assert.ok(doorFor('1920'));
-  console.log('PASS: team split, solo roaming silence, era scores, rights at 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team');
+  console.log('PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, 30 capacity, rejoin keeps team');
 } finally { for (const client of clients) client.socket.close(); }

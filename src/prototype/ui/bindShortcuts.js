@@ -2,6 +2,7 @@
 // keyboard: 1 sabotage, 2 live raid, 3 trap (guardians only). Each key clicks the existing
 // button, so the usual checks (rights, busy, raid in progress) still apply.
 // A raid spends a right immediately, so 2 must be pressed twice within ARM_MS.
+import { RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY } from '../../shared/rules.js';
 export const ARM_MS = 2500;
 const KEYS = { 1: '#use-sabotage', 2: '#use-raid', 3: '#use-trap' };
 const typing = el => Boolean(el) && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -23,8 +24,8 @@ export function bindShortcuts(state) {
     if (button.disabled) {
       // Solo practice or a raid in progress: the rights message would be misleading.
       if (!state.online || !state.connected || state.raid) { disarm(); return; }
-      if (event.key === '1') state.notice('아직 방해 공작 권한이 없어요. 미션 5개마다 생겨요.', 'info');
-      if (event.key === '2') state.notice('아직 실시간 공격권이 없어요. 미션 10개마다 생겨요.', 'info');
+      if (event.key === '1') state.notice(`아직 방해 공작 권한이 없어요. 미션 ${SABOTAGE_EVERY}개마다 생겨요.`, 'info');
+      if (event.key === '2') state.notice(`아직 실시간 공격권이 없어요. 미션 ${RAID_FIRST}개에 처음 생기고, 그다음부터 ${RAID_EVERY}개마다 생겨요.`, 'info');
       disarm(); return;
     }
     if (event.key !== '2') { disarm(); button.click(); return; }

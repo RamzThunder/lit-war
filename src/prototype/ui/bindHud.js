@@ -1,6 +1,7 @@
 import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { TEAM_INFO, SOLO_INFO, teamName, teamShort } from '../teams.js';
 import { eraOwner, isClose } from '../../shared/eras.js';
+import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, toNextRaid, toNextSabotage } from '../../shared/rules.js';
 // Team badge, attack buttons, era scoreboard, raid banner and toasts.
 export function bindHud(state) {
   const $ = selector => document.querySelector(selector);
@@ -64,10 +65,8 @@ export function bindHud(state) {
     // Five pips = progress to the next right (one every 5 missions).
     $('#mission-pips').replaceChildren(...Array.from({ length: 5 }, (_, i) => { const pip = document.createElement('span'); if (me && i < missions % 5) pip.className = 'on'; return pip; }));
     if (me) {
-      const toSabotage = 5 - (missions % 5);
-      const toRaid = 10 - (missions % 10);
-      $('#next-right').textContent = `미션 · ${me.team === 'blue' ? '바리케이드' : '단말기 고장'}까지 ${toSabotage}개 · 공격권까지 ${toRaid}개`;
-    } else $('#next-right').textContent = '교실에 입장하면 5개마다 공격권이 생겨요';
+      $('#next-right').textContent = `미션 · ${me.team === 'blue' ? '바리케이드' : '단말기 고장'}까지 ${toNextSabotage(missions)}개 · 공격권까지 ${toNextRaid(missions)}개`;
+    } else $('#next-right').textContent = '교실에 입장하면 미션 5개마다 권한이 생겨요';
     const busy = !state.connected || Boolean(state.raid);
     $('#use-sabotage').querySelector('b').textContent = me?.sabotageRights ?? 0;
     $('#use-sabotage').firstChild.textContent = `🛠 ${me?.team === 'blue' ? '바리케이드' : me?.team === 'red' ? '단말기 고장' : '방해 권한'} `;
@@ -75,7 +74,10 @@ export function bindHud(state) {
     $('#use-sabotage').disabled = busy || !me?.sabotageRights;
     $('#use-raid').disabled = busy || !me?.raidRights;
     $('#use-trap').hidden = me?.team !== 'blue';
-    $('#use-trap').querySelector('b').textContent = me?.trap ? `${me.trap}s` : '없음';
+    // Traps belong to the team: show how many of its places are taken, and by whom on hover.
+    const traps = me?.traps ?? [];
+    $('#use-trap').querySelector('b').textContent = `${traps.length}/${MAX_TRAP_ERAS}`;
+    $('#use-trap').title = traps.length ? `우리 팀 함정: ${traps.map(t => `${eraLabel(t.era)}(${t.by})`).join(', ')}` : '우리 팀 함정이 아직 없어요';
     $('#use-trap').disabled = busy;
     const counts = { blue: 0, red: 0 };
     for (const player of state.players.values()) if (counts[player.team] !== undefined) counts[player.team]++;
@@ -110,7 +112,7 @@ export function bindHud(state) {
     slot.hidden = eventLeft == null || !$('#raid-banner').hidden;
     if (slot.hidden) return;
     $('#alert-seconds').textContent = eventLeft;
-    $('#alert-detail').textContent = state.me?.team === 'red' ? '미션을 깨면 미끼를 심을 수 있어요 · 점수 2배' : '오염된 단말기를 찾아 정화하세요 · 점수 2배';
+    $('#alert-detail').textContent = state.me?.team === 'red' ? `미션을 깨면 미끼를 심을 수 있어요 · 성공 +${BAIT_POINTS}` : `오염된 단말기를 찾아 정화하세요 · 성공 +${CLEANSE_POINTS}`;
   };
   return function tick({ raid, stunned, recovering, protectedNow, recommend }) {
     renderLesson();

@@ -8,6 +8,7 @@ import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
 import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
+import { toNextRaid, toNextSabotage } from '../src/shared/rules.js';
 const near = era => { const t=terminalFor(era); return [-58,50].map(dy=>({x:t.x,y:t.y+dy})).find(p=>validPosition(p.x,p.y)&&isNearTerminal(p,t)); };
 const progress = ({ done, total, ready }) => ({ done, total, ready });
 const data = (out, type, to) => out.find(o => o.data.type === type && (to === undefined || o.to === to))?.data;
@@ -35,17 +36,22 @@ test('capacity, duplicate names, alternating teams and profile reuse on rejoin',
   room.remove('one'); room.join('again', '학생1', 'token1', 0);
   assert.equal(room.me('again').team, team, 'same token keeps its team');
 });
-test('missions award team points per era and rights at 5 (sabotage) and 10 (raid, upgraded)', () => {
+test('missions award team points per era; sabotage every 5, live raid at 5, 15, 25', () => {
   const room = setup();
   const team = room.me('a').team;
   let out;
-  for (let i = 1; i <= 10; i++) {
-    out = mission(room, 'a', i % 2 ? '1920' : '1950', 1000 + i);
-    if (i === 5) assert.equal(data(out, 'right').right, 'sabotage');
-    if (i === 10) assert.equal(data(out, 'right').right, 'raid');
+  const earned = {};
+  for (let i = 1; i <= 25; i++) {
+    out = mission(room, 'a', i % 2 ? '1920' : '1950', 1000 * i);
+    const right = data(out, 'right');
+    if (right) earned[i] = right.rights.join('+');
+    // The countdown on the student screen reaches zero exactly when the server pays out.
+    assert.equal(toNextRaid(i - 1) === 1, Boolean(right?.rights.includes('raid')), `raid countdown before mission ${i}`);
+    assert.equal(toNextSabotage(i - 1) === 1, Boolean(right?.rights.includes('sabotage')), `sabotage countdown before mission ${i}`);
   }
-  assert.equal(room.scores['1920'][team], 50); assert.equal(room.scores['1950'][team], 50);
-  assert.deepEqual({ s: room.me('a').sabotageRights, r: room.me('a').raidRights }, { s: 2, r: 1 });
+  assert.deepEqual(earned, { 5: 'raid+sabotage', 10: 'sabotage', 15: 'raid+sabotage', 20: 'sabotage', 25: 'raid+sabotage' });
+  assert.equal(room.scores['1920'][team], 130); assert.equal(room.scores['1950'][team], 120);
+  assert.deepEqual({ s: room.me('a').sabotageRights, r: room.me('a').raidRights }, { s: 5, r: 3 });
   assert.ok(data(out, 'scores', '*'));
   const dirty = room.takeDirty(); assert.ok(dirty['p:ta'] && dirty.scores);
 });
@@ -365,8 +371,39 @@ test('guardian trap: breaking the decoy fails and triggers a counter raid, or au
   const away = room.command('b', { type: 'sabotage', kind: 'broken', era: '1940' }, 20000);
   assert.equal(data(away, 'trap-penalty', 'b').stolen, RULES.trapSteal);
   assert.equal(room.scores['1920'].red, before - RULES.trapSteal);
+  assert.equal(room.profiles.get('ta').stats.traps, 1, 'a counter raid counts as a sprung trap'); assert.equal(room.profiles.get('tc').stats.traps, 1);
 });
-test('contamination alert: luddite bait (one try) lands in a guardian room, guardian cleanses once for double points', () => {
+test('a guardian trap covers its era in every guardian room, is used up, and stays hidden from luddites', () => {
+  const room = setup();
+  room.command('a', { type: 'trap', era: '1930' }, 0);
+  assert.deepEqual(room.me('c').traps, [{ era: '1930', by: 'A' }], 'teammates see the trap');
+  assert.equal(room.me('b').traps, undefined); assert.equal(JSON.stringify(room.welcome('b', 0)).includes('"traps"'), false, 'luddites are never told');
+  const breakIn = (now, target, era) => { room.sessions.get('b').profile.sabotageRights = 1; room.command('b', { type: 'sabotage-start' }, now); room.sessions.get('b').pending = target; return room.command('b', { type: 'sabotage', kind: 'broken', era }, now); };
+  // B breaks 1930 in C's room; A's trap springs, C is told who saved the terminal, A strikes back.
+  const sprung = breakIn(1000, 'tc', '1930');
+  assert.equal(data(sprung, 'sabotage-done', 'b').trapped, true); assert.equal(data(sprung, 'sabotage-done', 'b').name, 'A');
+  assert.equal(data(sprung, 'trap-saved', 'c').owner, 'A'); assert.equal(data(sprung, 'trap-saved', 'a'), undefined);
+  assert.equal(data(sprung, 'raid', 'a').role, 'attacker');
+  assert.equal(room.sessions.get('c').game.hasSabotage('broken', '1930', 1000), false);
+  assert.deepEqual(data(sprung, 'me', 'c').me.traps, [], 'the spent trap leaves every guardian screen');
+  room.tick(1000 + RULES.raidMs);
+  assert.equal(data(breakIn(20000, 'tc', '1930'), 'sabotage-done', 'b').trapped, undefined, 'a spent trap does not spring twice');
+  assert.equal(room.sessions.get('c').game.hasSabotage('broken', '1930', 20000), true);
+});
+test('the guardians hold at most three trapped eras, one owner each', () => {
+  const room = new RoomEngine({}, () => .92);
+  for (let i = 0; i < 10; i++) room.join(`p${i}`, `학생${i}`, `t${i}`, 0);
+  const [g1, g2, g3, g4, g5] = [...room.sessions.values()].filter(s => s.profile.team === 'blue').map(s => s.id);
+  const set = (id, era) => { const out = room.command(id, { type: 'trap', era }, 0); return data(out, 'error', id)?.message ?? data(out, 'me', id).me.trap; };
+  assert.equal(set(g1, '1910'), '1910'); assert.equal(set(g2, '1920'), '1920');
+  assert.match(set(g3, '1910'), /이미 함정을 놓은 시대/); assert.equal(set(g3, '1930'), '1930');
+  assert.match(set(g4, '1940'), /3곳이 모두 차/); assert.equal(room.me(g4).trap, null);
+  assert.equal(set(g1, '1950'), '1950', 'moving my own trap is allowed when the places are full');
+  assert.equal(set(g2, null), null); assert.equal(set(g4, '1940'), '1940', 'a freed place can be taken');
+  assert.match(set(g5, '1980'), /3곳이 모두 차/);
+  assert.deepEqual(room.me(g5).traps.map(t => t.era).sort(), ['1930', '1940', '1950']);
+});
+test('contamination alert: luddite bait (one try) lands in a guardian room, guardian cleanses once for a bigger reward', () => {
   const room = setup();
   room.joinTeacher('t', 'hash', 0); room.command('t', { type: 'start', minutes: 30 }, 0);
   assert.equal(data(room.command('t', { type: 'event' }, 1000), 'lesson', '*').lesson.event.left, RULES.eventMs);
@@ -388,7 +425,7 @@ test('contamination alert: luddite bait (one try) lands in a guardian room, guar
   const blue = room.scores['1920'].blue;
   const fixed = room.command(victimId, { type: 'cleanse', id: contam.id, value: truth, ...near(contam.era) }, 3000);
   assert.equal(data(fixed, 'cleanse-result', victimId).correct, true);
-  assert.equal(room.scores['1920'].blue, blue + RULES.cleansePoints);
+  assert.equal(room.scores['1920'].blue, blue + RULES.cleansePoints); assert.deepEqual([RULES.baitPoints, RULES.cleansePoints], [20, 30]);
   assert.equal(room.state(victimId, 3000).sabotages.some(x => x.kind === 'contam'), false);
   // Picking the true value wastes the bait.
   const again = mission(room, 'b', '1920', 4000);

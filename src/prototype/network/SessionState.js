@@ -140,9 +140,11 @@ export class SessionState {
           this.notice(event.correct ? `✨ 정화 성공! +${event.points}` : '정화 실패… 정답을 확인하세요', event.correct ? 'good' : 'warn');
           break;
         case 'trap-sprung': this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸어요`, 'good'); break;
+        case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰어요! ${event.by}의 고장이 실패했어요`, 'good'); break;
         case 'trap-penalty': this.notice(`🪤 함정이었어요! ${event.era}년대에서 ${event.stolen}점을 빼앗겼어요`, 'bad'); break;
         case 'right':
-          this.notice(event.right === 'raid' ? '⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있어요.' : '🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있어요.', 'good');
+          if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있어요.', 'good');
+          if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있어요.', 'good');
           break;
         case 'joined': this.players.set(event.player.id, event.player); break;
         case 'left': this.players.delete(event.id); break;

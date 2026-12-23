@@ -1,4 +1,5 @@
 import './tutorial.css';
+import { raidsEarned, sabotagesEarned } from '../../shared/rules.js';
 export function bindTutorial(state) {
   const frame = document.createElement('iframe');
   frame.title = '기록실 조작 연습';
@@ -46,8 +47,10 @@ export function bindTutorial(state) {
     if (!state.me || !state.connected) return;
     const count = state.me.missions;
     if (previous != null && count > previous && !state.raid) {
-      if (Math.floor(count / 10) > Math.floor(previous / 10)) showTip('⚡ 미션 10개 달성! 실시간 공격권 +1 · 아래 「실시간 공격」 또는 2를 두 번 눌러 출발해요. 방해 권한도 +1!');
-      else if (Math.floor(count / 5) > Math.floor(previous / 5)) showTip(`🛠 미션 5개 달성! ${state.me.team === 'red' ? '단말기 고장' : '바리케이드'} 권한 +1 · 아래 방해 버튼 또는 1을 누르고 상대 방의 위치를 고르세요.`);
+      const raid = raidsEarned(count) > raidsEarned(previous), sabotage = sabotagesEarned(count) > sabotagesEarned(previous);
+      const tool = state.me.team === 'red' ? '단말기 고장' : '바리케이드';
+      if (raid) showTip(`⚡ 미션 ${count}개 달성! 실시간 공격권 +1 · 아래 「실시간 공격」 또는 2를 두 번 눌러 출발해요.${sabotage ? ` ${tool} 권한도 +1!` : ''}`);
+      else if (sabotage) showTip(`🛠 미션 ${count}개 달성! ${tool} 권한 +1 · 아래 방해 버튼 또는 1을 누르고 상대 방의 위치를 고르세요.`);
     }
     previous = count;
   });

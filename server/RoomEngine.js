@@ -2,19 +2,20 @@ import { GameState, MISSION_POINTS } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount } from '../src/shared/eras.js';
+import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
 import { buildResults, newStats, personalResult } from './results.js';
 import { clipTrack, newTrack, recordMove, recordShock } from './replay.js';
 export { validPosition };
 export const MAX_PLAYERS = 30;
 export const TEAMS = ['blue', 'red'];
 export const RULES = Object.freeze({
-  sabotageEvery: 5, raidEvery: 10,
+  sabotageEvery: SABOTAGE_EVERY, raidFirst: RAID_FIRST, raidEvery: RAID_EVERY,
   raidMs: 15000, shockRange: 40, shockCooldown: 1000, stunMs: 500, recoveryMs: 1400, invulnMs: 2000, maxShocks: 5, steal: 5,
   barricadeMs: 120000, maxBarricades: 3, maxBroken: 1,
-  trapSteal: 10,
+  trapSteal: 10, maxTrapEras: MAX_TRAP_ERAS,
   // Contamination alert: a 1-minute event. Luddites may plant one bait per mission,
-  // Guardians cleanse it; both get one try and double points.
-  eventMs: 60000, eventAutoBefore: 600000, baitPoints: 20, cleansePoints: 20, maxContam: 3,
+  // Guardians cleanse it; both get one try. Cleansing pays more because it needs the true value.
+  eventMs: 60000, eventAutoBefore: 600000, baitPoints: BAIT_POINTS, cleansePoints: CLEANSE_POINTS, maxContam: 3,
   // Students and the TV stop seeing the score this long before the end; only the teacher sees it.
   sealScoresMs: 30000,
 });
@@ -283,7 +284,7 @@ export class RoomEngine {
   }
   #startEvent(now) {
     this.lesson.event = { endsAt: now + RULES.eventMs }; this.lesson.eventFired = true; this.lessonDirty = true;
-    return [this.#lessonMessage(now), ...this.#feed('⚠️ 오염 경보 발동! 1분 동안 미끼·정화 점수 2배', 'lesson', now)];
+    return [this.#lessonMessage(now), ...this.#feed(`⚠️ 오염 경보 발동! 1분 동안 미끼 +${RULES.baitPoints} · 정화 +${RULES.cleansePoints}`, 'lesson', now)];
   }
   #endEvent(now) {
     this.lesson.event = null; this.lessonDirty = true;
@@ -400,7 +401,8 @@ export class RoomEngine {
   me(id) {
     const s = this.sessions.get(id); const { missions } = s.game.snapshot;
     const { team, sabotageRights, raidRights, trap } = s.profile;
-    return { team, missions, sabotageRights, raidRights, trap: trap ?? null };
+    // Traps cover the whole team, so every Guardian sees them; Luddites never receive the list.
+    return { team, missions, sabotageRights, raidRights, trap: trap ?? null, ...(team === 'blue' ? { traps: this.#traps().map(([, p]) => ({ era: p.trap, by: p.name })) } : {}) };
   }
   // Barricades carry absolute server time; clients receive the remaining milliseconds.
   view(sabotages, now) {
@@ -537,12 +539,12 @@ export class RoomEngine {
     this.#stat(s.token, 'points', MISSION_POINTS);
     if (this.lesson.sealed) this.#stat(s.token, 'clutch');
     this.#noteFlip(s, round.era, before, now);
-    let right = null;
-    if (missions % RULES.sabotageEvery === 0) { s.profile.sabotageRights++; right = 'sabotage'; }
-    if (missions % RULES.raidEvery === 0) { s.profile.raidRights++; right = 'raid'; }
+    const rights = [];
+    if (raidsEarned(missions) > raidsEarned(missions - 1)) { s.profile.raidRights++; rights.push('raid'); }
+    if (sabotagesEarned(missions) > sabotagesEarned(missions - 1)) { s.profile.sabotageRights++; rights.push('sabotage'); }
     this.#persist(s);
     const out = [...this.#scoresOut(), ...this.teacherUpdate()];
-    if (right) out.push({ to: s.id, data: { type: 'right', right, me: this.me(s.id) } }, ...this.#feed(`${s.name} ${right === 'raid' ? '⚡ 공격권' : '🛠 방해 권한'} 획득`, s.profile.team, now));
+    if (rights.length) out.push({ to: s.id, data: { type: 'right', rights, me: this.me(s.id) } }, ...this.#feed(`${s.name} ${rights.map(right => (right === 'raid' ? '⚡ 공격권' : '🛠 방해 권한')).join(' · ')} 획득`, s.profile.team, now));
     return out;
   }
   // ---- live raid ---------------------------------------------------------------------------
@@ -553,7 +555,7 @@ export class RoomEngine {
   }
   #startRaid(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.raidRights < 1) return error('실시간 공격권이 없어요. 미션을 10개 깨면 생겨요.');
+    if (s.profile.raidRights < 1) return error(`실시간 공격권이 없어요. 미션 ${RULES.raidFirst}개를 깨면 처음 생기고, 그다음부터 ${RULES.raidEvery}개마다 생겨요.`);
     const targets = [...this.sessions.values()].filter(t => t.profile.team !== s.profile.team && !t.raid);
     if (!targets.length) return error('지금 공격할 수 있는 상대 진영 학생이 없어요. 공격권은 그대로 남아 있어요.');
     const target = targets[Math.floor(this.random() * targets.length)];
@@ -656,7 +658,7 @@ export class RoomEngine {
   // ---- sabotage (async) -------------------------------------------------------------------
   #sabotageStart(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.sabotageRights < 1) return error('사보타주 권한이 없어요. 미션을 5개 깨면 생겨요.');
+    if (s.profile.sabotageRights < 1) return error(`사보타주 권한이 없어요. 미션 ${RULES.sabotageEvery}개마다 생겨요.`);
     const kind = s.profile.team === 'blue' ? 'barricade' : 'broken';
     const canTarget = token => this.#activeFor(token, now).filter(x => x.kind === kind).length < (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken);
     const pending = s.pending && this.profiles.get(s.pending);
@@ -671,22 +673,41 @@ export class RoomEngine {
     return [{ to: s.id, data: { type: 'sabotage-target', name: target.name, team: target.team, kind, sabotages: this.view(this.#activeFor(token, now), now), max: kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken } }];
   }
   // ---- trap (Guardians) ---------------------------------------------------------------------
+  // A trap guards one era in every Guardian's room, not one terminal: a Luddite who breaks that
+  // era anywhere springs it. Each Guardian owns at most one, it is used up when it springs, and
+  // the team may hold only RULES.maxTrapEras eras at once so it cannot shut out all sabotage.
+  #traps() { return [...this.profiles].filter(([, p]) => p.team === 'blue' && p.trap); }
+  #trapOwner(era) {
+    const owners = this.#traps().filter(([, p]) => p.trap === era).map(([token]) => token);
+    // Rooms saved before traps covered an era may hold two owners; prefer one who can strike back.
+    return owners.find(token => { const live = this.#liveSession(token); return live && !live.raid; }) ?? owners[0] ?? null;
+  }
+  // Every Guardian's screen shows the team's traps, so a change goes to all of them.
+  #trapsOut() { return [...this.sessions.values()].filter(x => x.profile.team === 'blue').map(x => ({ to: x.id, data: { type: 'me', me: this.me(x.id) } })); }
   #setTrap(s, message) {
-    if (s.profile.team !== 'blue') return [{ to: s.id, data: { type: 'error', message: '함정은 보존관만 설치할 수 있어요.' } }];
+    const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
+    if (s.profile.team !== 'blue') return error('함정은 보존관만 설치할 수 있어요.');
     const era = message.era ?? null;
     if (era !== null && !ERAS.includes(era)) return [];
+    if (era !== null && era !== s.profile.trap) {
+      const others = this.#traps().filter(([token]) => token !== s.token).map(([, p]) => p);
+      const taken = others.find(p => p.trap === era);
+      if (taken) return error(`${taken.name}이(가) 이미 함정을 놓은 시대예요. 다른 시대를 고르세요.`);
+      if (new Set(others.map(p => p.trap)).size >= RULES.maxTrapEras) return error(`우리 팀 함정 ${RULES.maxTrapEras}곳이 모두 차 있어요. 하나가 터지면 다시 놓을 수 있어요.`);
+    }
     s.profile.trap = era; this.dirty.add(s.token);
-    return [{ to: s.id, data: { type: 'me', me: this.me(s.id) } }];
+    return this.#trapsOut();
   }
-  // A Luddite broke the Guardian's decoy terminal: the breakage fails and the owner strikes back
-  // with a free raid, or (owner offline/busy) the points are taken automatically.
-  #springTrap(s, token, era, now) {
+  // A Luddite broke a trapped era in someone's room: the breakage fails and the trap's owner
+  // strikes back with a free raid, or (owner offline/busy) the points are taken automatically.
+  #springTrap(s, token, roomToken, era, now) {
     const owner = this.profiles.get(token); owner.trap = null; this.dirty.add(token);
-    const live = this.#liveSession(token);
-    const out = [{ to: s.id, data: { type: 'sabotage-done', trapped: true, name: owner.name, kind: 'broken', era, me: this.me(s.id) } }];
-    if (live) out.push({ to: live.id, data: { type: 'trap-sprung', by: s.name, era, me: this.me(live.id) } });
-    if (live && !live.raid && !s.raid) return [...out, ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸렸어요!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
     this.#stat(token, 'traps');
+    const live = this.#liveSession(token), saved = roomToken === token ? null : this.#liveSession(roomToken);
+    const out = [{ to: s.id, data: { type: 'sabotage-done', trapped: true, name: owner.name, kind: 'broken', era, me: this.me(s.id) } }, ...this.#trapsOut()];
+    if (live) out.push({ to: live.id, data: { type: 'trap-sprung', by: s.name, era, me: this.me(live.id) } });
+    if (saved) out.push({ to: saved.id, data: { type: 'trap-saved', by: s.name, owner: owner.name, era } });
+    if (live && !live.raid && !s.raid) return [...out, ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸렸어요!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
     this.#moment(55, 'trap', `${owner.name}의 함정에 ${s.name}이(가) 걸려들었어요`, owner.team);
     const def = s.profile.team, att = owner.team;
     const best = ERAS.reduce((b, e) => (this.scores[e][def] > this.scores[b][def] ? e : b), ERAS[0]);
@@ -715,7 +736,8 @@ export class RoomEngine {
     s.profile.sabotageRights--; this.dirty.add(s.token);
     this.#stat(s.token, 'sabotages');
     const target = this.profiles.get(token); const live = this.#liveSession(token);
-    if (kind === 'broken' && target.trap === era) return this.#springTrap(s, token, era, now);
+    const trapOwner = kind === 'broken' ? this.#trapOwner(era) : null;
+    if (trapOwner) return this.#springTrap(s, trapOwner, token, era, now);
     const out = [{ to: s.id, data: { type: 'sabotage-done', name: target.name, kind, era, me: this.me(s.id) } }, ...this.#feed(`${kind === 'broken' ? '💥' : '🚧'} ${s.name} → ${target.name}의 ${era}년대 ${kind === 'broken' ? '단말기 고장' : '바리케이드'}`, s.profile.team, now)];
     if (live) {
       live.game.prune(now); live.game.addSabotage(sabotage);

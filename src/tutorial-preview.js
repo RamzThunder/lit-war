@@ -3,6 +3,7 @@ import { GameState } from './prototype/state/GameState.js';
 import { map, doorFor, validPosition } from './prototype/map.js';
 import { wiringRecords } from './prototype/minigames/wiring.js';
 import { TEAM_INFO } from './prototype/teams.js';
+import { RAID_EVERY, RAID_FIRST } from './shared/rules.js';
 import './tutorial-preview.css';
 
 export function startTraining(state) {
@@ -159,15 +160,12 @@ export function startTraining(state) {
       }
       if (data.type === 'right' && phase === 'mission') {
         phase = 'sabotage';
-        say('④ 미션 5개 · 방해 공작', '숫자 1 또는 아래 방해 버튼을 누르고, 상대 지도에서 방해할 위치를 고르세요.');
+        say('④ 미션 5개 · 방해 공작', '보상이 두 개예요! 먼저 방해 공작부터. 숫자 1 또는 아래 방해 버튼을 누르고, 상대 지도에서 방해할 위치를 고르세요.');
       }
       if (data.type === 'sabotage-done' && phase === 'sabotage') {
+        // The fifth mission also gave the first live-raid right.
         phase = 'raid';
-        student.profile.raidRights = 1;
-        student.profile.sabotageRights = 1;
-        student.game = new GameState({ ...student.game.snapshot, missions: 10 });
-        state.me = room.me('student');
-        say('⑤ 미션 10개 · 실시간 공격', '10개를 달성한 상황이에요. 「실시간 공격」을 누르거나 숫자 2를 두 번 눌러 상대 방에 들어가세요.');
+        say('⑤ 두 번째 보상 · 실시간 공격', `「실시간 공격」을 누르거나 숫자 2를 두 번 눌러 상대 방에 들어가세요. 다음 공격권은 미션 ${RAID_FIRST + RAID_EVERY}개, ${RAID_FIRST + RAID_EVERY * 2}개에서 받아요.`);
       }
       if (data.type === 'state' && phase === 'repair' && data.result === 'repaired') {
         phase = 'repaired';
@@ -179,7 +177,7 @@ export function startTraining(state) {
         queueMicrotask(() => deliver(room.command('bot', { type: 'raid' })));
       }
       if (data.type === 'raid') {
-        say(data.role === 'attacker' ? '⑤ 상대에게 다가가세요' : '⑥ 상대의 실시간 침입', data.role === 'attacker' ? '가까워지면 SPACE 또는 「감전」을 누르세요.' : '이번에는 상대가 10개 보상으로 들어왔어요! 15초 동안 침입자에게서 멀리 이동하세요.');
+        say(data.role === 'attacker' ? '⑤ 상대에게 다가가세요' : '⑥ 상대의 실시간 침입', data.role === 'attacker' ? '가까워지면 SPACE 또는 「감전」을 누르세요.' : '이번에는 상대가 공격권으로 들어왔어요! 15초 동안 침입자에게서 멀리 이동하세요.');
         if (data.role === 'defender') state.correction = { x: map.entry.x, y: map.entry.y - 90 };
       }
       if (data.type === 'raid-end') {
@@ -207,6 +205,7 @@ export function startTraining(state) {
     state.sessionChanged();
   }
   state.send = message => {
+    if (message.type === 'raid' && phase !== 'raid') { state.notice('공격은 바로 다음 순서예요. 먼저 방해 공작을 써 보세요.'); return; }
     if (message.type === 'next' || message.type === 'trap' || message.type === 'sabotage-start' && phase !== 'sabotage') return;
     if (message.type === 'open') {
       if ((phase !== 'terminal' && phase !== 'alert-mission') || message.era !== firstTerminal.era) return;
