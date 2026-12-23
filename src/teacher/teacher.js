@@ -83,7 +83,7 @@ function openingBreakdown() {
 }
 
 // ---- emergency record check: settings, when the next one comes, how many have answered -----
-const QUIZ_STAGE = { notice: '곧 문제가 나와요', result: '결과를 보여 주는 중' };
+const QUIZ_STAGE = { notice: '곧 문제가 나와요', hold: '곧 정답이 나와요', result: '결과를 보여 주는 중' };
 const short = ms => clock(ms).replace(/^0/, '');
 $('#quiz-eras').replaceChildren(...[null, ...ERAS].map(era => {
   const button = document.createElement('button'); button.type = 'button'; button.dataset.era = era ?? '';

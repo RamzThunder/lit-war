@@ -2,7 +2,7 @@ import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount } from '../src/shared/eras.js';
-import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
+import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
 import { judge, pickEras } from './quiz.js';
 import { buildResults, newStats, personalResult } from './results.js';
 import { clipTrack, newTrack, recordMove, recordShock } from './replay.js';
@@ -36,7 +36,8 @@ const UNSEALED = Object.freeze({ sealed: false, sealedScores: null, ending: null
 // The emergency record check. `quiz`: the one going on. `quizDue`: one that waits for raids or the
 // alert to finish. `quizMarks`: time left at which the next ones start by themselves.
 const noQuiz = () => ({ quiz: null, quizDue: false, quizMarks: [], quizAsked: [] });
-const QUIZ_STAGE_MS = { notice: QUIZ_NOTICE_MS, ask: QUIZ_ASK_MS, result: QUIZ_RESULT_MS };
+const QUIZ_STAGE_MS = { notice: QUIZ_NOTICE_MS, ask: QUIZ_ASK_MS, hold: QUIZ_HOLD_MS, result: QUIZ_RESULT_MS };
+const ANSWERING = new Set(['ask', 'hold']); // students cannot pick in `hold`, but an answer sent at the last moment still arrives
 // The teacher's settings stay with the room; `eras` null asks about every era.
 const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, sound: null, quizSet: { auto: true, eras: null }, ...noQuiz(), ...UNSEALED });
 // The team holding more eras wins; an equal count (including 0:0) is the draw ending.
@@ -315,9 +316,9 @@ export class RoomEngine {
     }
   }
   // ---- emergency record check --------------------------------------------------------------
-  // The whole class answers one question at once: notice, question, result. Nothing else can be
-  // done meanwhile and open missions wait under it. Until the result nobody is sent the answer
-  // or how a team is doing; the TV only learns how many have answered.
+  // The whole class answers one question at once: notice, question, a second of suspense, result.
+  // Nothing else can be done meanwhile and open missions wait under it. Until the result nobody is
+  // sent the answer or how a team is doing; the TV only learns how many have answered.
   #quizView(now) {
     const { phase, quiz } = this.lesson;
     if (!quiz || phase !== 'playing') return null;
@@ -331,7 +332,7 @@ export class RoomEngine {
   #quizPlanOut() { return this.#toTeachers({ type: 'quiz-plan', plan: this.quizPlan() }); }
   #quizCount() {
     const { quiz } = this.lesson;
-    if (quiz?.stage !== 'ask') return null;
+    if (!ANSWERING.has(quiz?.stage)) return null;
     const online = [...this.sessions.values()];
     return { answered: online.filter(s => s.token in quiz.answers).length, total: online.length };
   }
@@ -369,22 +370,23 @@ export class RoomEngine {
   #nextQuizStage(now) {
     const { stage } = this.lesson.quiz;
     if (stage === 'notice') return this.#quizStage('ask', now);
-    if (stage === 'ask') return this.#judgeQuiz(now);
+    if (stage === 'ask') return this.#quizStage('hold', now);
+    if (stage === 'hold') return this.#judgeQuiz(now);
     this.lesson.quiz = null; this.lessonDirty = true;
     const again = [...this.sessions].filter(([, s]) => s.game.revealAgain(now)).map(([id]) => this.stateMessage(id, now));
     return [this.#lessonMessage(now), ...again];
   }
   #quizAnswer(s, { id, choice }, now) {
     const { quiz } = this.lesson;
-    if (quiz?.stage !== 'ask' || id !== quiz.id || !Number.isInteger(choice) || !quiz.options[choice]) return [];
+    if (!ANSWERING.has(quiz?.stage) || id !== quiz.id || !Number.isInteger(choice) || !quiz.options[choice]) return [];
     // The first answer stands, whichever tab or connection it came from.
     if (!(s.token in quiz.answers)) { quiz.answers[s.token] = choice; this.lessonDirty = true; }
     return [{ to: s.id, data: { type: 'quiz-pick', pick: this.#quizPick(s.token) } }, ...this.#quizCountOut(), ...this.#quizDone(now)];
   }
   // Everyone here has answered: no need to wait for the clock.
   #quizDone(now) {
-    const count = this.lesson.phase === 'playing' && this.#quizCount();
-    return count && count.total && count.answered === count.total ? this.#judgeQuiz(now) : [];
+    const { phase, quiz } = this.lesson, count = phase === 'playing' && quiz?.stage === 'ask' && this.#quizCount();
+    return count && count.total && count.answered === count.total ? this.#quizStage('hold', now) : [];
   }
   // Who is connected counts, answered or not. Who left counts only with the answer they gave.
   #judgeQuiz(now) {

@@ -12,6 +12,7 @@ export const secondsLeft = (quiz, now = performance.now()) => Math.max(0, Math.c
 export function subtitle({ stage, result }, { tv = false, choice = null } = {}) {
   if (stage === 'notice') return '반 전체가 함께 푸는 문제';
   if (stage === 'ask') return tv ? '각자 화면에서 답을 고르세요' : choice == null ? '한 번만 고를 수 있어요' : '답을 보냈어요';
+  if (stage === 'hold') return tv ? '곧 정답이 나와요' : choice == null ? '시간이 끝났어요' : '답을 보냈어요';
   if (tv) return '결과';
   return choice == null ? '답을 고르지 못했어요' : choice === result.answer ? '정답을 맞혔어요' : '정답을 확인해 보세요';
 }
@@ -35,14 +36,15 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       node('div', 'qz-foot', eraCards(quiz, scores), tv ? null : node('p', 'qz-hint', '하던 미션은 끝난 뒤에 이어서 풀 수 있어요.')),
     ],
     ask: (quiz, { choice }) => {
+      const over = quiz.stage === 'hold', locked = over || choice != null;
       const options = quiz.options.map((text, i) => {
         const option = node(tv ? 'div' : 'button', `qz-option${choice === i ? ' picked' : ''}`, node('span', 'sys', i + 1), node('span', '', text));
-        if (!tv) { option.type = 'button'; option.disabled = choice != null; option.setAttribute('aria-pressed', String(choice === i)); option.addEventListener('click', () => onPick(i)); }
+        if (!tv) { option.type = 'button'; option.disabled = locked; option.setAttribute('aria-pressed', String(choice === i)); option.addEventListener('click', () => onPick(i)); }
         return option;
       });
       return [
-        node('div', 'qz-main', node('h2', '', quiz.question), node('div', `qz-options${choice != null ? ' done' : ''}`, ...options)),
-        node('div', 'qz-foot', tv ? count : choice == null ? node('p', 'qz-hint qz-keys', '숫자 키 1~4로도 고를 수 있어요.') : node('p', 'qz-hint', '모두 답하면 바로 결과가 나와요.')),
+        node('div', 'qz-main', node('h2', '', quiz.question), node('div', `qz-options${!tv && locked ? ' done' : ''}`, ...options)),
+        node('div', 'qz-foot', tv ? count : over ? node('p', 'qz-hint', '곧 정답이 나와요.') : choice == null ? node('p', 'qz-hint qz-keys', '숫자 키 1~4로도 고를 수 있어요.') : node('p', 'qz-hint', '모두 답하면 바로 결과가 나와요.')),
       ];
     },
     result: ({ options, eras, result }) => [
@@ -50,6 +52,7 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       node('div', 'qz-foot', eraCards({ eras }, result.scores, result.taken)),
     ],
   };
+  draws.hold = draws.ask;  // the same picture, only nothing can be picked any more
   return {
     // `choice`: this student's answer. `answered`: how many have one, for the TV.
     draw(quiz, { scores, choice = null, answered = null } = {}) {
@@ -57,7 +60,7 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       const next = JSON.stringify([quiz.id, quiz.stage, choice]);
       if (next !== key) {
         key = next; seconds = node('b', 'sys qz-seconds'); count = node('p', 'qz-count');
-        const top = node('div', 'qz-top', node('strong', '', '긴급 기록 검증'), node('span', '', subtitle(quiz, { tv, choice })), quiz.stage === 'notice' ? null : seconds);
+        const top = node('div', 'qz-top', node('strong', '', '긴급 기록 검증'), node('span', '', subtitle(quiz, { tv, choice })), ['notice', 'hold'].includes(quiz.stage) ? null : seconds);
         root.replaceChildren(top, ...draws[quiz.stage](quiz, { scores, choice }));
         root.dataset.stage = quiz.stage;
       }

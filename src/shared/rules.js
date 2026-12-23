@@ -13,9 +13,10 @@ export const CLEANSE_POINTS = 30;
 export const SEAL_MS = 30000; // students and the TV stop seeing the score this long before the end
 // Emergency record check: the whole class answers one question at the same time.
 export const QUIZ_NOTICE_MS = 5000;
-export const QUIZ_ASK_MS = 20000;
+export const QUIZ_ASK_MS = 7000;
+export const QUIZ_HOLD_MS = 1000; // answers are in, the right one is not shown yet
 export const QUIZ_RESULT_MS = 10000;
-export const QUIZ_MS = QUIZ_NOTICE_MS + QUIZ_ASK_MS + QUIZ_RESULT_MS;
+export const QUIZ_MS = QUIZ_NOTICE_MS + QUIZ_ASK_MS + QUIZ_HOLD_MS + QUIZ_RESULT_MS;
 export const QUIZ_ERAS = 3; // eras it is about
 export const QUIZ_POINTS = 100; // for a team in each of them when everyone is right; 80% right pays 80
 export const QUIZ_AT = [.75, .25]; // it starts by itself with this much of the lesson left

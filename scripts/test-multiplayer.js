@@ -48,6 +48,7 @@ async function quizRoom(code) {
   assert.equal(JSON.stringify(teacher.messages).includes('"answer":'), false, 'the TV does not know the answer yet');
   two.send({ type: 'quiz', id, choice: 1 });
   const { result } = await stage(two, 'result'), rates = ['blue', 'red'].map(team => result.teams[team].rate).sort();
+  assert.ok(teacher.messages.some(m => m.type === 'lesson' && m.lesson.quiz?.stage === 'hold' && !m.lesson.quiz.result), 'a second of suspense before the answer');
   assert.deepEqual(rates, result.answer < 2 ? [0, 100] : [0, 0]);
   await two.wait('lesson', m => !m.lesson.quiz, 14000);
 }

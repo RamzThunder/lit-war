@@ -9,7 +9,7 @@ import { GameState } from '../src/prototype/state/GameState.js';
 import { ERAS, allRecords } from '../src/prototype/minigames/wiring.js';
 import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { terminalFor, isNearTerminal, validPosition } from '../src/prototype/map.js';
-import { QUIZ_ASK_MS, QUIZ_MS, QUIZ_NOTICE_MS, QUIZ_POINTS, QUIZ_RESULT_MS, SEAL_MS, quizMarks } from '../src/shared/rules.js';
+import { QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_MS, QUIZ_NOTICE_MS, QUIZ_POINTS, QUIZ_RESULT_MS, SEAL_MS, quizMarks } from '../src/shared/rules.js';
 
 const MIN = 60000;
 const data = (out, type, to) => out.find(o => o.data.type === type && (to === undefined || o.to === to))?.data;
@@ -36,6 +36,9 @@ function run(room, from, to, each = () => {}) {
   }
   return seen;
 }
+// The stages of a quiz called at `at` when not everyone answers, and one of them by name.
+const stagesFrom = at => [[at, 'notice'], [at + QUIZ_NOTICE_MS, 'ask'], [at + QUIZ_NOTICE_MS + QUIZ_ASK_MS, 'hold'], [at + QUIZ_NOTICE_MS + QUIZ_ASK_MS + QUIZ_HOLD_MS, 'result']];
+const FIRST = 225000, ASK = FIRST + QUIZ_NOTICE_MS, HOLD = ASK + QUIZ_ASK_MS, RESULT = HOLD + QUIZ_HOLD_MS;  // in 15 minutes
 const answerAll = (room, picks, now) => { const { id, answer } = quizOf(room); return Object.entries(picks).flatMap(([who, right]) => room.command(who, { type: 'quiz', id, choice: right ? answer : (answer + 1) % 4 }, now)); };
 
 test('questions: every work has one, with four different options, one right answer and a dated note', () => {
@@ -79,16 +82,16 @@ test('points: each team earns its share of right answers, whatever its size', ()
 
 test('a 15-minute lesson has two quizzes with the alert between them, and both end before the scores are hidden', () => {
   assert.deepEqual(run(classroom(), 0, 15 * MIN), [
-    [225000, 'notice'], [230000, 'ask'], [250000, 'result'],
+    ...stagesFrom(FIRST),
     [450000, 'alert'],
-    [675000, 'notice'], [680000, 'ask'], [700000, 'result'],
+    ...stagesFrom(675000),
   ]);
   for (let minutes = 1; minutes <= 90; minutes++) for (const left of quizMarks(minutes * MIN)) assert.ok(left >= QUIZ_MS + SEAL_MS);
-  assert.deepEqual([1, 2, 4, 5].map(minutes => quizMarks(minutes * MIN).length), [0, 1, 1, 2]);
+  assert.deepEqual([1, 2, 3, 4].map(minutes => quizMarks(minutes * MIN).length), [0, 1, 1, 2]);
 });
 test('a quiz and the alert that fall on the same moment take turns', () => {
   // With 40 minutes both are due when 10 are left.
-  assert.deepEqual(run(classroom(40), 0, 32 * MIN).slice(3), [[30 * MIN, 'alert'], [31 * MIN, 'notice'], [31 * MIN + QUIZ_NOTICE_MS, 'ask'], [31 * MIN + QUIZ_NOTICE_MS + QUIZ_ASK_MS, 'result']]);
+  assert.deepEqual(run(classroom(40), 0, 32 * MIN).slice(4), [[30 * MIN, 'alert'], ...stagesFrom(31 * MIN)]);
   const room = classroom();
   run(room, 0, 440000);
   room.command('t', { type: 'quiz-now' }, 440000);
@@ -107,7 +110,7 @@ test('the next deadline is never in the past, so the alarm does not spin', () =>
   }
 });
 
-test('students answer once, the TV hears only how many, and everyone answering brings the result at once', () => {
+test('students answer once, the TV hears only how many, and everyone answering ends the question at once', () => {
   const room = classroom();
   for (const era of ERAS) room.scores[era] = { blue: 60, red: 50 };
   const notice = room.tick(225000), view = data(notice, 'lesson', '*').lesson.quiz;
@@ -124,13 +127,17 @@ test('students answer once, the TV hears only how many, and everyone answering b
   const secret = JSON.stringify([...first, { data: room.welcome('b', 232000) }, { data: room.teacherWelcome(232000) }]);
   assert.doesNotMatch(secret, /"answer"|"note"|"answers"|"rate"/);
   assert.deepEqual(room.scores, before);
-  const out = answerAll(room, { b: true, c: true, d: true }, 233000), { stage, left, result } = last(out, 'lesson').lesson.quiz;
+  const out = answerAll(room, { b: true, c: true, d: true }, 233000), hold = last(out, 'lesson').lesson.quiz;
+  assert.deepEqual([hold.stage, hold.left, hold.options.length, hold.result], ['hold', QUIZ_HOLD_MS, 4, undefined]);
+  assert.doesNotMatch(JSON.stringify([out, room.welcome('b', 233500), room.teacherWelcome(233500)]), /"answer"|"note"|"answers"|"rate"/, 'a second of suspense, also for who reloads');
+  assert.deepEqual([room.nextDeadline(), room.tick(233999), room.scores], [234000, [], before]);
+  const shown = room.tick(234000), { stage, left, result } = last(shown, 'lesson').lesson.quiz;
   assert.deepEqual([stage, left, result.answer], ['result', QUIZ_RESULT_MS, answer]);
   assert.deepEqual(result.teams, { blue: { rate: 50, points: 50 }, red: { rate: 100, points: 100 } });
   for (const era of ERAS) assert.deepEqual(room.scores[era], view.eras.includes(era) ? { blue: 110, red: 150 } : before[era]);
   assert.deepEqual(result.taken, Object.fromEntries(view.eras.map(era => [era, 'red'])));
-  assert.deepEqual(last(out, 'scores').scores, room.scores);
-  assert.equal(data(room.tick(233000 + QUIZ_RESULT_MS), 'lesson').lesson.quiz, undefined);
+  assert.deepEqual(last(shown, 'scores').scores, room.scores);
+  assert.equal(data(room.tick(234000 + QUIZ_RESULT_MS), 'lesson').lesson.quiz, undefined);
 });
 test('who is connected without an answer counts as wrong; who left does not, unless they had answered', () => {
   const room = classroom(); run(room, 0, 230000);
@@ -139,11 +146,25 @@ test('who is connected without an answer counts as wrong; who left does not, unl
   room.remove('b', 233000);
   assert.equal(quizOf(room).stage, 'ask');
   room.remove('d', 234000);
-  room.tick(230000 + QUIZ_ASK_MS);
+  room.tick(HOLD); room.tick(RESULT);
   assert.deepEqual(quizOf(room).result.teams, { blue: { rate: 33, points: 33 }, red: { rate: 100, points: 100 } });
   const other = classroom(); run(other, 0, 230000);
   answerAll(other, { a: true, b: true, c: true }, 231000);
-  assert.equal(last(other.remove('d', 232000), 'lesson').lesson.quiz.stage, 'result', 'nobody is left to wait for');
+  assert.equal(last(other.remove('d', 232000), 'lesson').lesson.quiz.stage, 'hold', 'nobody is left to wait for');
+});
+test('an answer sent at the last moment still counts, and nothing makes the second of suspense longer', () => {
+  const room = classroom(); run(room, 0, 230000);
+  answerAll(room, { a: true }, 231000);
+  room.tick(HOLD);
+  const late = answerAll(room, { b: true, a: false }, HOLD + 200);
+  assert.equal(data(late, 'quiz-pick', 'b').pick.choice, quizOf(room).answer);
+  assert.deepEqual(last(late, 'quiz-count').count, { answered: 2, total: 4 });
+  const all = [...answerAll(room, { c: false, d: false }, HOLD + 400), ...room.remove('d', HOLD + 600)];
+  assert.equal(data(all, 'lesson'), undefined, 'everyone has answered now, but the clock goes on');
+  assert.deepEqual([quizOf(room).stage, room.nextDeadline()], ['hold', RESULT]);
+  room.tick(RESULT);
+  assert.deepEqual(['blue', 'red'].map(team => quizOf(room).result.teams[team].rate), [50, 50]);
+  assert.deepEqual(answerAll(room, { b: false }, RESULT + 1), [], 'too late');
 });
 
 test('missions wait under the quiz and go on where they were; memory words are shown again', () => {
@@ -154,8 +175,8 @@ test('missions wait under the quiz and go on where they were; memory words are s
   room.tick(225000);
   assert.match(data(room.command('a', { type: 'recall', word: order[1] }, 229000), 'error').message, /이어서/);
   for (const message of [{ type: 'open', era: '1920', ...near('1920') }, { type: 'raid' }, { type: 'sabotage-start' }, { type: 'trap', era: '1920' }]) assert.ok(data(room.command('c', message, 229000), 'error'), message.type);
-  room.tick(230000); room.tick(250000);
-  const over = 250000 + QUIZ_RESULT_MS, { round } = data(room.tick(over), 'state', 'a').state;
+  room.tick(ASK); room.tick(HOLD); room.tick(RESULT);
+  const over = RESULT + QUIZ_RESULT_MS, { round } = data(room.tick(over), 'state', 'a').state;
   assert.deepEqual([round.stage, round.order, round.mistakes ?? 0], [1, order, 0]);
   assert.ok(round.revealUntil > over);
   assert.equal(data(room.command('a', { type: 'recall', word: order[1] }, round.revealUntil), 'state').result, 'correct');
@@ -180,15 +201,19 @@ test('a quiz waits for the raid going on and holds back new ones', () => {
 
 test('a pause freezes the quiz, hides it, and nobody is judged meanwhile', () => {
   const room = classroom(); run(room, 0, 230000);
-  answerAll(room, { a: true, b: true, c: true }, 235000);
-  assert.equal(data(room.command('t', { type: 'pause' }, 236000), 'lesson', '*').lesson.quiz, undefined);
+  answerAll(room, { a: true, b: true, c: true }, 232000);
+  assert.equal(data(room.command('t', { type: 'pause' }, 233000), 'lesson', '*').lesson.quiz, undefined);
   assert.equal(room.nextDeadline(), Infinity);
   room.remove('d', 300000);
   assert.equal(quizOf(room).stage, 'ask');
   const back = data(room.command('t', { type: 'resume' }, 400000), 'lesson', '*').lesson.quiz;
-  assert.deepEqual([back.stage, back.left], ['ask', 14000]);
+  assert.deepEqual([back.stage, back.left], ['ask', QUIZ_ASK_MS - 3000]);
   assert.deepEqual(room.welcome('a', 400000).quizPick, { id: back.id, choice: quizOf(room).answer });
-  room.tick(414000);
+  room.tick(400000 + back.left);
+  assert.equal(room.command('t', { type: 'pause' }, 400000 + back.left + 400).find(o => o.data.type === 'lesson').data.lesson.quiz, undefined);
+  room.command('t', { type: 'resume' }, 500000);
+  assert.deepEqual([quizOf(room).stage, room.nextDeadline()], ['hold', 500000 + QUIZ_HOLD_MS - 400]);
+  room.tick(500000 + QUIZ_HOLD_MS - 400);
   assert.equal(quizOf(room).result.teams.blue.rate, 100);
 });
 test('a quiz survives hibernation with its answers', () => {
@@ -199,8 +224,8 @@ test('a quiz survives hibernation with its answers', () => {
   woken.restore({ id: 't', teacher: true }, 232000);
   assert.equal(woken.nextDeadline(), 230000 + QUIZ_ASK_MS);
   assert.deepEqual(woken.teacherWelcome(232000).quizCount, { answered: 2, total: 4 });
-  const out = answerAll(woken, { c: true, d: true }, 233000);
-  assert.deepEqual(last(out, 'lesson').lesson.quiz.result.teams, { blue: { rate: 100, points: 100 }, red: { rate: 50, points: 50 } });
+  answerAll(woken, { c: true, d: true }, 233000);
+  assert.deepEqual(last(woken.tick(233000 + QUIZ_HOLD_MS), 'lesson').lesson.quiz.result.teams, { blue: { rate: 100, points: 100 }, red: { rate: 50, points: 50 } });
 });
 test('ending, resetting or starting again leaves no quiz behind', () => {
   for (const type of ['end', 'reset']) {

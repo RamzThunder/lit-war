@@ -5,7 +5,7 @@ import { COUNTDOWN_MS, createLeader, leading, sceneOf } from './music.js';
 // that happened before the TV (re)connected.
 const FLIP_GAP_MS = 1500;     // tiles changing hands in quick succession share one phrase
 const MAX_JOINS = 3;          // names that arrive together
-const QUIZ_COUNTDOWN_MS = 5000;  // the last seconds to answer the class quiz
+const QUIZ_COUNTDOWN_MS = 3000;  // the last seconds to answer the class quiz
 const TICK_AHEAD_MS = 400;    // the countdown is placed on the audio clock a little early
 const ON_BOARD = new Set(['board', 'alert']);
 
@@ -25,7 +25,7 @@ export function createSoundtrack(room, sound, { now = () => performance.now() } 
     if (is.phase === 'opening') return is.ready && !was.ready ? 'ready' : null;
     if (is.phase !== 'playing') return null;
     if (is.sealed) return was.sealed ? null : 'seal';
-    if (is.quiz !== was.quiz && is.quiz) return { notice: 'quiz', ask: 'quizAsk', result: 'quizResult' }[is.quiz];
+    if (is.quiz !== was.quiz && is.quiz) return { notice: 'quiz', ask: 'quizAsk', hold: 'quizHold', result: 'quizResult' }[is.quiz];
     return is.event === was.event ? null : is.event ? 'alert' : 'alertEnd';
   }
   const on = {
