@@ -20,7 +20,21 @@ export function plate(text, onClick) {
 export const station = (art, ...controls) => node('div', `stage station art-${art}`, node('div', 'console', ...controls));
 export const wide = (art, ...parts) => node('div', `stage wide art-${art}`, ...parts);
 
-export const workName = record => node('div', 'work', node('strong', record.title.length > 10 ? 'long' : '', `「${record.title}」`), node('span', '', record.author));
+// A title stays on one line: missionStage.css divides the width it has by `--em`, the width of the
+// title in letters. Only a title too long to read that way is cut in two, at the space nearest the middle.
+const letters = text => [...text].reduce((sum, letter) => sum + (letter === ' ' ? .35 : /[\d.,-]/.test(letter) ? .65 : 1), 0);
+export function titleLine(title) {
+  const text = `「${title}」`, words = text.split(' ');
+  let lines = [text];
+  if (letters(text) > 13.5 && words.length > 1) {
+    lines = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' ') + ' ', words.slice(i + 1).join(' ')])
+      .reduce((best, pair) => Math.max(...pair.map(letters)) < Math.max(...best.map(letters)) ? pair : best);
+  }
+  const line = node('strong', lines.length > 1 ? 'long' : '', ...lines.flatMap((part, i) => i ? [node('br'), part] : [part]));
+  line.style.setProperty('--em', Math.max(...lines.map(letters)).toFixed(2));
+  return line;
+}
+export const workName = record => node('div', 'work', titleLine(record.title), node('span', '', record.author));
 
 // A numbered row of places that fill up one by one.
 export const slots = (className, total, filled) => node('ol', `slots ${className}`, ...Array.from({ length: total }, (_, i) =>

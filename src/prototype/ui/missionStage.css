@@ -3,7 +3,7 @@
 @import '@fontsource/nanum-myeongjo/800.css';
 
 .mission { --brass: #a58a55; --lit: #f0cf8e; --ivory: #efe4cc; --dim: #a3aeb0; --ink: #2c2318; --title: 'Nanum Myeongjo', AppleMyungjo, Batang, serif;
-  container-type: inline-size; color: var(--ivory); word-break: keep-all; }
+  container: mission / inline-size; color: var(--ivory); word-break: keep-all; }
 .stage {
   --h: 440px; position: relative; isolation: isolate; box-sizing: border-box; display: grid; align-content: center; gap: 18px;
   height: var(--h); padding: 20px 28px; overflow: hidden; background: #0f1418;
@@ -48,15 +48,16 @@
 .plates button:disabled { opacity: .42; }
 .stage button[aria-pressed=true] { outline: 2px solid var(--lit); outline-offset: 1px; color: var(--lit); }
 .stage :focus-visible { outline: 3px solid var(--lit); outline-offset: 3px; }
-.work { display: grid; justify-items: center; gap: 6px; text-align: center; }
-.work strong { font: 800 38px/1.3 var(--title); }
-.work .long { font-size: 28px; }
+.work { --most: 38px; container-type: inline-size; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.work strong { font: 800 min(var(--most), calc(100cqi / var(--em, 8)))/1.3 var(--title); }
+.work .long { --most: 30px; line-height: 1.25; }
 .work span { font-size: 20px; font-weight: 600; color: var(--dim); }
 .paper {
-  box-sizing: border-box; display: grid; align-content: center; justify-self: center; width: min(400px, 100%); aspect-ratio: 1200 / 733; padding: 3% 8% 4% 15%;
+  box-sizing: border-box; display: grid; align-content: center; justify-self: center; width: min(400px, 100%); aspect-ratio: 1200 / 733;
   background: url('../assets/instruments/archive-sheet.webp') center / 100% 100% no-repeat; color: var(--ink); filter: drop-shadow(0 10px 16px #000a);
 }
-.paper .work span, .paper .work small { color: #6b5636; }
+/* Margins, not padding on the sheet: a percentage there would count from the column around it. */
+.paper .work { margin: 0 7% 1% 15%; } .paper .work span, .paper .work small { color: #6b5636; }
 
 /* A numbered row of places that fill up one by one. */
 .slots { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -246,8 +247,8 @@ button.tome:disabled { visibility: hidden; }
 
 /* ── 우편 배달 ── */
 .art-sorter { --drawer: min(calc((var(--h) - 200px) / 2), calc((100cqw - 90px) / 6)); justify-items: center; }
-.letter { box-sizing: border-box; display: grid; align-content: center; width: min(450px, 100%); aspect-ratio: 1300 / 394; padding: 0 17% 0 6%; background: url('../assets/instruments/envelope.webp') center / 100% 100%; filter: drop-shadow(0 8px 12px #000a); color: var(--ink); }
-.letter .work span { color: #6b5636; } .letter .work { gap: 2px; }
+.letter { box-sizing: border-box; display: grid; align-content: center; width: min(450px, 100%); aspect-ratio: 1300 / 394; background: url('../assets/instruments/envelope.webp') center / 100% 100%; filter: drop-shadow(0 8px 12px #000a); color: var(--ink); }
+.letter .work { margin: 0 19% 0 4%; gap: 2px; } .letter .work span { color: #6b5636; } .letter .long { --most: min(30px, 8.8cqi); }
 .drawers { display: grid; grid-template-columns: repeat(4, auto); gap: 10px; }
 .drawers button {
   width: calc(var(--drawer) * 1.5); height: var(--drawer); padding: 12% 4px 10%; border: 0; background: url('../assets/instruments/drawer.jpg') center / 100% 100%;
@@ -287,12 +288,13 @@ button.tome:disabled { visibility: hidden; }
 }
 
 /* ── 폰: 기계 그림은 뒤로 물러나고 놀이판이 폭을 다 쓴다 ── */
-@container (max-width: 700px) {
+/* By name: titles and books are containers of their own, and always narrow. */
+@container mission (max-width: 700px) {
   .stage, .art-identity { height: auto; min-height: 380px; padding: 18px 14px; gap: 14px; }
   .stage::before { inset: 0; background: linear-gradient(#0f1418c7, #0f1418e6), var(--art) left center / cover; }
   .station::after, .motor-drive, .reader-chip { display: none; }
   .console { gap: 14px; } .plates { gap: 8px; } .plates button, .port { font-size: 17px; min-height: 58px; }
-  .work strong { font-size: 28px; } .work .long { font-size: 22px; } .paper { width: min(320px, 100%); } .paper .by { font-size: 25px; }
+  .work { --most: 30px; } .work .long { --most: 24px; } .letter .work .long { --most: min(24px, 8.8cqi); } .letter .work span { font-size: 16px; } .paper { width: min(320px, 100%); } .paper .by { font-size: 25px; }
   .slots li { font-size: 19px; min-height: 52px; }
   .field { grid-template-columns: minmax(0, 1fr); } .moving-field { width: 100%; height: auto; } .moving-field .moving-target { font-size: 16px; } .aquarium .moving-target { min-width: 144px; padding: 0 24px; } .tracking-radar { padding: 8% 12%; }
   .aquarium { aspect-ratio: 1 / 1; background-size: cover; } .side { gap: 8px; } .side h4 { font-size: 16px; }
@@ -302,7 +304,7 @@ button.tome:disabled { visibility: hidden; }
   .library-row { grid-template-columns: repeat(3, 78px); justify-content: space-evenly; } .library-ends { margin-top: 5px; font-size: 14px; } .tome span { font-size: 17px; }
   .film, .sheets { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } .film li, .sheets button { width: 100%; min-width: 0; } .film li { padding: 14% 9% 11%; font-size: 14px; line-height: 1.3; } .film b { font-size: 14px; } .film strong { font-size: 22px; } .film li span { font-size: 13px; }
   .sheets button { padding: 6px 8px; font-size: 15px; line-height: 1.35; } .sheets strong { font-size: 18px; } .sheets span { font-size: 14px; }
-  .letter .work .long { font-size: 19px; } .year { font-size: 48px; } .ticks span { font-size: 11px; } #frequency-wave { height: 150px; }
+  .year { font-size: 48px; } .ticks span { font-size: 11px; } #frequency-wave { height: 150px; }
   .drawers { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; } .drawers button { width: 100%; height: 78px; padding: 18px 4px 14px; background-size: cover; font-size: 16px; }
   .slots.title li { min-height: 84px; font-size: 21px; } .slots.title.long li { font-size: 16px; } .plates .tray-green, .plates .tray-red { flex-direction: column; gap: 5px; font-size: 18px; min-height: 92px; } .scraps button { font-size: 24px; }
   #wiring-board, .patchbay { --row: 88px; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); } .port { --jack: 28px; --edge: 10px; font-size: 17px; border-width: 10px; }

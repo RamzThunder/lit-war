@@ -1,7 +1,7 @@
 import { fishingBoard } from './directControls.js';
 import { showHint, showWrong } from './hintLine.js';
 import { motorDrive } from './motorDrive.js';
-import { node, plate, slots, station, wide, workName } from './recordInstruments.js';
+import { node, plate, slots, station, titleLine, wide, workName } from './recordInstruments.js';
 import { ERAS, eraLabel, recordById } from '../minigames/wiring.js';
 import { COOKING, decadeOf, uploadOptions } from '../minigames/extraMissions.js';
 
@@ -94,7 +94,7 @@ function truthBoard(claim, send) {
   const { title } = recordById(claim.id);
   const key = (name, text, value) => { const button = plate('', () => send(value)); button.className = name; button.append(node('span', 'mark'), text); return button; };
   return station('inspection',
-    node('div', 'paper', node('div', 'work', node('strong', title.length > 10 ? 'long' : '', `「${title}」`), node('small', '', '지은이'), node('strong', 'by', claim.author))),
+    node('div', 'paper', node('div', 'work', titleLine(title), node('small', '', '지은이'), node('strong', 'by', claim.author))),
     node('div', 'plates two', key('yes', '일치', true), key('no', '불일치', false)));
 }
 
