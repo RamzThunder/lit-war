@@ -149,7 +149,7 @@ h1,h2,p{margin:0}
 @keyframes rs-in{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
 .rs-kicker{margin-bottom:22px;color:var(--muted);font-size:28px;letter-spacing:.16em}
 .rs-winner h1{font-size:150px;line-height:1.1}.rs-winner.blue h1{color:var(--blue)}.rs-winner.red h1{color:var(--red)}.rs-winner.draw h1{color:var(--alert)}
-.rs-score{margin-top:30px;font-size:64px}.rs-sub{margin-top:22px;color:var(--muted);font-size:36px}
+.rs-score{margin-top:30px;font-size:64px}
 .rs-moment h2,.rs-awards h2{font-size:72px}
 .rs-moment blockquote{max-width:1480px;margin:64px 0 0;padding:52px 64px;border-left:10px solid var(--alert);background:var(--surface);font-size:64px;font-weight:700;line-height:1.35;word-break:keep-all}
 .rs-moment.blue blockquote{border-color:var(--blue)}.rs-moment.red blockquote{border-color:var(--red)}

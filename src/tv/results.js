@@ -3,7 +3,6 @@ import { teamName, teamShort } from '../prototype/teams.js';
 const HOLD = { winner: 4500, moment: 7500, awards: 10000 };
 const DIRECTIONS = ['up', 'down', 'left', 'right'];
 const LEAD_IN_MS = 1100, LEAD_OUT_MS = 1700, SLOW_RANGE_MS = 650, SLOW_SPEED = .35, LOAD_LIMIT_MS = 6000;
-const FILM_TITLE = { guardian: '「참회록」', luddite: '「껍데기는 가라」', draw: '「광야」' };
 const STAT_ROWS = [['missions', '복원한 미션'], ['stolen', '빼앗은 점수'], ['shocks', '감전 성공'], ['escapes', '공격 회피'], ['sabotages', '방해 공작'], ['repairs', '수리'], ['cleansed', '오염 정화'], ['baits', '미끼 심기']];
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -18,7 +17,6 @@ function winnerSlide(r) {
     el('p', 'rs-kicker sys', 'FINAL RECORD'),
     el('h1', '', r.winner ? `${teamName(r.winner)} 승리` : '접전'),
     el('p', 'rs-score sys', `점령 ${r.teams.blue.held} : ${r.teams.red.held}`),
-    el('p', 'rs-sub', FILM_TITLE[r.film] ?? ''),
   );
   return slide;
 }
