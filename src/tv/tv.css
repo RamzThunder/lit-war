@@ -28,7 +28,7 @@ h1,h2,p{margin:0}
 .lobby h1{font-size:56px;font-weight:800;margin:12px 0 40px;letter-spacing:-.01em}
 .lobby .code{display:flex;flex-direction:column;gap:8px}
 .lobby .code>span:first-child{font-size:30px;margin-bottom:12px;color:var(--muted)}
-#lobby-address{display:flex;align-items:baseline;flex-wrap:wrap;font-family:var(--sys);line-height:1;white-space:nowrap}
+#lobby-address{display:flex;align-items:baseline;flex-wrap:wrap;font-family:var(--sys);line-height:1;row-gap:22px;white-space:nowrap}
 #lobby-address b{font-size:120px;font-weight:700}
 #lobby-address .sys{font-size:168px;letter-spacing:.06em;color:var(--alert)}
 #lobby-address.long b{font-size:72px}#lobby-address.long .sys{font-size:104px}
