@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { map, terminalFor, terminalRoute } from '../prototype/map.js';
-import { animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
+import { NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
+import { smoothText, strike } from '../prototype/scenes/characterLight.js';
 import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/drawArchive.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
 // Loaded lazily by the teacher page so Phaser is only fetched once a raid happens.
@@ -28,7 +29,7 @@ class Spectator extends Phaser.Scene {
       const who = raid[role];
       const start = who.player ?? (role === 'attacker' ? map.entry : null);
       const sprite = sizeCharacter(this.add.sprite(start?.x ?? map.spawn.x, start?.y ?? map.spawn.y, who.team === 'red' ? 'red' : 'blue')).setVisible(Boolean(start));
-      const label = this.add.text(0, 0, `${ROLE_ICON[role]} ${who.name}`, { fontSize: '11px', fontFamily: 'sans-serif', color: who.team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: who.team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20).setVisible(Boolean(start));
+      const label = smoothText(this.add.text(0, 0, `${ROLE_ICON[role]} ${who.name}`, { fontSize: '11px', fontFamily: 'sans-serif', resolution: 3, color: who.team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: who.team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20).setVisible(Boolean(start)));
       this.actors[role] = { sprite, label, team: who.team, target: start ? { ...start, direction: 'down', moving: false } : null, receivedAt: 0 };
     }
     this.cameras.main.flash(250, 255, 220, 120);
@@ -53,6 +54,7 @@ class Spectator extends Phaser.Scene {
     const attacker = this.actors.attacker;
     playShock(attacker.sprite, attacker.team, 'cast', target, attacker.target?.direction);
     playShock(target, actor.team, 'hit', attacker.sprite, actor.target?.direction);
+    strike(this, attacker.sprite, target);
     this.cameras.main.shake(250, 0.008);
     const bolt = this.add.text(target.x, target.y - 30, stolen ? `⚡ -${stolen}` : '⚡', { fontSize: '16px', fontFamily: 'sans-serif', color: '#ffe36e', stroke: '#2b1d00', strokeThickness: 3 }).setOrigin(.5).setDepth(30);
     this.tweens.add({ targets: bolt, y: target.y - 56, alpha: 0, duration: 900, onComplete: () => bolt.destroy() });
@@ -70,7 +72,7 @@ class Spectator extends Phaser.Scene {
     this.clear();
     const route = terminalRoute(era), terminal = terminalFor(era), color = team === 'red' ? 0xff6f61 : 0x5ea8ff;
     const sprite = sizeCharacter(this.add.sprite(route[0].x, route[0].y, team === 'red' ? 'red' : 'blue'));
-    const label = this.add.text(0, 0, name, { fontSize: '11px', fontFamily: 'sans-serif', color: team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20);
+    const label = smoothText(this.add.text(0, 0, name, { fontSize: '11px', fontFamily: 'sans-serif', resolution: 3, color: team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20));
     const actor = { sprite, label, team, target: { ...route[0], direction: 'left', moving: true }, receivedAt: performance.now(), terminal: null };
     this.actors.attacker = actor;
     this.cameras.main.centerOn(route[0].x, route[0].y);
@@ -116,7 +118,7 @@ class Spectator extends Phaser.Scene {
       sprite.x += (target.x - sprite.x) * alpha; sprite.y += (target.y - sprite.y) * alpha;
       const moving = target.moving && performance.now() - actor.receivedAt < 600;
       animateCharacter(sprite, actor.team, target.direction ?? 'down', moving, actor.terminal ?? null);
-      label.setPosition(sprite.x, sprite.y + (actor.terminal ? 30 : -38));  // Keep the name off the terminal.
+      label.setPosition(sprite.x, sprite.y + (actor.terminal ? 30 : -NAME_HEIGHT));  // Keep the name off the terminal.
       visible.push(sprite);
     }
     // Keep both players in frame: centre on them and zoom to fit with some margin.

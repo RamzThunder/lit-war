@@ -169,13 +169,15 @@ server/
   quizBank.js                      작품 66편의 문제와 한 줄 해설 (문제 내용은 여기서 고침)
 src/shared/rules.js                서버 판정과 화면 안내가 함께 쓰는 규칙 숫자
 src/shared/quizView.js, quiz.css   학생 화면과 교실 TV가 함께 쓰는 긴급 기록 검증 화면
+assets/characters/                 캐릭터 원본 시트 (고친 뒤 scripts/characters/light.py를 돌려야 게임에 반영)
 src/prototype/
   main.js                          초기화 및 연결
   state/GameState.js               단일 플레이어 임무 상태 (서버에서도 재사용)
   network/SessionState.js          로컬/온라인 어댑터, 메시지, 재접속
   scenes/DataCenter.js             맵, 물리, 카메라, 로컬/원격 캐릭터
   map.js                           공용 맵(허브 + 연도별 방 8개), 출입구, 충돌 판정
-  assets/createTextures.js         임시 픽셀 에셋과 애니메이션
+  scenes/characterLight.js         캐릭터 그림자, 진영 색 발밑 빛, 발 디딤 먼지, 감전 번개, 바닥 조명 재료
+  assets/createTextures.js         캐릭터 시트와 애니메이션, 화면 크기
   minigames/worksheet.js           수업안의 작품/연도/단서, 키워드, 줄거리 (문제 내용은 여기서 고침)
   minigames/wiring.js              시대별 작품 뽑기, 배선 문제
   minigames/frequency.js           시대별 키워드 뽑기, 파형
@@ -267,7 +269,7 @@ https://lit-war-multiplayer.gugeo.workers.dev 도 같은 게임입니다. https:
 - 교사 화면은 가안입니다. 학생 계정, 수업 결과 리포트(오답률 등)는 아직 없습니다.
 - 재접속하면 풀던 미션은 단말기에 남아 있지만, 서 있던 위치는 복구하지 않습니다.
 - 전송량과 지연은 배포 후 측정해야 합니다. 필요 시 여러 위치를 묶어 전송하는 방식으로 최적화합니다.
-- 에셋 교체 시 24×32 캐릭터 프레임과 발 충돌체(14×11), 서버 공용 충돌 판정을 함께 조정합니다.
+- 캐릭터 시트는 한 칸 144×192입니다. 화면 크기는 `CHARACTER_SCALE`만 바꾸면 되고, 발 위치와 발 충돌체(14×11)는 그대로 유지됩니다. 서기와 걷기의 옷이 다른 문제는 새 그림이 있어야 풀립니다([캐릭터 주문서](docs/ART-ORDER-CHARACTERS.md)).
 
 ## 문학 콘텐츠 출처
 

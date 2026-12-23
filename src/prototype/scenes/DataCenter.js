@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
-import { CHARACTER_SCALE, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
+import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
+import { smoothText, strike } from './characterLight.js';
 import { Recommender } from '../recommend.js';
 const SHOCK_RANGE = 40;
+const NAME_STYLE = { fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 3, padding: { x: 3, y: 1 } };
 export class DataCenter extends Phaser.Scene {
   constructor(state, updateContext, touch) { super('DataCenter'); this.state = state; this.updateContext = updateContext; this.touch = touch; this.direction = 'down'; }
   preload() { preloadCharacters(this); preloadArchive(this); }
@@ -60,7 +62,7 @@ export class DataCenter extends Phaser.Scene {
       this.doorOutline = this.add.rectangle(0, 0, 22, 60).setStrokeStyle(1, red ? 0xff7a66 : 0x55adff).setDepth(5).setVisible(false);
     }
     this.opponent = null;
-    this.nameLabel = this.add.text(this.player.x, this.player.y - 38, '나', { fontSize: '9px', fontFamily: 'sans-serif', color: '#d7fff0', backgroundColor: '#10232c' }).setOrigin(.5).setDepth(20);
+    this.nameLabel = smoothText(this.add.text(this.player.x, this.player.y - NAME_HEIGHT, '나', { ...NAME_STYLE, color: '#d7fff0', backgroundColor: '#10232ccc' }).setOrigin(.5).setDepth(20));
     this.lastSentAt = 0; this.lastSent = '';
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ESC,SPACE');
     this.input.keyboard.on('keydown-E', event => { if (!event.repeat) this.interact(); });
@@ -97,6 +99,7 @@ export class DataCenter extends Phaser.Scene {
       if (attacker) playShock(attacker, attackerTeam, 'cast', victim ?? raid.opponent, attacker === this.player ? this.direction : raid.opponent.direction);
       if (victim) {
         playShock(victim, victimTeam, 'hit', attacker ?? raid.opponent, victim === this.player ? this.direction : raid.opponent.direction);
+        strike(this, attacker, victim);
         this.zap(victim, detail.stolen);
       }
     };
@@ -222,7 +225,7 @@ export class DataCenter extends Phaser.Scene {
     if (v.x || v.y) this.direction = Math.abs(v.x) >= Math.abs(v.y) ? (v.x < 0 ? 'left' : 'right') : (v.y < 0 ? 'up' : 'down');
     const team = this.state.me?.team;
     animateCharacter(this.player, this.state.online ? team : this.practiceTeam, this.direction, v.x || v.y, open && terminalFor(this.state.snapshot.terminal));
-    this.nameLabel.setVisible(Boolean(this.state.online)).setPosition(this.player.x, this.player.y - 38).setText(this.state.online ? `${this.state.name} (나)` : '나');
+    this.nameLabel.setVisible(Boolean(this.state.online)).setPosition(this.player.x, this.player.y - NAME_HEIGHT).setText(this.state.online ? `${this.state.name} (나)` : '나');
     this.nameLabel.setColor(team === 'red' ? '#ffc9c2' : team === 'blue' ? '#cfe4ff' : '#d7fff0');
     // Positions travel only during a live raid, at most 10 Hz and only when changed.
     if (raid && this.state.connected && time - this.lastSentAt >= 100) {
@@ -235,7 +238,7 @@ export class DataCenter extends Phaser.Scene {
     if (peer && !this.opponent) {
       this.opponent = {
         sprite: sizeCharacter(this.add.sprite(peer.x ?? map.entry.x, peer.y ?? map.entry.y, peer.team === 'red' ? 'red' : 'blue')).setVisible(peer.x != null),
-        label: this.add.text(0, 0, `${raid.role === 'attacker' ? '🎯' : '⚡'} ${peer.name}`, { fontSize: '9px', fontFamily: 'sans-serif', color: '#ffe0a8', backgroundColor: '#2a1d10' }).setOrigin(.5).setDepth(20).setVisible(peer.x != null),
+        label: smoothText(this.add.text(0, 0, `${raid.role === 'attacker' ? '🎯' : '⚡'} ${peer.name}`, { ...NAME_STYLE, color: '#ffe0a8', backgroundColor: '#2a1d10cc' }).setOrigin(.5).setDepth(20).setVisible(peer.x != null)),
       };
     }
     if (peer && this.opponent && peer.x != null) {
@@ -245,7 +248,7 @@ export class DataCenter extends Phaser.Scene {
       sprite.x += (peer.x - sprite.x) * alpha; sprite.y += (peer.y - sprite.y) * alpha;
       const moving = peer.moving && performance.now() - (peer.receivedAt ?? 0) < 600;
       animateCharacter(sprite, peer.team, peer.direction ?? 'down', moving);
-      label.setPosition(sprite.x, sprite.y - 38);
+      label.setPosition(sprite.x, sprite.y - NAME_HEIGHT);
     }
     const target = this.target();
     const inRange = raid?.role === 'attacker' && !protectedNow && peer?.x != null && Math.hypot(this.player.x - peer.x, this.player.y - peer.y) <= SHOCK_RANGE;

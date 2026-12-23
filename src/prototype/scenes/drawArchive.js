@@ -1,6 +1,7 @@
 import { createTerminalWear } from './terminalWear.js';
 import { map, solids, doorFor, terminalFor } from '../map.js';
 import { archiveDepth } from './archiveDepth.js';
+import { FLOOR_LIGHT, smoothText } from './characterLight.js';
 import serverCabinet from '../assets/server-cabinet.webp';
 import serviceDoor from '../assets/service-door.webp';
 import driveCase from '../assets/drive-case.webp';
@@ -20,11 +21,28 @@ export function preloadArchive(scene) {
   scene.load.image('drive-case', driveCase);
 }
 
+// What a console throws on the floor: working, broken or holding a contaminated record.
+const CONSOLE_LIGHT = { on: [0x4fd8c0, .26], broken: [0xffa24a, .1], contam: [0xb06cff, .34] };
+
+// The lamp hangs to the upper left: walls shade the floor below them and to their right.
+function lightFloor(scene) {
+  const shade = (x, y, width, height, alpha) => scene.add.image(x, y, 'shade-edge').setDisplaySize(width, height).setAlpha(alpha).setDepth(FLOOR_LIGHT);
+  const glow = (x, y, width, height) => scene.add.image(x, y, 'light-pool').setDisplaySize(width, height).setBlendMode('ADD').setDepth(FLOOR_LIGHT);
+  for (const wall of map.walls) {
+    const right = wall.x + wall.width, base = wall.y + wall.height;
+    if (wall.width > wall.height) { if (base < map.height) shade(wall.x + wall.width / 2, base + 11, wall.width, 22, .72); }
+    else if (right < map.width) shade(right + 6, wall.y + wall.height / 2, wall.height, 12, .6).setAngle(-90);
+  }
+  for (const t of map.terminals) glow(t.x, t.y + 16, 150, 96).setName(`console-light-${t.era}`).setTint(CONSOLE_LIGHT.on[0]).setAlpha(CONSOLE_LIGHT.on[1]);
+  glow(map.spawn.x, map.spawn.y, 200, 150).setTint(CONSOLE_LIGHT.on[0]).setAlpha(.16);
+}
+
 export function drawArchive(scene, solid = () => {}) {
   createTerminalWear(scene);
   const prop = (box, key) => scene.add.image(box.x, box.y, key).setOrigin(0).setDisplaySize(box.width, box.height);
   const mid = map.spawn.x;
   scene.add.image(0, 0, 'server-floor').setOrigin(0).setDisplaySize(map.width, map.height).setDepth(-2);
+  if (scene.renderer.type === 2) lightFloor(scene);  // Tinted light needs WebGL.
   const walls = scene.add.image(0, 0, 'archive-walls').setOrigin(0).setDisplaySize(map.width, map.height);
   const gateWidth = 104;
   const scaleX = walls.frame.width / map.width;
@@ -82,9 +100,9 @@ export function drawArchive(scene, solid = () => {}) {
     const signX = d.x < mid ? d.x - 23 : d.x + d.width + 23;
     const signY = base - 11;
     scene.add.rectangle(signX, signY, 41, 13, 0x111b23).setStrokeStyle(0.6, 0x45575e).setDepth(archiveDepth(base));
-    scene.add.text(signX, signY, t.era + '년대', {
+    smoothText(scene.add.text(signX, signY, t.era + '년대', {
       fontFamily: 'sans-serif', fontSize: '9px', color: '#b2cfc9', resolution: 4,
-    }).setOrigin(.5).setDepth(archiveDepth(base));
+    }).setOrigin(.5).setDepth(archiveDepth(base)));
 
     // The raised floor carries the feed; only the short lead at the inlet is exposed.
     const inlet = t.x + (t.x < mid ? -18 : 18);
@@ -96,11 +114,12 @@ export function drawArchive(scene, solid = () => {}) {
     scene.tweens.add({ targets: scan, y: t.y - 1, duration: 1300, delay: i * 220, repeatDelay: 2900, repeat: -1 });
   }
   const panelY = map.spawn.y - 24;
-  scene.add.image(mid, panelY, 'archive-glass').setDisplaySize(64, 64);
-  scene.add.text(mid, panelY + 26, 'HUMAN · 중앙 기록보존소', {
+  // Set into the floor, under the shadows of whoever stands on it.
+  scene.add.image(mid, panelY, 'archive-glass').setDisplaySize(64, 64).setDepth(FLOOR_LIGHT);
+  smoothText(scene.add.text(mid, panelY + 26, 'HUMAN · 중앙 기록보존소', {
     fontFamily: 'sans-serif', fontSize: 5, color: '#a4b5b9', resolution: 4,
     shadow: { offsetY: -0.5, color: '#161c1e', fill: true },
-  }).setOrigin(.5);
+  }).setOrigin(.5).setDepth(FLOOR_LIGHT));
   // Walkable grate behind the actors; only the foreground jambs occlude their feet.
   const doorX = map.entry.x;
   const doorTop = map.height - 34;
@@ -126,6 +145,8 @@ export function drawSabotages(scene, graphics, list, onBarricade = () => {}) {
     const broken = list.some(s => s.era === t.era && s.kind === 'broken');
     const contam = list.some(s => s.era === t.era && s.kind === 'contam');
     scene.children.getByName(`console-scan-${t.era}`)?.setVisible(!broken && !contam);
+    const [colour, strength] = CONSOLE_LIGHT[broken ? 'broken' : contam ? 'contam' : 'on'];
+    scene.children.getByName(`console-light-${t.era}`)?.setTint(colour).setAlpha(strength);
     if (!broken && !contam) continue;
     labels.push(scene.add.image(t.x, t.y, broken ? 'console-broken' : 'console-contam')
       .setDisplaySize(t.width, t.height).setDepth(5));

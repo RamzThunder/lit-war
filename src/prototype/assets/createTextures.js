@@ -1,4 +1,5 @@
 import { archiveDepth } from '../scenes/archiveDepth.js';
+import { createLightTextures, groundCharacter } from '../scenes/characterLight.js';
 import Phaser from 'phaser';
 import guardianSheet from './guardian-painted.webp';
 import ludditeSheet from './luddite-painted.webp';
@@ -15,7 +16,10 @@ const ACTIONS = {
 const WALK_FRAMES = 8;
 const FRAMES_PER_DIRECTION = 2 + WALK_FRAMES;
 
-export const CHARACTER_SCALE = 0.25;
+export const CHARACTER_SCALE = 0.28;
+// Where a name sits above the network position, clear of the hair.
+export const NAME_HEIGHT = 43;
+const WALK_FPS = 14;  // At 130 units a second a step covers about the ground it should.
 
 export function preloadCharacters(scene) {
   for (const [team, url] of Object.entries({ blue: guardianSheet, red: ludditeSheet })) {
@@ -59,11 +63,12 @@ export function animateCharacter(sprite, team, direction, moving, terminal = nul
 }
 
 export function sizeCharacter(sprite) {
-  // Feet remain 16 world units below the network position.
-  return sprite.setScale(CHARACTER_SCALE).setOrigin(0.5, 2 / 3).setDepth(archiveDepth(sprite.y + 16));
+  // Feet remain 16 world units below the network position, whatever the scale.
+  return groundCharacter(sprite.setScale(CHARACTER_SCALE).setOrigin(0.5, 1 - 16 / (192 * CHARACTER_SCALE)).setDepth(archiveDepth(sprite.y + 16)));
 }
 
 export function createTextures(scene) {
+  createLightTextures(scene);
   for (const team of ['blue', 'red']) {
     scene.textures.get(team).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const sheet = team + '-actions';
@@ -82,12 +87,8 @@ export function createTextures(scene) {
         const poses = moving ? Array.from({ length: WALK_FRAMES }, (_, i) => i + 2) : [0, 1];
         scene.anims.create({
           key: characterAnimation(team, direction, moving),
-          frames: poses.map(pose => ({
-            key: team,
-            frame: row * FRAMES_PER_DIRECTION + pose,
-            duration: moving && (pose === 2 || pose === 6) ? 30 : 0,
-          })),
-          frameRate: moving ? 11 : 2,
+          frames: poses.map(pose => ({ key: team, frame: row * FRAMES_PER_DIRECTION + pose })),
+          frameRate: moving ? WALK_FPS : 2,
           repeat: -1,
         });
       }
