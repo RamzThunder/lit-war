@@ -2,6 +2,7 @@ import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { TEAM_INFO, SOLO_INFO, teamName, teamShort } from '../teams.js';
 import { eraOwner, isClose } from '../../shared/eras.js';
 import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, toNextRaid, toNextSabotage } from '../../shared/rules.js';
+import { lessonClock } from './lessonClock.js';
 // Team badge, attack buttons, era scoreboard, raid banner and toasts.
 export function bindHud(state) {
   const $ = selector => document.querySelector(selector);
@@ -91,8 +92,7 @@ export function bindHud(state) {
   const renderLesson = () => {
     const lesson = state.online ? state.lesson : null;
     const show = lesson && lesson.phase !== 'free';
-    const seconds = lesson?.endsAt ? Math.max(0, Math.ceil((lesson.endsAt - performance.now()) / 1000)) : lesson?.left != null ? Math.ceil(lesson.left / 1000) : null;
-    const eventLeft = lesson?.event ? Math.max(0, Math.ceil((lesson.event.endsAt - performance.now()) / 1000)) : null;
+    const { seconds, text: clock, alertLeft: eventLeft } = lessonClock(lesson);
     const key = show ? `${lesson.phase}:${seconds}:${eventLeft}` : '';
     if (key === lessonKey) return;
     lessonKey = key;
@@ -102,7 +102,6 @@ export function bindHud(state) {
     $('#alert-slot').dataset.on = eventLeft != null ? '1' : '';
     renderAlertSlot(eventLeft);
     if (!show) return;
-    const clock = seconds == null ? '--:--' : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
     const label = { lobby: '시작 대기', opening: '오프닝 영상', playing: '진행 중', paused: '잠시 멈춤', ended: '게임 끝' }[lesson.phase];
     chip.innerHTML = `<b class="sys">${lesson.phase === 'lobby' || lesson.phase === 'opening' ? '--:--' : clock}</b><span>${label}</span>`;
     chip.className = `s-clock ${lesson.phase}`;

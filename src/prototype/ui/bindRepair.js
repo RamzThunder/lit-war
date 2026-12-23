@@ -1,5 +1,6 @@
 import { recordById, eraLabel } from '../minigames/wiring.js';
 import { repairAnswer } from '../minigames/repair.js';
+import { showHint, showWrong } from './hintLine.js';
 // Repair dialog: click work cards oldest → newest. The server judges each pick.
 export function bindRepair(state) {
   const $ = selector => document.querySelector(selector);
@@ -9,6 +10,9 @@ export function bindRepair(state) {
   $('#repair-done').addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   let signature = null, lastPicked = 0;
+  state.events.addEventListener('wrong', () => {
+    if (signature !== null) showWrong($('#repair-feedback'), '순서가 틀렸어요! 처음부터 다시 맞춰 보세요.', dialog.querySelector('.dialog-body'));
+  });
   state.subscribe(({ terminalOpen, round }) => {
     const repair = terminalOpen && round?.type === 'repair' ? round : null;
     if (!repair) {
@@ -32,13 +36,9 @@ export function bindRepair(state) {
         button.addEventListener('click', () => state.pickRepair(id));
         return button;
       }));
-      $('#repair-feedback').textContent = '가장 먼저 발표된 작품부터 누르세요.';
+      showHint($('#repair-feedback'), '가장 먼저 발표된 작품부터 누르세요.');
     }
-    if (repair.picked.length < lastPicked && !repair.complete) {
-      $('#repair-feedback').textContent = '순서가 틀렸어요! 처음부터 다시 맞춰 보세요.';
-      dialog.querySelector('.dialog-body').classList.remove('shake'); void dialog.offsetWidth;
-      dialog.querySelector('.dialog-body').classList.add('shake');
-    } else if (repair.picked.length > lastPicked && !repair.complete) $('#repair-feedback').textContent = '좋아요! 다음으로 오래된 작품은?';
+    if (repair.picked.length > lastPicked && !repair.complete) showHint($('#repair-feedback'), '좋아요! 다음으로 오래된 작품은?');
     lastPicked = repair.picked.length;
     dialog.querySelectorAll('.repair-card').forEach(button => {
       const index = repair.picked.indexOf(button.dataset.id);
@@ -55,7 +55,7 @@ export function bindRepair(state) {
       return slot;
     }));
     $('#repair-done').hidden = !repair.complete;
-    if (repair.complete) $('#repair-feedback').textContent = repair.kind === 'broken' ? '단말기가 다시 켜졌어요!' : '바리케이드를 치웠어요!';
+    if (repair.complete) showHint($('#repair-feedback'), repair.kind === 'broken' ? '단말기가 다시 켜졌어요!' : '바리케이드를 치웠어요!');
     if (!dialog.open) dialog.showModal();
   });
 }

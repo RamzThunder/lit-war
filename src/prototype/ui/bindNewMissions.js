@@ -2,12 +2,22 @@ import { showSequence } from './recordInstruments.js';
 import { bookBoard, identityBoard, shooterBoard } from './directControls.js';
 import { recordById } from '../minigames/wiring.js';
 import { EXTRA_TYPES } from '../minigames/extraMissions.js';
-import { renderExtraMission, extraProgress } from './renderExtraMission.js';
+import { renderExtraMission, extraProgress, showExtraWrong } from './renderExtraMission.js';
+import { showHint, showWrong } from './hintLine.js';
 // Three short data-recovery tasks; all answers are checked again by GameState/server.
 export function bindNewMissions(state) {
  const $=q=>document.querySelector(q);
 const panels={memory:$('#memory-panel'),shooter:$('#shooter-panel'),identity:$('#identity-panel'),filter:$('#filter-panel'),chronology:$('#chronology-panel')};
  let signature='',timer=null;
+ const WRONG={memory:['#memory-hint','순서가 달라요. 첫 단어부터 다시 선택하세요.'],filter:['#filter-hint','분류가 달라요. 작품과 시대를 다시 살펴보세요.'],chronology:['#chronology-hint','순서가 달라요. 처음부터 다시 꽂으세요.']};
+ const wrong=()=>{
+  const round=state.snapshot.round;
+  if(EXTRA_TYPES.includes(round?.type))showExtraWrong($('#extra-content'),round);
+  else if(WRONG[round?.type]){const [line,text]=WRONG[round.type];showWrong($(line),text);}
+ };
+ // Solo play answers at once; online the server's verdict comes later as an event.
+ const judge=result=>{if(result==='incorrect')wrong();};
+ state.events.addEventListener('wrong',wrong);
  const button=(label,onClick)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',onClick);return b;};
  const render=round=>{
   if(!round||round.complete)return;
@@ -20,12 +30,9 @@ const panels={memory:$('#memory-panel'),shooter:$('#shooter-panel'),identity:$('
   if(round.type==='memory'){
    const showing=Date.now()<round.revealUntil;
    showSequence($('#memory-reveal'), round, showing);
-   $('#memory-hint').textContent=showing?'세 칸을 왼쪽부터 기억하세요.':'기억한 순서대로 빈 칸을 채우세요.';
+   showHint($('#memory-hint'),showing?'세 칸을 왼쪽부터 기억하세요.':'기억한 순서대로 빈 칸을 채우세요.');
    $('#memory-stage').textContent=`${round.stage} / ${round.order.length}`;
-   $('#memory-choices').replaceChildren(...round.options.map(word=>button(word,()=>{
-     const result=state.recall(word);
-     if(result==='incorrect')$('#memory-hint').textContent='순서가 달라요. 첫 단어부터 다시 선택하세요.';
-   })));
+   $('#memory-choices').replaceChildren(...round.options.map(word=>button(word,()=>judge(state.recall(word)))));
    $('#memory-choices').querySelectorAll('button').forEach(b=>b.disabled=showing);
    if(showing){clearTimeout(timer);timer=setTimeout(()=>render(state.snapshot.round),Math.max(0,round.revealUntil-Date.now())+30);}
   } else if(round.type==='shooter'){
@@ -38,17 +45,16 @@ const panels={memory:$('#memory-panel'),shooter:$('#shooter-panel'),identity:$('
    const record=recordById(round.order[round.stage]);
    $('#filter-stage').textContent=`${round.stage} / ${round.order.length}`;
    $('#filter-card').textContent=`${record.author} · 「${record.title}」`;
+   showHint($('#filter-hint'));
   } else if(round.type==='chronology') {
    $('#chronology-stage').textContent=`${round.picked.length} / ${round.order.length}`;
-   $('#chronology-board').replaceChildren(bookBoard(round,id=>{
-     if(state.shelve(id)==='incorrect')$('#chronology-hint').textContent='순서가 달라요. 처음부터 다시 꽂으세요.';
-   }));
+   $('#chronology-board').replaceChildren(bookBoard(round,id=>judge(state.shelve(id))));
+   showHint($('#chronology-hint'));
   }
  };
  for(const [bucket,id] of [['current','filter-current'],['other','filter-other']])$("#"+id).addEventListener('click',()=>{
   const round=state.snapshot.round;if(round?.type!=='filter'||round.complete)return;
-  const result=state.classify(round.order[round.stage],bucket);
-  if(result==='incorrect')$('#filter-hint').textContent='분류가 달라요. 작품과 시대를 다시 살펴보세요.';
+  judge(state.classify(round.order[round.stage],bucket));
  });
  let last='';
  state.subscribe(({round})=>{

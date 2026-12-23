@@ -1,4 +1,5 @@
 import { recordById, roundRecords } from '../minigames/wiring.js';
+import { showHint, showWrong } from './hintLine.js';
 import { instrumentScene, showShelf } from './recordInstruments.js';
 
 function element(tag, name, text = '') {
@@ -99,7 +100,7 @@ export function identityBoard(round, verify) {
     setOffset(0);
     if (!selected) { hint.textContent = '먼저 작품을 선택하세요.'; return; }
     const result = verify(author.id, selected, true);
-    if (result === 'incorrect' || selected !== author.id) hint.textContent = '신원이 일치하지 않아요. 작품을 다시 골라 주세요.';
+    if (result === 'incorrect' || selected !== author.id) showWrong(hint, '신원이 일치하지 않아요. 작품을 다시 골라 주세요.');
   }
   for (const record of roundRecords(round)) {
     const key = control('identity-work', '「' + record.title + '」');
@@ -107,7 +108,7 @@ export function identityBoard(round, verify) {
     key.addEventListener('click', () => {
       selected = record.id;
       for (const other of options.children) other.setAttribute('aria-pressed', String(key === other));
-      hint.textContent = '카드를 오른쪽으로 밀어 판독하세요. 키보드는 카드에서 Enter.';
+      showHint(hint, '카드를 오른쪽으로 밀어 판독하세요. 키보드는 카드에서 Enter.');
     });
     options.append(key);
   }

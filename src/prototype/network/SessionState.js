@@ -44,7 +44,9 @@ export class SessionState {
   subscribeSession(fn) { this.sessionListeners.add(fn); fn(this); return () => this.sessionListeners.delete(fn); }
   sessionChanged() { for (const fn of this.sessionListeners) fn(this); }
   emit(type, detail = {}) { this.events.dispatchEvent(new CustomEvent(type, { detail })); }
-  notice(message, tone = 'info') { this.emit('notice', { message, tone }); }
+  // `strip`: what the one-line strip of an open mission window says instead — a shorter text,
+  // or false when that window already shows the news itself.
+  notice(message, tone = 'info', { strip = message } = {}) { this.emit('notice', { message, tone, strip }); }
   send(message) { if (this.connected && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
   // Team points while online; personal progress in solo practice.
   get board() {
@@ -123,28 +125,30 @@ export class SessionState {
     switch (event.type) {
         case 'state':
           this.setRemote(event.state); this.publish();
-          if (event.result === 'repaired') this.notice('수리 완료! 다시 사용할 수 있어요.', 'good');
+          // Solo play gets this verdict as a return value. Here it must follow the redraw above.
+          if (event.result === 'incorrect') this.emit('wrong');
+          if (event.result === 'repaired') this.notice('수리 완료! 다시 사용할 수 있어요.', 'good', { strip: false });
           break;
         case 'scores': this.scores = event.scores; break;
         case 'results': this.results = event.results; this.mine = event.mine; break;
         case 'lesson': this.setLesson(event.lesson, true); break;
         case 'away-back': this.notice(`${event.reason === 'fullscreen' ? '⛶ 전체 화면을 껐어요' : '🚪 게임 화면을 벗어났어요'} (${event.count}번째, ${event.seconds}초) · 선생님 화면과 TV에 표시돼요`, 'warn'); break;
         case 'bait-offer': this.emit('bait-offer', event.offer); break;
-        case 'bait-result': this.emit('bait-result', event); this.notice(event.message, event.ok ? 'good' : 'warn'); break;
+        case 'bait-result': this.emit('bait-result', event); this.notice(event.message, event.ok ? 'good' : 'warn', { strip: false }); break;
         case 'contaminated':
           this.setRemote(event.state); this.publish();
-          this.notice(`🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었어요! 찾아서 정화하세요`, 'bad');
+          this.notice(`🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었어요! 찾아서 정화하세요`, 'bad', { strip: `🧪 ${event.by}이(가) ${event.era}년대 단말기에 가짜 기록을 심었어요!` });
           break;
         case 'cleanse-result':
           this.setRemote(event.state); this.publish(); this.emit('cleanse-result', event);
           this.notice(event.correct ? `✨ 정화 성공! +${event.points}` : '정화 실패… 정답을 확인하세요', event.correct ? 'good' : 'warn');
           break;
         case 'trap-sprung': this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸어요`, 'good'); break;
-        case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰어요! ${event.by}의 고장이 실패했어요`, 'good'); break;
+        case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰어요! ${event.by}의 고장이 실패했어요`, 'good', { strip: `🪤 우리 팀 함정이 ${event.by}의 ${event.era}년대 고장을 막았어요!` }); break;
         case 'trap-penalty': this.notice(`🪤 함정이었어요! ${event.era}년대에서 ${event.stolen}점을 빼앗겼어요`, 'bad'); break;
         case 'right':
-          if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있어요.', 'good');
-          if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있어요.', 'good');
+          if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있어요.', 'good', { strip: false });
+          if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있어요.', 'good', { strip: false });
           break;
         case 'joined': this.players.set(event.player.id, event.player); break;
         case 'left': this.players.delete(event.id); break;

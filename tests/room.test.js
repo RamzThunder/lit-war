@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomEngine, RULES, endingFilm } from '../server/RoomEngine.js';
 import { map, terminalFor, terminalRoute, doorFor, validPosition, isNearTerminal } from '../src/prototype/map.js';
-import { wiringRecords, recordById } from '../src/prototype/minigames/wiring.js';
-import { repairAnswer } from '../src/prototype/minigames/repair.js';
+import { wiringRecords, recordById, createWiringRound } from '../src/prototype/minigames/wiring.js';
+import { createRepairRound, repairAnswer } from '../src/prototype/minigames/repair.js';
 import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
-import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
+import { createFrequencyRound, frequencyRecords } from '../src/prototype/minigames/frequency.js';
 import { toNextRaid, toNextSabotage } from '../src/shared/rules.js';
 const near = era => { const t=terminalFor(era); return [-58,50].map(dy=>({x:t.x,y:t.y+dy})).find(p=>validPosition(p.x,p.y)&&isNearTerminal(p,t)); };
 const progress = ({ done, total, ready }) => ({ done, total, ready });
@@ -99,6 +99,30 @@ test('server judges every additional mission before awarding points', () => {
   assert.equal(room.scores['1930'].blue, 70);
   assert.deepEqual(room.command('a', { type: 'score', amount: 9999 }), []);
   assert.equal(room.scores['1930'].blue, 70);
+});
+test('server reports a wrong answer in every mission and in repairs, even on the first try', () => {
+  const room = setup(), player = room.sessions.get('a');
+  const answer = (round, message, terminal = '1930') => {
+    player.game = new GameState({ terminalOpen: true, terminal, round, sabotages: [] });
+    const before = structuredClone(room.scores), { result, state } = data(room.command('a', message, 9000), 'state');
+    assert.equal(result, 'incorrect', `${round.type} ${JSON.stringify(message)}`);
+    assert.equal(state.round.complete, false);
+    assert.deepEqual(room.scores, before, 'a wrong answer costs nothing');
+  };
+  const deal = type => createMissionRound('1930', type, () => .4, 0);
+  const memory = deal('memory'); answer(memory, { type: 'recall', word: memory.order[1] });
+  const shooter = deal('shooter'); answer(shooter, { type: 'shoot', word: shooter.concepts[0].word });
+  const identity = deal('identity'); answer(identity, { type: 'identify', author: identity.order[0], work: identity.order[1], swiped: true });
+  const filter = deal('filter'); answer(filter, { type: 'classify', id: filter.order[0], era: filter.works.includes(filter.order[0]) ? 'other' : 'current' });
+  const chronology = deal('chronology'); answer(chronology, { type: 'shelve', id: [...chronology.order].sort((a, b) => recordById(b).year - recordById(a).year)[0] });
+  const wiring = createWiringRound('1930'); answer(wiring, { type: 'connect', author: wiring.works[0], work: wiring.works[1] });
+  answer(createFrequencyRound('1930'), { type: 'lock', value: 0 });
+  for (const type of ['engine', 'upload', 'truth', 'mail', 'cooking', 'fishing', 'puzzle']) {
+    const round = createExtraRound('1930', type, () => .3), right = extraTarget(round);
+    const value = { engine: right % 10 ? right - 1 : right + 1, truth: !right, mail: right === '1910' ? '1920' : '1910', cooking: 2, puzzle: 2, fishing: round.pond?.find(word => !round.concepts.some(c => c.word === word)) }[type] ?? '틀린 키워드';
+    answer(round, { type: 'extra', value });
+  }
+  const repair = createRepairRound('broken', '1930'); answer(repair, { type: 'pick', id: repairAnswer(repair)[1] }, null);
 });
 test('team sabotage types, caps and broken terminal repair', () => {
   const room = setup();

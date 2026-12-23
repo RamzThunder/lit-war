@@ -5,7 +5,7 @@ import { map, ERAS, movementVector, nearestTerminal, terminalFor, doorFor, valid
 import { wiringRecords, allRecords, drawWorks, recordById, samePeriod } from '../src/prototype/minigames/wiring.js';
 import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
 import { createMissionRound, MISSION_POOL } from '../src/prototype/minigames/missionTypes.js';
-import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
+import { createExtraRound, extraTarget, COOKING, makePieces } from '../src/prototype/minigames/extraMissions.js';
 import { createRepairRound, repairAnswer } from '../src/prototype/minigames/repair.js';
 const solve = state => state.snapshot.round.works.forEach(id => state.connect(id, id));
 // Flood fill on a 4px grid over valid foot positions.
@@ -94,6 +94,19 @@ test('seven additional mini games use era data and each award only once', () => 
     assert.equal(state.snapshot.progress[era], 10);
     assert.equal(state.submitExtra(extraTarget(round)), 'ignored');
   }
+});
+test('puzzle pieces are never blank and only one order spells the title', () => {
+  const orders = list => list.length < 2 ? [list] : list.flatMap((piece, i) => orders(list.toSpliced(i, 1)).map(rest => [piece, ...rest]));
+  const seen = text => text.replace(/\s/g, ''); // spaces at the edge of a button cannot be seen
+  for (const title of [...allRecords.map(r => r.title), '도도한 생활', '흥부 부부상', '가나가나', '새 봄']) {
+    const pieces = makePieces(title), texts = pieces.map(p => p.text);
+    assert.equal(texts.join(''), title);
+    assert.deepEqual(pieces.map(p => p.id), texts.map((_, i) => i));
+    for (const text of texts) assert.match(text, /[\p{L}\p{N}]/u, title);
+    assert.equal(orders(texts).filter(order => seen(order.join('')) === seen(title)).length, 1, `${title}: ${texts.join('|')}`);
+    if (seen(title).length > 2) assert.ok(texts.length > 1, title);
+  }
+  assert.deepEqual(makePieces('혈의 누').map(p => p.text), ['혈', '의 ', '누']);
 });
 test('wiring uses the terminal era, requires three correct pairs and awards once', () => {
   const state = new GameState(undefined, () => .92);

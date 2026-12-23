@@ -1,4 +1,5 @@
 import { fishingField } from './directControls.js';
+import { showWrong } from './hintLine.js';
 import { motorDrive } from './motorDrive.js';
 import { instrumentScene } from './recordInstruments.js';
 import { ERAS, eraLabel, recordById } from '../minigames/wiring.js';
@@ -85,20 +86,27 @@ function mountChipReader(reader, drive, options, send) {
   drive.append(commit);
 }
 
+const WRONG = {
+  engine: '연도가 달라요. 눈금을 다시 맞추세요.',
+  upload: '키워드가 달라요. 다른 칩을 장착해 보세요.',
+  truth: '판정이 달라요. 작가와 작품을 다시 살펴보세요.',
+  mail: '시대가 달라요. 다른 우편함에 넣어 보세요.',
+  cooking: '순서가 달라요. 첫 사건부터 다시 올리세요.',
+  fishing: '다른 시대 키워드예요. 이 시대 것만 낚으세요.',
+  puzzle: '순서가 달라요. 첫 조각부터 다시 조립하세요.',
+};
+export function showExtraWrong(root, round) {
+  const line = root.querySelector('.extra-status');
+  if (line) showWrong(line, WRONG[round.type]);
+}
+
 export function renderExtraMission(root, round, submit) {
   const board = el('div', '', 'mission-bench bench-' + round.type);
   const status = el('p', '', 'extra-status');
   status.setAttribute('role', 'status');
   root.replaceChildren(board, status);
-  const send = value => {
-    const result = submit(value);
-    // An incorrect submission can synchronously redraw the board.
-    if (result === 'incorrect') {
-      const feedback = root.querySelector('.extra-status');
-      if (feedback) feedback.textContent = ['cooking', 'puzzle'].includes(round.type)
-        ? '순서가 어긋났어요. 첫 칸부터 다시 채우세요.' : '기록을 다시 확인해 주세요.';
-    }
-  };
+  // Looks the line up again: an incorrect submission can synchronously redraw the board.
+  const send = value => { if (submit(value) === 'incorrect') showExtraWrong(root, round); };
   if (round.type === 'engine') {
     const work = recordById(round.order[round.stage]);
     const turn = motorDrive(recordCard(board, 'motor', '연도 보정', work.title, work.author));

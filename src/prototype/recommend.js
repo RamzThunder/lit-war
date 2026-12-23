@@ -54,7 +54,7 @@ export class Recommender {
     // The guided tutorial points at its own exercise terminal.
     if (state.training) {
       const era = state.training.recommendEra;
-      return era ? this.view(era, scores, team) : null;
+      return era ? this.view(era, state) : null;
     }
     const missions = state.me.missions;
     if (this.missions != null && missions > this.missions) this.era = null; // finished one: pick again
@@ -64,8 +64,11 @@ export class Recommender {
     const tier = this.era && eraTier(scores[this.era], team);
     // Keep the current one while it is reachable and still losing or tied (or nothing better exists).
     if (!this.era || blocked.has(this.era) || (tier > 3 && best < tier)) this.era = pickEra(scores, team, blocked, this.random);
-    return this.era ? this.view(this.era, scores, team) : null;
+    return this.era ? this.view(this.era, state) : null;
   }
-  view(era, scores, team) { return { era, label: eraLabel(era), tier: eraTier(scores[era], team), reason: reasonFor(scores[era], team) }; }
+  // The score is hidden near the end of the game, so the reason must not give the gap away.
+  view(era, { scores, me: { team }, lesson }) {
+    return { era, label: eraLabel(era), tier: eraTier(scores[era], team), reason: lesson?.sealed ? '점수 비공개 · 마지막까지 한 판 더' : reasonFor(scores[era], team) };
+  }
   reset() { this.era = null; this.missions = null; this.key = ''; }
 }

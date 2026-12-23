@@ -59,7 +59,7 @@ export function startTraining(state) {
   say('① 기록실을 걸어 보세요', '방향키나 WASD를 잠깐 눌러 이동하세요. 터치 화면에서는 왼쪽 조이스틱을 밀어요.');
   const miniHint = document.createElement('p');
   miniHint.className = 'training-mini-hint';
-  document.querySelector('#mission-type').after(miniHint);
+  document.querySelector('#terminal .dialog-body').prepend(miniHint);
   const updateMiniHint = round => {
     if (phase === 'alert-mission') {
       miniHint.textContent = '⑦ 오염 경보 · 세 쌍을 연결하면 미끼를 심을 기회가 생겨요.';
@@ -68,7 +68,7 @@ export function startTraining(state) {
     if (round.complete) {
       const score = room.scores[firstTerminal.era], lead = score[mine] - score[theirs];
       const flipped = lead > 0 ? `${firstTerminal.era}년대를 ${lead}점 차로 되찾았어요! 실전에서는 화살표가 다음 추천 단말기로 옮겨 가요. ` : '';
-      miniHint.textContent = `④ 다섯 번째 미션 완료! ${flipped}「기록실로 돌아가기」를 누르면 방해 공작을 사용할 수 있어요.`;
+      miniHint.textContent = `④ 다섯 번째 미션 완료! ${flipped}「기록실로 돌아가 권한 쓰기」를 누르면 방해 공작을 사용할 수 있어요.`;
     }
     else {
       const count = round.matched.length;

@@ -3,7 +3,8 @@ import { ERAS, createWiringRound, recordById, roundRecords, samePeriod, wiringRe
 import { createRepairRound, nextRepairId } from '../minigames/repair.js';
 import { createMissionRound, MISSION_POOL } from '../minigames/missionTypes.js';
 import { EXTRA_TYPES, extraTarget, COOKING, decadeOf } from '../minigames/extraMissions.js';
-export const MISSION_POINTS = 10;
+import { MISSION_POINTS } from '../../shared/rules.js';
+export { MISSION_POINTS };
 const emptyProgress = () => Object.fromEntries(ERAS.map(era => [era, 0]));
 // One student's room: mission rounds, personal progress and the sabotages placed in it.
 // Used locally (solo practice) and by the server, which owns the multiplayer copy.
