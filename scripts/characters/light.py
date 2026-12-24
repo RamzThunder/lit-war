@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE, TARGET = ROOT / 'assets/characters', ROOT / 'src/prototype/assets'
 WIDTH, HEIGHT = 144, 192
 LOOKS = {
-    'guardian': dict(lift=.45, colour=1.08, lamp=(214, 236, 255), back=(86, 170, 255)),
-    'luddite': dict(lift=1.0, colour=.98, lamp=(255, 230, 208), back=(255, 92, 66)),
+    'guardian': dict(lift=.35, colour=1.25, lamp=(214, 236, 255), back=(86, 170, 255)),
+    'luddite': dict(lift=.35, colour=1.06, lamp=(255, 230, 208), back=(255, 92, 66)),
 }
 
 
@@ -42,7 +42,7 @@ def edge(alpha, dx, dy, strength):
 def light(frame, look):
     frame = lift(frame, look['lift'], look['colour'])
     alpha = frame.getchannel('A')
-    for colour, mask in ((look['back'], edge(alpha, -3, -1, .42)), (look['lamp'], edge(alpha, 3, 3, .66))):
+    for colour, mask in ((look['back'], edge(alpha, -3, -1, .42)), (look['lamp'], edge(alpha, 2, 3, .5))):
         frame = Image.composite(Image.new('RGBA', frame.size, colour + (255,)), frame, mask)
     frame.putalpha(alpha)
     line = Image.new('RGBA', frame.size, (8, 12, 18, 0))

@@ -169,7 +169,7 @@ server/
   quizBank.js                      작품 66편의 문제와 한 줄 해설 (문제 내용은 여기서 고침)
 src/shared/rules.js                서버 판정과 화면 안내가 함께 쓰는 규칙 숫자
 src/shared/quizView.js, quiz.css   학생 화면과 교실 TV가 함께 쓰는 긴급 기록 검증 화면
-assets/characters/                 캐릭터 원본 시트 (고친 뒤 scripts/characters/light.py를 돌려야 게임에 반영)
+assets/characters/                 캐릭터 원본. v2/의 그림을 고친 뒤 scripts/characters/assemble.py, light.py를 차례로 돌려야 게임에 반영
 src/prototype/
   main.js                          초기화 및 연결
   state/GameState.js               단일 플레이어 임무 상태 (서버에서도 재사용)

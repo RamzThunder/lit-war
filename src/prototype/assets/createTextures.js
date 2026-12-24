@@ -19,7 +19,7 @@ const FRAMES_PER_DIRECTION = 2 + WALK_FRAMES;
 export const CHARACTER_SCALE = 0.28;
 // Where a name sits above the network position, clear of the hair.
 export const NAME_HEIGHT = 43;
-const WALK_FPS = 14;  // At 130 units a second a step covers about the ground it should.
+const WALK_FPS = 13;  // At 130 units a second a step covers about the ground it should.
 
 export function preloadCharacters(scene) {
   for (const [team, url] of Object.entries({ blue: guardianSheet, red: ludditeSheet })) {
