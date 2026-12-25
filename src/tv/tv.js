@@ -1,5 +1,6 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../shared/system.css';
+import '../shared/plain.css';
 import './tv.css';
 import { joinQr } from '../teacher/joinQr.js';
 import { ERAS } from '../prototype/minigames/wiring.js';
@@ -13,6 +14,7 @@ import { createSound } from './sound.js';
 import { createSoundtrack } from './soundtrack.js';
 import { createCutIn } from '../shared/cutin.js';
 import { tvCut, tvFaces } from '../shared/cutRules.js';
+import { titleBoard } from '../shared/title/titleBoard.js';
 // View-only classroom TV. Same teacher socket as the console, but no controls.
 // Screens: lobby (waiting / opening), board (playing, paused, ended), raid (live spectate).
 // The only page of a lesson that plays music and sound effects.
@@ -32,8 +34,12 @@ for (const el of document.querySelectorAll('.team-name')) el.textContent = teamN
 $('#alert-points').textContent = `미끼 심기 +${BAIT_POINTS} · 정화 +${CLEANSE_POINTS}`;
 
 // ---- fit the 1920×1080 stage to any screen ------------------------------------------
-const fit = () => { const scale = Math.min(innerWidth / 1920, innerHeight / 1080); $('#stage').style.transform = `scale(${scale})`; $('#results').style.setProperty('--rs-scale', scale); };
+let scale = 1;
+const fit = () => { scale = Math.min(innerWidth / 1920, innerHeight / 1080); $('#stage').style.transform = `scale(${scale})`; $('#results').style.setProperty('--rs-scale', scale); };
 addEventListener('resize', fit); fit();
+
+// ---- the title on the waiting screen; it runs only while that is up ---------------------
+const logo = titleBoard($('#lobby-logo'), { showing: () => screenUp === 'lobby', room: () => 80, scale: () => scale, calm: 1.8 });
 
 // ---- login (only when opened directly; the console passes the login via sessionStorage)
 const params = new URLSearchParams(location.search);
@@ -54,6 +60,7 @@ function screen() {
   $('#raid').classList.toggle('off', which !== 'raid');
   // The quiz names the eras that changed hands itself, so their tiles do not flash afterwards.
   if (which !== 'board' && which !== 'raid') lastOwners = {};
+  if ((which === 'lobby') !== (screenUp === 'lobby')) logo.then(lamps => (screenUp === 'lobby' ? lamps.start() : lamps.stop()));
   screenUp = which;
   renderQuiz();
 }
@@ -61,29 +68,37 @@ function renderAll() { screen(); renderJoin(); renderLobby(); renderBoard(); ren
 
 const renderQuiz = () => quizView.draw(view.quiz, { scores: view.scores, answered: view.quizCount });
 
+// Text that must stay on one line gets smaller until it is no wider than `room`.
+function shrink(el, size, room) {
+  el.style.fontSize = `${size}px`;
+  if (el.scrollWidth > room) el.style.fontSize = `${Math.floor(size * room / el.scrollWidth)}px`;
+}
+// The faces come late from the font server: what was measured with others is measured again.
+document.fonts.addEventListener('loadingdone', () => { if (screenUp === 'lobby') { renderJoin(); renderLobby(); } });
 // ---- join code + QR --------------------------------------------------------------------
 function renderJoin() {
   const svg = joinQr(view.room), host = `${joinHost(view.room)}/`;
   $('#lobby-qr').innerHTML = svg; $('#board-qr').innerHTML = svg;
   $('#lobby-code').textContent = view.room; $('#board-code').textContent = view.room;
   $('#lobby-host').textContent = host; $('#board-host').textContent = host;
-  $('#lobby-address').classList.toggle('long', (host + view.room).length > 18);
+  shrink($('#lobby-address'), 112, 980);
   for (const el of document.querySelectorAll('.sector')) el.textContent = view.room;
 }
 
 // ---- lobby / opening ---------------------------------------------------------------------
 function renderLobby() {
   const opening = view.lesson?.phase === 'opening' ? view.lesson.opening : null;
-  $('#lobby-title').textContent = opening ? (opening.ready ? '전원 게임 준비 완료' : '영상 시청 · 튜토리얼 진행 중') : '기록원 접속을 기다리는 중';
-  $('#lobby-state').textContent = opening ? '오프닝 상영' : '대기 중';
-  $('#lobby-sector').textContent = opening ? '오프닝 상영' : '기록원 소집';
-  $('#lobby-foot').textContent = opening ? `준비 완료 ${opening.done} / ${opening.total}명 · 튜토리얼까지 마치면 선생님이 게임을 시작한다` : '모두 들어오면 선생님이 오프닝을 시작한다. 영상은 각자 기기에서 나온다.';
+  const here = view.roster.filter(p => p.online).length, ready = Boolean(opening?.ready);
+  $('#lobby-title').textContent = opening ? (ready ? '전원 준비 완료' : '영상 · 튜토리얼') : '입장 대기';
+  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : `${here}명 입장 · 전원 입장 후 오프닝 시작`;
+  $('#lobby-state').classList.toggle('ready', ready);
+  $('#lobby-state').style.setProperty('--done', opening?.total && !ready ? `${opening.done / opening.total * 100}%` : '0%');
   const names = new Set();
   for (const team of ['blue', 'red']) {
     const list = view.roster.filter(p => p.team === team).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     $(`#count-${team}`).textContent = list.filter(p => p.online).length;
-    $(`#names-${team}`).classList.toggle('crowd', list.length > 14);
-    $(`#names-${team}`).replaceChildren(...list.map(p => {
+    const place = $(`#names-${team}`);
+    place.replaceChildren(...list.map(p => {
       names.add(p.name);
       const chip = document.createElement('span'); chip.textContent = p.name;
       if (!p.online) chip.className = 'off';
@@ -92,6 +107,7 @@ function renderLobby() {
       else if (knownNames && !knownNames.has(p.name)) chip.className = 'new';
       return chip;
     }));
+    for (let size = 31; size >= 15; size -= 2) { place.style.setProperty('--size', `${size}px`); if (place.scrollHeight <= place.clientHeight) break; }
   }
   knownNames = names;
 }

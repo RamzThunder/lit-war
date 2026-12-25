@@ -6,7 +6,7 @@ const SPLIT = .4905; // Side by side, the two words are drawn at the same time: 
 const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export function titleAnew(title) {
-  const canvas = title.querySelector('.entry-anew'), x = canvas.getContext('2d');
+  const canvas = title.querySelector('.title-anew'), x = canvas.getContext('2d');
   const before = document.createElement('canvas'), after = document.createElement('canvas');
   let tiles = [], size = 0, frame = 0;
 
@@ -14,7 +14,7 @@ export function titleAnew(title) {
   // Both pictures in the dots of the screen, made beforehand: while it runs only squares are copied.
   const prepare = sheet => {
     cancel(); tiles = [];
-    const upright = innerHeight > innerWidth, letters = title.querySelector(upright ? '.tall' : '.wide');
+    const tall = title.querySelector('.tall'), upright = Boolean(tall?.offsetWidth), letters = upright ? tall : title.querySelector('.wide');
     const all = canvas.getBoundingClientRect(), own = letters.getBoundingClientRect(), dots = Math.min(2, devicePixelRatio || 1);
     if (!all.width || !own.width || !letters.complete || !letters.naturalWidth) return;
     for (const one of [canvas, before, after]) { one.width = Math.round(all.width * dots); one.height = Math.round(all.height * dots); }

@@ -2,9 +2,11 @@
    code of the room; before it stand the two sides, and between them the student's own name. Once the server has given a
    side, the name goes over to it, that figure steps into the light and the door opens.
    The painting is 1672 × 941 and covers the window; --p is one dot of it, so that things stand where they are in it.
-   The button for closing and the line for errors are those of aim.css. */
+   The button for closing and the line for errors are those of aim.css.
+   Only what calls out leans (--face): the button and the name of the side. All that is read or typed stands upright (--plain), large
+   numbers in a squarer face still (--number; shared/plain.css). */
 #join-room.entry{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--p:calc(max(100dvh,56.28vw)/941);--gold:#ffd46b;--act:var(--gold);
-  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;background:#05080b;font-family:var(--face)}
+  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;background:#05080b;font-family:var(--plain)}
 .entry[open]{animation:aim-in .16s ease-out}
 #join-form{position:absolute;inset:0;margin:0}
 .entry-stage{position:absolute;left:50%;top:50%;width:calc(1672*var(--p));height:calc(941*var(--p));translate:-50% -50%;transform-origin:50.2% 40%}
@@ -12,7 +14,7 @@
 .entry-hall{position:absolute;inset:0;background:url('../assets/entry-hall.webp') 0 0/100% 100%;transform-origin:50.2% 40%}
 .entry[open] .entry-hall{animation:entry-breathe 16s ease-in-out infinite alternate}
 @keyframes entry-breathe{to{transform:scale(1.035)}}
-.entry-hall b{position:absolute;left:calc(var(--x)*var(--p));top:calc(var(--y)*var(--p));translate:-50% -50%;transform:skewY(var(--k));font:800 calc(var(--f)*var(--p))/1.2 var(--face);letter-spacing:.02em;color:#ffdca6;text-shadow:0 0 .5em #ff9d3c,0 0 .15em #ffb561;opacity:.92}
+.entry-hall b{position:absolute;left:calc(var(--x)*var(--p));top:calc(var(--y)*var(--p));translate:-50% -50%;transform:skewY(var(--k));font:800 calc(var(--f)*var(--p))/1.2 var(--number);letter-spacing:.02em;color:#ffdca6;text-shadow:0 0 .5em #ff9d3c,0 0 .15em #ffb561;opacity:.92}
 /* The light from the gap of the door */
 .entry-hall i{position:absolute;left:calc(840*var(--p));top:calc(382*var(--p));width:calc(190*var(--p));height:calc(330*var(--p));translate:-50% -50%;border-radius:0;box-shadow:none;background:radial-gradient(closest-side,#7ff3ff66,#38c9da22 55%,transparent);mix-blend-mode:screen}
 .entry[open] .entry-hall i{animation:entry-glow 3.4s ease-in-out infinite}
@@ -23,7 +25,7 @@
 .entry-who{--s:1.04;--y:497;position:absolute;left:calc(var(--x)*var(--p));top:calc(var(--y)*var(--p));width:calc(300*var(--s)*var(--p));translate:-50% 0;transform-origin:50% 20%;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 56%,transparent 80%);mask:linear-gradient(180deg,#000 56%,transparent 80%);transition:filter .5s,opacity .5s,scale .7s}
 .entry-who.blue{--x:606}.entry-who.red{--x:1074}
 
-#join-room label{position:absolute;margin:0;translate:-50% -50%;color:inherit;font-family:var(--face);font-weight:800;cursor:text}
+#join-room label{position:absolute;margin:0;translate:-50% -50%;color:inherit;font-family:var(--plain);font-weight:800;cursor:text}
 #join-room input{all:unset;box-sizing:border-box}
 /* The code of the room, on the door */
 #join-room .entry-code{left:calc(840*var(--p));top:calc(var(--door,352)*var(--p));width:calc(318*var(--p));padding:calc(20*var(--p)) 0 calc(8*var(--p));text-align:center;background:linear-gradient(90deg,transparent,#06282fd9 18% 82%,transparent)}
@@ -31,8 +33,8 @@
 .entry-code::before{top:0}.entry-code::after{bottom:0}
 .entry-code:focus-within::before,.entry-code:focus-within::after{background:linear-gradient(90deg,transparent,#fff 20% 80%,transparent)}
 .entry-code span{position:absolute;left:50%;top:0;translate:-50% -50%;padding:.28em .9em;font-size:max(11px,calc(15*var(--p)));line-height:1.1;white-space:nowrap;color:#04262c;background:#8ff6ff;clip-path:polygon(.5em 0,100% 0,calc(100% - .5em) 100%,0 100%)}
-#join-room .entry-code input{display:block;width:100%;height:calc(88*var(--p));text-align:center;text-transform:uppercase;font:800 calc(76*var(--p)*var(--fit,1))/1 var(--face);letter-spacing:.07em;color:#ecffff;text-shadow:0 0 calc(22*var(--p)) #3fe3f6,0 0 calc(5*var(--p)) #9ff8ff;caret-color:#fff}
-#join-room .entry-code input:placeholder-shown{font-size:calc(27*var(--p))}
+#join-room .entry-code input{display:block;width:100%;height:calc(88*var(--p));text-align:center;text-transform:uppercase;font:800 calc(78*var(--p)*var(--fit,1))/1 var(--number);letter-spacing:.07em;color:#ecffff;text-shadow:0 0 calc(22*var(--p)) #3fe3f6,0 0 calc(5*var(--p)) #9ff8ff;caret-color:#fff}
+#join-room .entry-code input:placeholder-shown{font-family:var(--plain);font-size:calc(27*var(--p))}
 .entry-code input::placeholder{letter-spacing:0;color:#a7e9f0;opacity:.75;text-shadow:none}
 /* The name, as over a figure's head in the game */
 #join-room .entry-name{z-index:1;left:calc(835*var(--p));top:calc(var(--name,560)*var(--p));display:flex;align-items:center;gap:calc(9*var(--p));padding:calc(7*var(--p)) calc(20*var(--p)) calc(8*var(--p)) calc(12*var(--p));font-size:max(19px,calc(32*var(--p)));line-height:1.25;white-space:nowrap;background:linear-gradient(90deg,transparent,#05090dc9 12% 88%,transparent);transition:translate .55s cubic-bezier(.2,.8,.2,1)}
@@ -45,42 +47,11 @@
 #join-room .entry-fit input{position:absolute;inset:0;width:calc(100% + .3em);font:inherit;caret-color:var(--gold)}
 .entry-fit input::placeholder{color:#c3ced6;opacity:.8}
 
-.entry h2{position:absolute;left:0;right:0;top:2.6vh;margin:0;pointer-events:none}
-.entry-still{display:block;position:relative;filter:drop-shadow(0 0 1.6vh #0f7d93aa) drop-shadow(0 3px 10px #000)}
-.entry h2:focus{outline:0}
-.entry h2{--letters:min(14.6vh,10.8vw)}.entry h2 img{display:block;height:var(--letters);margin:auto}.entry h2 .tall{display:none}
-/* Its first line: a board of lamps in a slanted steel frame (titleBoard.js) */
-.entry-board{display:block;width:max-content;margin:0 auto .9vh;padding:4px 7px;background:linear-gradient(180deg,#a9bac4,#44545e 30%,#1d282f);clip-path:polygon(15px 0,100% 0,calc(100% - 15px) 100%,0 100%)}
-.entry-board canvas{display:block;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-/* The disturbance: five pictures below one another, a little larger than the letters (cutout.py --cuts, titleBoard.js) */
-.entry-cuts,.entry-anew{position:absolute;left:50%;bottom:calc(var(--letters)*-.0892);height:calc(var(--letters)*1.1365);aspect-ratio:2336/433;translate:-50% 0;visibility:hidden}
-.entry-cuts{background:url(../../shared/title/cuts-wide.webp) 0 0/100% 500% no-repeat}
-/* While the letters are laid anew (titleAnew.js) */
-.entry h2.drawing[data-cut="5"] .entry-anew{visibility:visible}.entry h2.drawing[data-cut="5"] .entry-cuts{visibility:hidden}
-.entry h2:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]) img{visibility:hidden}.entry h2:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]) .entry-cuts{visibility:visible}
-.entry h2[data-cut="2"] .entry-cuts{background-position-y:25%}.entry h2[data-cut="3"] .entry-cuts{background-position-y:50%}.entry h2[data-cut="4"] .entry-cuts{background-position-y:75%}.entry h2[data-cut="5"] .entry-cuts{background-position-y:100%}
-/* A leak: the noise comes through in one or two rows only, over the letters at rest */
-.entry h2:is([data-cut="6"],[data-cut="7"],[data-cut="8"]) .entry-cuts{visibility:visible}
-.entry h2[data-cut="6"] .entry-cuts{clip-path:inset(24% 0 63% 0)}.entry h2[data-cut="7"] .entry-cuts{clip-path:inset(61% 0 22% 0)}.entry h2[data-cut="8"] .entry-cuts{clip-path:polygon(0 27%,100% 27%,100% 43%,0 43%,0 57%,100% 57%,100% 81%,0 81%)}
-/* What moves while the title is at rest: a signal runs along the tracks of the circuit, and now and then a light passes over
-   the letters. Both are masks of the same measure as the title (cutout.py --build); behind them the glow breathes. */
-.entry-live{position:absolute;left:50%;bottom:0;height:var(--letters);aspect-ratio:1830/360;translate:-50% 0;display:none}
-@keyframes entry-wake{from{opacity:0}}
-.entry h2::before{content:'';position:absolute;left:50%;bottom:calc(var(--letters)*-.25);width:calc(var(--letters)*6);height:calc(var(--letters)*1.5);translate:-50% 0;background:radial-gradient(closest-side,#2fd3ea80,#1a9fb538 60%,transparent);opacity:.25}
-.entry-flow,.entry-sweep{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--mask) center/100% 100% no-repeat;mask:var(--mask) center/100% 100% no-repeat}
-.entry-flow{--mask:url(../../shared/title/tracks-wide.webp)}.entry-sweep{--mask:url(../../shared/title/face-wide.webp)}
-.entry-flow::before{content:'';position:absolute;inset:-200% 0 -100%;transform:skewY(-5deg);background:repeating-linear-gradient(180deg,transparent 0 9%,#00d5ff 19%,#5ff3ff 23%,transparent 25%)}
-.entry-sweep::before{content:'';position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(105deg,transparent 8%,#19cdf0b8 38%,#fff 50%,#19cdf0b8 62%,transparent 92%);transform:translateX(-110%)}
-@media(prefers-reduced-motion:no-preference){
-  .entry[open] h2:is([data-cut="0"],[data-cut="6"],[data-cut="7"],[data-cut="8"]) .entry-live{display:block}
-  .entry-live{animation:entry-wake .9s ease-out}.entry[open] h2::before{animation:entry-aura 3.4s ease-in-out infinite}.entry-flow::before{animation:entry-flow 2.6s linear infinite}.entry-sweep::before{animation:entry-sweep 4.4s linear .5s infinite}
-}
-@keyframes entry-aura{50%{opacity:1}}
-@keyframes entry-flow{from{transform:skewY(-5deg)}to{transform:skewY(-5deg) translateY(25%)}}
-@keyframes entry-sweep{from{transform:translateX(-110%)}30%,to{transform:translateX(400%)}}
+/* The title (shared/title/title.css), across the top */
+.entry .title{position:absolute;left:0;right:0;top:2.6vh}
 
 .entry-foot{position:absolute;left:0;right:0;bottom:4.6vh;display:grid;justify-items:center;gap:1.7vh;pointer-events:none}.entry-foot>*{pointer-events:auto}
-#join-room #join-feedback{margin:0;color:#fff;background:#e5484d;text-align:center}
+#join-room #join-feedback{margin:0;color:#fff;font-family:var(--plain);background:#e5484d;text-align:center}
 #join-room #join-feedback.busy{background:#1c5866}
 .entry-act{display:flex;gap:10px}
 #join-room :is(#join-submit,#leave-room){width:auto;height:clamp(46px,8.2vh,86px);margin:0;border:0;font:800 clamp(20px,3.7vh,38px)/1 var(--face);clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);cursor:pointer}
@@ -96,7 +67,7 @@
 .entry-team{position:absolute;left:0;right:0;bottom:13vh;margin:0;text-align:center;font:800 min(12vh,13vw)/1 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;rotate:-1.7deg;text-shadow:0 3px 10px #000;opacity:0;pointer-events:none}
 .entry-flood{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#e4fdff,#56cfdd 40%,#0a3b45)}
 .entry.won{pointer-events:none}
-.entry.won :is(h2,.entry-foot,.aim-close){opacity:0;transition:opacity .25s}
+.entry.won :is(.title,.entry-foot,.aim-close){opacity:0;transition:opacity .25s}
 .won-blue .entry-team{left:calc(50% - 52*var(--p));text-align:left}.won-red .entry-team{right:calc(50% - 60*var(--p));text-align:right}
 .entry.won-blue{--own:var(--mark-blue);--side:#1767c4;--lit:#5db0ff}.entry.won-red{--own:var(--mark-red);--side:#c23422;--lit:#ff7a63}
 .entry.won-blue .entry-who.blue,.entry.won-red .entry-who.red{filter:brightness(2.5) saturate(1.15) drop-shadow(0 0 14px #fff6);scale:1.06}
@@ -110,8 +81,7 @@
 
 /* Upright screens: the title in three lines, and the figures close together */
 @media(orientation:portrait){
-  .entry h2{top:max(7.4vh,52px)}.entry h2 .wide{display:none}.entry h2{--letters:min(19.6vh,50vw)}.entry h2 .tall{display:block}.entry-cuts,.entry-anew{bottom:calc(var(--letters)*-.044);height:calc(var(--letters)*1.0674);aspect-ratio:1381/824}.entry-cuts{background-image:url(../../shared/title/cuts-tall.webp)}
-  .entry h2::before{width:calc(var(--letters)*1.7)}.entry-live{aspect-ratio:771/620}.entry-flow{--mask:url(../../shared/title/tracks-tall.webp)}.entry-sweep{--mask:url(../../shared/title/face-tall.webp)}.entry-sweep::before{width:40%}
+  .entry .title{top:max(7.4vh,52px)}
   #join-room.entry{--door:400;--name:534}.entry-who{--s:.72;--y:590}.entry-who.blue{--x:741}.entry-who.red{--x:937}
   .entry-foot{bottom:5vh}.entry-rules li:last-child{display:none}
   #join-room #leave-room:not([hidden])+#join-submit{min-width:0}#join-room #leave-room{padding:0 22px;white-space:nowrap}
@@ -120,10 +90,11 @@
 /* Phones on their side */
 @media(max-height:480px){
   #join-room.entry{--name:478}.entry-who{--y:520}
-  .entry h2{top:6px}.entry-foot{bottom:12px;gap:6px}.entry-rules{display:none}
+  .entry .title{top:6px}.entry-foot{bottom:12px;gap:6px}.entry-rules{display:none}
   #join-room :is(#join-submit,#leave-room){height:42px}#join-room #join-submit{min-width:220px}
   .entry-code span{display:none}
 }
+.entry :is(.aim-close,.aim-close kbd){font-family:var(--plain)}
 @media(hover:none){.entry .aim-close kbd{display:none}}
 /* On wide screens the way out sits in the dark corner, clear of the sign of 1980 */
 @media(orientation:landscape){#join-room.entry .aim-close{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}

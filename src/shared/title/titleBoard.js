@@ -1,8 +1,11 @@
-import lampsUrl from '../../shared/title/board.png';
+import './title.css';
+import lampsUrl from './board.png';
+import wideUrl from './title-wide.webp';
+import tallUrl from './title-tall.webp';
 import { titleAnew } from './titleAnew.js';
 
-// The title of the entry screen: a board of lamps with 2030 현대문학사, and below it the large letters.
-// At rest the title is untouched, with a signal running through its tracks (entry.css). But the Luddites are at the line:
+// The title of the game: a board of lamps with 2030 현대문학사, and below it the large letters.
+// At rest the title is untouched, with a signal running through its tracks (title.css). But the Luddites are at the line:
 // the noise leaks through in a row or two, then more of it, until there is noise on all of the letters; then the letters
 // are torn open, turn red and fall to pieces, and the keepers draw them anew (the five pictures of cuts-wide.webp and
 // cuts-tall.webp; titleAnew.js leads from the last one back to the title at rest). The board is disturbed at the same time.
@@ -15,8 +18,12 @@ const ROUND = [[CLEAN, 3300], [HIGH, 110], [CLEAN, 2600], [LOW, 90], [CLEAN, 170
   [NOISE, 130], [CLEAN, 320], [NOISE, 560], [TORN, 190], [TAKEN, 260], [PIECES, 220], [ANEW, 1080]];
 const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-export async function titleBoard(dialog) {
-  const title = dialog.querySelector('h2'), canvas = title.querySelector('canvas'), x = canvas.getContext('2d');
+// `showing` tells whether the title is on the screen, `room` how high the board may be. A page that is scaled as a whole
+// says by how much; `calm` makes the quiet times longer.
+export async function titleBoard(title, { showing, room, scale = () => 1, calm = 1 }) {
+  title.innerHTML = `<span class="title-still"><span class="title-board"><canvas></canvas></span><img class="wide" src="${wideUrl}" alt="">${title.classList.contains('flat') ? '' : `<img class="tall" src="${tallUrl}" alt="">`}<span class="title-cuts"></span><canvas class="title-anew"></canvas></span><span class="title-live"><span class="title-flow"></span><span class="title-sweep"></span></span>`;
+  const round = ROUND.map(([number, time]) => [number, number === CLEAN && time > 1000 ? time * calm : time]);
+  const canvas = title.querySelector('canvas'), x = canvas.getContext('2d');
   const image = new Image();
   image.src = lampsUrl;
   await image.decode();
@@ -31,9 +38,8 @@ export async function titleBoard(dialog) {
 
   // A whole number of the screen's own dots for every lamp, or the board would shimmer.
   const measure = () => {
-    const dots = devicePixelRatio || 1, upright = innerHeight > innerWidth;
-    const room = upright ? Math.min(innerHeight * .05, innerWidth * .093) : innerHeight * .082;
-    step = Math.max(2, Math.floor(room * dots / rows + .15));
+    const dots = (devicePixelRatio || 1) * scale();
+    step = Math.max(2, Math.floor(room() * dots / rows + .15));
     canvas.width = wide * step; canvas.height = rows * step;
     canvas.style.width = `${canvas.width / dots}px`;
   };
@@ -64,7 +70,7 @@ export async function titleBoard(dialog) {
     if (number === ANEW) anew.run(share => { drawn = share; draw(); });
   };
   const play = ([now, ...later]) => {
-    if (!now) return play(ROUND);
+    if (!now) return play(round);
     show(now[0]);
     timer = setTimeout(play, now[1], later);
   };
@@ -74,9 +80,9 @@ export async function titleBoard(dialog) {
   // The pictures of the disturbance for this window, upright or not
   const load = async () => {
     const next = new Image();
-    next.src = getComputedStyle(title.querySelector('.entry-cuts')).backgroundImage.slice(5, -2);
+    next.src = getComputedStyle(title.querySelector('.title-cuts')).backgroundImage.slice(5, -2);
     await Promise.all([next, ...title.querySelectorAll('img')].map(one => one.decode().catch(() => null)));
-    if (!dialog.open || !next.naturalWidth) return false;
+    if (!showing() || !next.naturalWidth) return false;
     sheet = next; anew.prepare(sheet);
     return true;
   };
@@ -90,7 +96,6 @@ export async function titleBoard(dialog) {
     clearTimeout(timer);
     play(performance.now() - quick < 400 ? OPENING : []);
   };
-  addEventListener('resize', () => { if (dialog.open) { measure(); draw(); if (sheet) load(); } });
-  dialog.addEventListener('close', stop);
+  addEventListener('resize', () => { if (showing()) { measure(); draw(); if (sheet) load(); } });
   return { start, stop, show };
 }

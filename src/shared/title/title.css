@@ -1,0 +1,43 @@
+/* The title of the game (titleBoard.js), on the entry screen of the students and on the waiting screen of the classroom TV:
+   a board of lamps, below it the large letters. The page says where it stands and, with --letters, how high they are.
+   Upright windows get the letters in two lines, unless the title is .flat. */
+.title{position:relative;margin:0;pointer-events:none;--letters:min(14.6vh,10.8vw);--gap:.9vh;--glow:1.6vh}
+.title:focus{outline:0}
+.title-still{display:block;position:relative;filter:drop-shadow(0 0 var(--glow) #0f7d93aa) drop-shadow(0 3px 10px #000)}
+.title img{display:block;height:var(--letters);margin:auto}.title .tall{display:none}
+/* The board, in a slanted steel frame */
+.title-board{display:block;width:max-content;margin:0 auto var(--gap);padding:4px 7px;background:linear-gradient(180deg,#a9bac4,#44545e 30%,#1d282f);clip-path:polygon(15px 0,100% 0,calc(100% - 15px) 100%,0 100%)}
+.title-board canvas{display:block;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+/* The disturbance: five pictures below one another, a little larger than the letters (cutout.py --cuts) */
+.title-cuts,.title-anew{position:absolute;left:50%;bottom:calc(var(--letters)*-.0892);height:calc(var(--letters)*1.1365);aspect-ratio:2336/433;translate:-50% 0;visibility:hidden}
+.title-cuts{background:url(./cuts-wide.webp) 0 0/100% 500% no-repeat}
+/* While the letters are laid anew (titleAnew.js) */
+.title.drawing[data-cut="5"] .title-anew{visibility:visible}.title.drawing[data-cut="5"] .title-cuts{visibility:hidden}
+.title:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]) img{visibility:hidden}.title:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]):not(.drawing) .title-cuts{visibility:visible}
+.title[data-cut="2"] .title-cuts{background-position-y:25%}.title[data-cut="3"] .title-cuts{background-position-y:50%}.title[data-cut="4"] .title-cuts{background-position-y:75%}.title[data-cut="5"] .title-cuts{background-position-y:100%}
+/* A leak: the noise comes through in one or two rows only, over the letters at rest */
+.title:is([data-cut="6"],[data-cut="7"],[data-cut="8"]) .title-cuts{visibility:visible}
+.title[data-cut="6"] .title-cuts{clip-path:inset(24% 0 63% 0)}.title[data-cut="7"] .title-cuts{clip-path:inset(61% 0 22% 0)}.title[data-cut="8"] .title-cuts{clip-path:polygon(0 27%,100% 27%,100% 43%,0 43%,0 57%,100% 57%,100% 81%,0 81%)}
+/* What moves while the title is at rest: a signal runs along the tracks of the circuit, and now and then a light passes over
+   the letters. Both are masks of the same measure as the title (cutout.py --build); behind them the glow breathes. */
+.title::before{content:'';position:absolute;left:50%;bottom:calc(var(--letters)*-.25);width:calc(var(--letters)*6);height:calc(var(--letters)*1.5);translate:-50% 0;background:radial-gradient(closest-side,#2fd3ea80,#1a9fb538 60%,transparent);opacity:.25}
+.title-live{position:absolute;left:50%;bottom:0;height:var(--letters);aspect-ratio:1830/360;translate:-50% 0;display:none}
+.title-flow,.title-sweep{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--mask) center/100% 100% no-repeat;mask:var(--mask) center/100% 100% no-repeat}
+.title-flow{--mask:url(./tracks-wide.webp)}.title-sweep{--mask:url(./face-wide.webp)}
+.title-flow::before{content:'';position:absolute;inset:-200% 0 -100%;transform:skewY(-5deg);background:repeating-linear-gradient(180deg,transparent 0 9%,#00d5ff 19%,#5ff3ff 23%,transparent 25%)}
+.title-sweep::before{content:'';position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(105deg,transparent 8%,#19cdf0b8 38%,#fff 50%,#19cdf0b8 62%,transparent 92%);transform:translateX(-110%)}
+@media(prefers-reduced-motion:no-preference){
+  .title:is([data-cut="0"],[data-cut="6"],[data-cut="7"],[data-cut="8"]) .title-live{display:block}
+  .title-live{animation:title-wake .9s ease-out}.title::before{animation:title-aura 3.4s ease-in-out infinite}
+  .title-flow::before{animation:title-flow 2.6s linear infinite}.title-sweep::before{animation:title-sweep 4.4s linear .5s infinite}
+}
+@keyframes title-wake{from{opacity:0}}
+@keyframes title-aura{50%{opacity:1}}
+@keyframes title-flow{from{transform:skewY(-5deg)}to{transform:skewY(-5deg) translateY(25%)}}
+@keyframes title-sweep{from{transform:translateX(-110%)}30%,to{transform:translateX(400%)}}
+@media(orientation:portrait){
+  .title:not(.flat){--letters:min(19.6vh,50vw)}.title:not(.flat) .wide{display:none}.title:not(.flat) .tall{display:block}
+  .title:not(.flat) :is(.title-cuts,.title-anew){bottom:calc(var(--letters)*-.044);height:calc(var(--letters)*1.0674);aspect-ratio:1381/824}.title:not(.flat) .title-cuts{background-image:url(./cuts-tall.webp)}
+  .title:not(.flat)::before{width:calc(var(--letters)*1.7)}.title:not(.flat) .title-live{aspect-ratio:771/620}
+  .title:not(.flat) .title-flow{--mask:url(./tracks-tall.webp)}.title:not(.flat) .title-sweep{--mask:url(./face-tall.webp)}.title:not(.flat) .title-sweep::before{width:40%}
+}

@@ -1,4 +1,4 @@
-import { titleBoard } from './titleBoard.js';
+import { titleBoard } from '../../shared/title/titleBoard.js';
 
 export function bindSession(state) {
   const $ = selector => document.querySelector(selector);
@@ -11,7 +11,8 @@ export function bindSession(state) {
     dialog.querySelector('.entry-name').classList.toggle('long', nickname.value.length > 8);
     dialog.querySelector('.entry-fit b').textContent = nickname.value || nickname.placeholder;
   };
-  const board = titleBoard(dialog);
+  const board = titleBoard($('#join-title'), { showing: () => dialog.open, room: () => innerHeight > innerWidth ? Math.min(innerHeight * .05, innerWidth * .093) : innerHeight * .082 });
+  dialog.addEventListener('close', () => board.then(lamps => lamps.stop()));
   // Straight to what is still to be typed. With touch only the code from a link does that: a keyboard that opens by
   // itself would cover the screen.
   const open = () => {
@@ -24,6 +25,7 @@ export function bindSession(state) {
   $('#cancel-join').addEventListener('click', () => dialog.close());
   $('#leave-room').addEventListener('click', () => { state.leave(); dialog.close(); });
   for (const field of [code, nickname]) field.addEventListener('input', fit);
+  document.fonts?.addEventListener('loadingdone', fit); // The faces come late from the font server.
   $('#join-form').addEventListener('submit', event => {
     event.preventDefault();
     const room = code.value.trim().toUpperCase(), name = nickname.value.trim();

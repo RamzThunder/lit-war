@@ -13,37 +13,52 @@ h1,h2,p{margin:0}
 .login .error{color:var(--alert);min-height:20px;margin-top:10px}
 .conn{position:fixed;right:16px;bottom:12px;margin:0;font-family:var(--sys);font-size:14px;color:var(--faint)}
 
-.frame{position:fixed;inset:0;display:grid;place-items:center}
-.stage{width:1920px;height:1080px;position:relative;transform-origin:center;flex:none}
+.frame{position:fixed;inset:0;overflow:hidden}
+/* Held by its middle: a grid would put the 1920 pixels against the left edge of any smaller window before they are scaled. */
+.stage{position:absolute;left:50%;top:50%;translate:-50% -50%;width:1920px;height:1080px;transform-origin:center}
 .screen{position:absolute;inset:0;padding:44px 72px 56px}
 .sysline{font-size:24px;justify-content:space-between}
 
-/* ── 입장 대기 · 오프닝 ── */
-.lobby{display:grid;grid-template-rows:auto 1fr auto;row-gap:24px;padding-bottom:64px}
-.lobby .center{display:grid;grid-template-columns:560px 1fr;column-gap:72px;align-items:center}
+/* ── 입장 대기 · 오프닝 ──
+   The hall of the students' entry screen (prototype/ui/entry.css), seen by the whole class: the way in on the door, and
+   left and right the two sides with everybody who has arrived. */
+.lobby{padding:0;overflow:hidden;background:#05080b;font-family:var(--plain);font-weight:700}
+.lobby-hall{position:absolute;inset:-16px;background:url('../prototype/assets/entry-hall.webp') 50% 0/cover;filter:blur(2.5px)}
+.lobby::before{content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,#020406f2 4%,#020406a6 22%,transparent 40%),linear-gradient(180deg,#04080bb3,transparent 26%),linear-gradient(90deg,#04080b8c 34%,transparent 44% 56%,#04080b8c 66%)}
+.lobby>:not(.lobby-hall){z-index:2}
+.lobby .title{position:absolute;left:0;right:0;top:18px;--letters:130px;--gap:10px;--glow:17px}
+.lobby-clock{font-family:var(--number);position:absolute;right:56px;top:40px;font-size:26px;color:#a9bac4;font-variant-numeric:tabular-nums}
+/* Upper bodies only: they stand below the names, on both sides of the address */
+.lobby-who{position:absolute;top:712px;width:392px;-webkit-mask:linear-gradient(180deg,#000 38%,transparent 54%);mask:linear-gradient(180deg,#000 38%,transparent 54%)}
+.lobby-who.blue{left:70px;filter:drop-shadow(0 0 26px #3d97f566)}.lobby-who.red{right:70px;filter:drop-shadow(0 0 26px #ee564166)}
+.lobby-door{position:absolute;left:460px;right:460px;top:266px;bottom:28px;display:flex;flex-direction:column;align-items:center;text-align:center}
 /* The white border that scanners need is part of the picture (teacher/joinQr.js). */
-.lobby .qr{width:560px;height:560px;background:#fff;border-radius:20px;overflow:hidden}
+.lobby .qr{width:530px;height:530px;flex:none;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px #04262c,0 0 0 7px #8ff6ff,0 0 56px #38d6e8a6}
 .lobby .qr svg,.mini-qr svg{display:block;width:100%;height:100%}
-.lobby .eyebrow{font-size:28px;color:var(--muted)}
-.lobby h1{font-size:56px;font-weight:800;margin:12px 0 40px;letter-spacing:-.01em}
-.lobby .code{display:flex;flex-direction:column;gap:8px}
-.lobby .code>span:first-child{font-size:30px;margin-bottom:12px;color:var(--muted)}
-#lobby-address{display:flex;align-items:baseline;flex-wrap:wrap;font-family:var(--sys);line-height:1;row-gap:22px;white-space:nowrap}
-#lobby-address b{font-size:120px;font-weight:700}
-#lobby-address .sys{font-size:168px;letter-spacing:.06em;color:var(--alert)}
-#lobby-address.long b{font-size:72px}#lobby-address.long .sys{font-size:104px}
-.lobby .foot{margin-top:28px;font-size:26px;color:var(--muted);display:flex;align-items:center;gap:12px}
-.lobby .teams{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}
-.lobby .team h2{display:flex;align-items:baseline;gap:16px;font-size:30px;margin-bottom:18px}
-.lobby .team h2 .sys{font-size:44px}
-.lobby .team.blue h2{color:var(--blue)} .lobby .team.red h2{color:var(--red)}
-.lobby .names{display:flex;flex-wrap:wrap;gap:10px;max-height:188px;overflow:hidden}
-.lobby .names span{font-size:24px;padding:6px 14px;border-radius:99px;background:var(--surface)}
-.lobby .names.crowd{gap:8px}.lobby .names.crowd span{font-size:21px;padding:4px 12px}  /* 35 students, up to four lines a team */
-.lobby .names span.off{color:var(--faint)}
-.lobby .names span.done{background:var(--raised);box-shadow:inset 0 0 0 1.5px var(--text)}
-.lobby .names span.new{animation:tv-arrive 1.2s ease-out}
-@keyframes tv-arrive{from{box-shadow:inset 0 0 0 2px var(--text);background:var(--raised)}}
+.lobby-how{margin-top:19px;font-size:28px;line-height:1.2;color:#bfeef4}
+#lobby-address{font-size:112px;line-height:1.06;font-weight:800;white-space:nowrap;letter-spacing:-.01em;text-shadow:0 0 34px #2ec7dc99,0 4px 12px #000}
+#lobby-address b{font-size:.62em;font-weight:800}
+#lobby-address span{font-family:var(--number);margin-left:.06em;letter-spacing:.03em;color:#ffd46b;text-shadow:0 0 34px #ffb53f73,0 4px 12px #000}
+/* What the class is waiting for; while the films run the plate fills with those who are done */
+.lobby-state{--done:0%;margin-top:auto;display:flex;height:78px;font-size:29px;white-space:nowrap;color:#e6f2f6;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+.lobby-state b{display:grid;place-items:center;padding:0 44px 0 48px;font-size:36px;font-weight:800;color:#04262c;background:#8ff6ff;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 100%,0 100%);z-index:1}
+.lobby-state span{display:grid;place-items:center;margin-left:-20px;padding:0 54px 0 46px;background:linear-gradient(90deg,#167182 var(--done),#0c222bf2 var(--done))}
+.lobby-state.ready b{color:#231a05;background:#ffd46b}
+.lobby .team{--own:url('../prototype/assets/mark-guardian.webp');--side:#5db0ff;position:absolute;top:288px;width:600px}
+.lobby .team.blue{left:56px}.lobby .team.red{--own:url('../prototype/assets/mark-luddite.webp');--side:#ff7a63;right:56px}
+.lobby .team h2{display:flex;align-items:center;gap:16px;height:72px;margin-bottom:20px;font-size:40px;font-weight:800;color:#fff;border-bottom:4px solid var(--side)}
+.lobby .team h2::before{content:'';flex:none;width:52px;height:52px;background:var(--side);-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+.lobby .team h2 b{margin-left:auto;font-size:30px;font-weight:700;color:#c9d6de}.lobby .team h2 b span{font-family:var(--number);margin-right:.06em;font-size:60px;font-weight:800;color:var(--side);font-variant-numeric:tabular-nums}
+.lobby .team.red h2,.lobby .team.red .names{flex-direction:row-reverse}.lobby .team.red h2 b{margin:0 auto 0 0}
+/* tv.js makes the names of a large class as small as the place needs. */
+.lobby .names{--size:31px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:calc(var(--size)*.34);height:326px;overflow:hidden;font-size:var(--size)}
+.lobby .names span{max-width:100%;padding:.28em .62em .32em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;color:#fff;background:#14304ff2}
+.lobby .team.red .names span{background:#4a211ff2}
+.lobby .team .names span.off{color:#7f8c97;background:#0b151cb3}
+.lobby .team .names span.done{color:#04141a;background:#e4f4f8}
+.lobby .names span.new{animation:tv-arrive 1.1s ease-out}
+@keyframes tv-arrive{from{color:#fff;background:var(--side);transform:translateY(.5em)}40%{background:var(--side);transform:none}}
+@media(prefers-reduced-motion:reduce){.lobby .names span.new{animation:none}}
 
 /* ── 진행 중 ── */
 .board{display:grid;grid-template-rows:auto auto auto 1fr;row-gap:30px}
@@ -138,7 +153,10 @@ h1,h2,p{margin:0}
 /* Until someone clicks the page the browser keeps it silent; the notice clears the away bar */
 .sound-off{position:absolute;left:50%;bottom:8px;z-index:6;transform:translateX(-50%);padding:9px 28px;border-radius:99px;background:var(--text);color:var(--bg);font-size:26px;font-weight:700;white-space:nowrap}
 .sound-off:has(~.away-bar:not([hidden])){bottom:66px}
-.lobby .names span.away{background:var(--danger);color:#fff}
+/* On the waiting screen the foot belongs to the plate: the hint goes to the free corner, and the door makes room for the band. */
+.lobby:not([hidden])~.sound-off{left:56px;bottom:auto;top:32px;transform:none;padding:8px 22px;font-size:24px}
+.stage:has(.away-bar:not([hidden])) .lobby-door{bottom:76px}.stage:has(.away-bar:not([hidden])) .lobby .qr{width:482px;height:482px}
+.lobby .team .names span.away{background:var(--danger);color:#fff}
 /* 마지막 점수 비공개 + 엔딩 상영 */
 .board .era-tile.sealed{justify-content:center;background:var(--panel,#121a24);opacity:.82}
 .board .era-tile.sealed .owner{color:var(--muted)}

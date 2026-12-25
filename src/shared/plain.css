@@ -1,0 +1,6 @@
+/* What is read or typed on the entry screen and on the waiting screen of the TV: square, upright letters.
+   무적해병체 (대한민국 해병대) for names and notes, 세방고딕 (세방그룹) for the large numbers. Both may be used on web pages,
+   but their files may not be handed on, so they are loaded from the font server and never kept in this repository. */
+@font-face{font-family:PlainText;font-weight:400 900;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2502-1@1.0/MarinesBold.woff2') format('woff2')}
+@font-face{font-family:PlainNumber;font-weight:400 900;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/SEBANG_Gothic_Bold.woff') format('woff')}
+:root{--plain:PlainText,'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--number:PlainNumber,var(--plain)}

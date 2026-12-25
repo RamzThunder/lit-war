@@ -23,20 +23,18 @@
     <div id="stage" class="stage">
       <!-- 입장 대기 · 오프닝 상영 -->
       <section id="lobby" class="screen lobby" hidden>
-        <div class="sysline"><span><b>HUMAN ARCHIVE NET</b> · <span id="lobby-sector">기록원 소집</span></span><span><span class="dot live"></span> <span id="lobby-state">대기 중</span> · <span class="clock-now"></span></span></div>
-        <div class="center">
+        <div class="lobby-hall"></div>
+        <img class="lobby-who blue" src="/src/prototype/assets/entry-guardian.webp" alt=""><img class="lobby-who red" src="/src/prototype/assets/entry-luddite.webp" alt="">
+        <h1 id="lobby-logo" class="title flat" aria-label="2030 현대문학사 데이터 점령전"></h1>
+        <span class="lobby-clock clock-now"></span>
+        <div class="lobby-door">
           <div class="qr" id="lobby-qr"></div>
-          <div>
-            <div class="eyebrow">2030 현대문학사 데이터 점령전</div>
-            <h1 id="lobby-title">기록원 접속을 기다리는 중</h1>
-            <div class="code"><span>QR을 찍거나, 주소창에 이렇게 입력하라</span><span id="lobby-address"><b id="lobby-host"></b><span class="sys" id="lobby-code"></span></span></div>
-            <div class="foot"><span class="dot live"></span> <span id="lobby-foot">모두 들어오면 선생님이 오프닝을 시작한다. 영상은 각자 기기에서 나온다.</span></div>
-          </div>
+          <p class="lobby-how">QR 스캔 또는 주소 입력</p>
+          <p id="lobby-address"><b id="lobby-host"></b><span id="lobby-code"></span></p>
+          <div class="lobby-state" id="lobby-state" role="status"><b id="lobby-title"></b><span id="lobby-foot"></span></div>
         </div>
-        <div class="teams">
-          <div class="team blue"><h2><span class="sys" id="count-blue">0</span><span class="team-name" data-team="blue"></span></h2><div class="names" id="names-blue"></div></div>
-          <div class="team red"><h2><span class="sys" id="count-red">0</span><span class="team-name" data-team="red"></span></h2><div class="names" id="names-red"></div></div>
-        </div>
+        <div class="team blue"><h2><span class="team-name" data-team="blue"></span><b><span id="count-blue">0</span>명</b></h2><div class="names" id="names-blue"></div></div>
+        <div class="team red"><h2><span class="team-name" data-team="red"></span><b><span id="count-red">0</span>명</b></h2><div class="names" id="names-red"></div></div>
       </section>
 
       <!-- 진행 중 · 멈춤 · 종료 -->
