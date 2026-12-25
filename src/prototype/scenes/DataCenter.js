@@ -19,7 +19,6 @@ export class DataCenter extends Phaser.Scene {
     });
     // Sabotage overlays are rebuilt whenever the visible room's sabotage list changes.
     this.blockers = this.physics.add.staticGroup();
-    this.overlay = this.add.graphics().setDepth(5);
     this.overlayLabels = [];
     this.sabotageSignature = '';
     this.player = sizeCharacter(this.physics.add.sprite(map.spawn.x, map.spawn.y, this.practiceTeam));
@@ -193,9 +192,9 @@ export class DataCenter extends Phaser.Scene {
     const signature = list.map(s => `${s.kind}:${s.era}`).sort().join('|');
     if (signature === this.sabotageSignature) return;
     this.sabotageSignature = signature;
-    this.blockers.clear(true, true); this.overlay.clear();
+    this.blockers.clear(true, true);
     this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = [];
-    this.overlayLabels = drawSabotages(this, this.overlay, list, d => {
+    this.overlayLabels = drawSabotages(this, list, d => {
       const zone = this.add.zone(d.x + d.width / 2, d.y + d.height / 2, d.width, d.height);
       this.physics.add.existing(zone, true); this.blockers.add(zone);
     });

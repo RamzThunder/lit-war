@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { createTerminalWear } from './terminalWear.js';
 import { map, solids, doorFor, terminalFor } from '../map.js';
 import { archiveDepth } from './archiveDepth.js';
@@ -10,6 +11,8 @@ import serverFloor from '../assets/server-floor.webp';
 import archiveGlass from '../assets/archive-glass.webp';
 import archiveWalls from '../assets/archive-walls.webp';
 import restorationConsole from '../assets/restoration-console.webp';
+import barricade from '../assets/barricade.webp';
+import trap from '../assets/trap.webp';
 
 export function preloadArchive(scene) {
   scene.load.image('server-floor', serverFloor);
@@ -19,6 +22,8 @@ export function preloadArchive(scene) {
   scene.load.image('server-cabinet', serverCabinet);
   scene.load.image('service-door', serviceDoor);
   scene.load.image('drive-case', driveCase);
+  scene.load.image('barricade', barricade);
+  scene.load.image('trap', trap);
 }
 
 // What a console throws on the floor: working, broken or holding a contaminated record.
@@ -137,9 +142,15 @@ export function drawArchive(scene, solid = () => {}) {
 }
 // Barricades and broken terminals of the room on screen. Returns the created labels;
 // `onBarricade` receives each barricaded door rectangle.
-export function drawSabotages(scene, graphics, list, onBarricade = () => {}) {
+export function drawSabotages(scene, list, onBarricade = () => {}) {
   const labels = [];
-  const r = (x, y, w, h, c, a = 1) => graphics.fillStyle(c, a).fillRect(x, y, w, h);
+  // Drawn at four pixels to a world unit; `y` is where the piece meets the floor.
+  const piece = (key, x, y) => {
+    const image = scene.add.image(x, y, key).setOrigin(.5, 1).setScale(1 / 4);
+    image.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    labels.push(image);
+    return image;
+  };
   for (const t of map.terminals) {
     // A broken terminal must be repaired before the contaminated record can be cleansed.
     const broken = list.some(s => s.era === t.era && s.kind === 'broken');
@@ -158,15 +169,13 @@ export function drawSabotages(scene, graphics, list, onBarricade = () => {}) {
   }
   for (const s of list) {
     if (s.kind === 'barricade') {
-      const d = doorFor(s.era);
-      r(d.x - 2, d.y, d.width + 4, d.height, 0x322919);
-      for (let y = d.y; y < d.y + d.height; y += 12) { r(d.x - 2, y, d.width + 4, 6, 0xd7a344); r(d.x - 2, y + 6, d.width + 4, 6, 0x1b2328); }
+      const d = doorFor(s.era), base = d.y + d.height;
       onBarricade(d);
-      labels.push(scene.add.text(d.x + d.width / 2, d.y - 10, '🚧', { fontSize: '12px' }).setOrigin(.5).setDepth(6));
+      piece('barricade', d.x + d.width / 2, base + 4).setDepth(archiveDepth(base));
     } else if (s.kind === 'trap') {
       const t = terminalFor(s.era);
-      labels.push(scene.add.text(t.x + 30, t.y + 6, '🪤', { fontSize: '13px' }).setOrigin(.5).setDepth(6));
-
+      // Set into the floor beside the terminal, on the side an intruder comes from.
+      piece('trap', t.x + (t.x < map.spawn.x ? 46 : -46), t.y + 25).setDepth(FLOOR_LIGHT + .1);
     }
   }
   return labels;

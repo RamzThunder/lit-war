@@ -13,7 +13,6 @@ class Spectator extends Phaser.Scene {
   create() {
     createTextures(this);
     drawArchive(this);
-    this.overlay = this.add.graphics().setDepth(5);
     this.overlayLabels = [];
     this.actors = {};
     this.raid = null;
@@ -24,7 +23,7 @@ class Spectator extends Phaser.Scene {
   show(raid) {
     this.clear();
     this.raid = raid;
-    this.overlayLabels = drawSabotages(this, this.overlay, raid.room ?? []);
+    this.overlayLabels = drawSabotages(this, raid.room ?? []);
     for (const role of ['attacker', 'defender']) {
       const who = raid[role];
       const start = who.player ?? (role === 'attacker' ? map.entry : null);
@@ -64,7 +63,7 @@ class Spectator extends Phaser.Scene {
   clear() {
     for (const { sprite, label } of Object.values(this.actors)) { sprite.destroy(); label.destroy(); }
     this.actors = {}; this.raid = null;
-    this.overlay.clear(); this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = [];
+    this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = [];
     (this.stageParts ?? []).forEach(part => part.destroy()); this.stageParts = [];
   }
   // Staged scene for a last-second era flip: missions record no positions, so this acts it out.
