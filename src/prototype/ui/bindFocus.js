@@ -7,6 +7,7 @@
 //    game is on screen is sent — never where they went. Blips shorter than AWAY_MS are ignored.
 //  - A reload or reconnect drops full screen by itself, so turning it off is only counted
 //    GRACE_MS after the game/opening starts or after connecting (the gate shows at once).
+import { icon } from '../../shared/icons.js';
 export const AWAY_MS = 1500;
 export const GRACE_MS = 10000;
 const GATED_PHASES = new Set(['opening', 'playing']);
@@ -80,10 +81,18 @@ export function bindFocus(state) {
   $('#fs-gate-enter').addEventListener('click', enter);
   gate.addEventListener('cancel', event => event.preventDefault()); // ESC must not dismiss the gate
 
-  const button = $('#fullscreen');
-  const label = () => { button.textContent = document.fullscreenElement ? '⤢ 전체 화면 끄기' : '⛶ 전체 화면'; };
-  if (!supported) { button.hidden = true; return; }
-  button.addEventListener('click', async () => {
+  // Two buttons: a small one over the game and a line of the menu.
+  const buttons = document.querySelectorAll('[data-fullscreen]');
+  const label = () => {
+    const on = Boolean(document.fullscreenElement);
+    for (const button of buttons) {
+      button.innerHTML = icon('full', 22);
+      if (button.className === 'key') button.setAttribute('aria-label', `전체 화면 ${on ? '끄기' : '켜기'}`);
+      else button.insertAdjacentHTML('beforeend', `<span>전체 화면</span><em>${on ? '끄기' : '켜기'}</em>`);
+    }
+  };
+  if (!supported) { for (const button of buttons) button.hidden = true; return; }
+  for (const button of buttons) button.addEventListener('click', async () => {
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); else await enter();
     $('#game').focus({ preventScroll: true });
   });

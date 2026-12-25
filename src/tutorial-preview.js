@@ -29,7 +29,7 @@ export function startTraining(state) {
   const guide = document.createElement('aside');
   guide.className = 'training-guide';
   guide.setAttribute('role','status');
-  document.querySelector('#game').append(guide);
+  document.querySelector('.top-news').append(guide);   // One column with the news: neither can cover the other.
   const heading = document.createElement('strong');
   const instruction = document.createElement('span');
   guide.append(heading, instruction);
@@ -38,7 +38,7 @@ export function startTraining(state) {
     instruction.textContent = text;
     guide.getAnimations().forEach(animation => animation.cancel());
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      guide.animate([{ top: '50%', opacity: .5 }, { top: '50%', opacity: 1, offset: .75 }, { top: '24%', opacity: 1 }], { duration: 2400 });
+      guide.animate([{ transform: 'translateY(24vh)', opacity: .5 }, { transform: 'translateY(24vh)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 2400 });
   }
   let phase = 'move';
   const start = { ...state.correction };
@@ -78,12 +78,12 @@ export function startTraining(state) {
         `③ 배선 복원 · 왼쪽에서 작가 한 명을 누르고, 오른쪽에서 그 작가의 작품을 눌러라. 세 쌍을 연결하면 완료다.${round.mistakes ? '' : ` 실수 없이 깨면 +${FLAWLESS_POINTS}점을 더 받는다.`}`;
     }
   };
-  document.querySelector('#open-join').hidden = true;
-  document.querySelector('#fullscreen').hidden = true;
-  const nav = document.querySelector('.s-net');
+  // The exercise is short and has its own way out: no menu, no full screen.
+  const nav = document.querySelector('.keys');
+  nav.replaceChildren();
   function button(label, fn) {
     const el = document.createElement('button');
-    el.className = 's-join'; el.textContent = label; el.onclick = fn; nav.append(el);
+    el.className = 'key-word'; el.textContent = label; el.onclick = fn; nav.append(el);
   }
   function exit() {
     if (parent !== window) parent.postMessage('training-exit', location.origin);
@@ -95,7 +95,7 @@ export function startTraining(state) {
     picker.className = 'training-team'; picker.setAttribute('role', 'group'); picker.setAttribute('aria-label', '연습할 진영');
     for (const team of ['blue', 'red']) {
       const el = document.createElement('button');
-      el.type = 'button'; el.className = `s-join ${team}`; el.textContent = TEAM_INFO[team].short;
+      el.type = 'button'; el.className = `key-word ${team}`; el.textContent = TEAM_INFO[team].short;
       const current = (team === 'red') === red;
       el.setAttribute('aria-pressed', String(current));
       el.onclick = () => {

@@ -1,8 +1,8 @@
-import { ERAS, eraLabel } from '../minigames/wiring.js';
-import { CLEANSE_POINTS, MAX_TRAP_ERAS } from '../../shared/rules.js';
+import { eraLabel } from '../minigames/wiring.js';
+import { CLEANSE_POINTS } from '../../shared/rules.js';
 import { josa } from '../../shared/josa.js';
 import { SETTLE_MS } from './bindMistakes.js';
-// Contamination alert (bait for Luddites, cleansing for Guardians) and the Guardian trap picker.
+// Contamination alert: bait for Luddites, cleansing for Guardians.
 // Every outcome ends on the true record, so a fake is never the last thing a student sees.
 export function bindContam(state) {
   const $ = selector => document.querySelector(selector);
@@ -92,36 +92,4 @@ export function bindContam(state) {
     finish(detail.correct ? `정화 성공 +${detail.points}` : '틀렸다. 오염은 지워졌지만 점수는 없다. 진짜 기록을 확인하라.', detail.truth);
   });
   state.events.addEventListener('raid', close);
-
-  // Guardian trap picker. The server decides (another Guardian may take the era or the last
-  // place first), so the message follows its answer instead of the click.
-  const trapDialog = $('#trap');
-  let asked;
-  const ask = era => { asked = era; $('#trap-feedback').textContent = '확인 중…'; state.setTrap(era); };
-  $('#trap-eras').replaceChildren(...ERAS.map(era => {
-    const button = document.createElement('button');
-    button.type = 'button'; button.dataset.era = era;
-    button.append(eraLabel(era), document.createElement('small'));
-    button.addEventListener('click', () => ask(era));
-    return button;
-  }));
-  $('#trap-clear').addEventListener('click', () => ask(null));
-  $('#close-trap').addEventListener('click', () => trapDialog.close());
-  trapDialog.addEventListener('close', () => $('#game').focus({ preventScroll: true }));
-  $('#use-trap').addEventListener('click', () => { asked = undefined; $('#trap-feedback').textContent = ''; trapDialog.showModal(); });
-  state.events.addEventListener('notice', ({ detail }) => { if (trapDialog.open && asked !== undefined && detail.tone === 'warn') { asked = undefined; $('#trap-feedback').textContent = detail.message; } });
-  state.events.addEventListener('raid', () => { if (trapDialog.open) trapDialog.close(); });
-  state.subscribeSession(() => {
-    const trap = state.me?.trap ?? null, traps = state.me?.traps ?? [];
-    const full = !trap && traps.length >= MAX_TRAP_ERAS;
-    trapDialog.querySelectorAll('[data-era]').forEach(b => {
-      const mine = b.dataset.era === trap, set = traps.find(t => t.era === b.dataset.era);
-      b.setAttribute('aria-pressed', String(mine));
-      b.disabled = !mine && (Boolean(set) || full);
-      b.querySelector('small').textContent = mine ? '내 함정' : set ? `함정 · ${set.by}` : '';
-    });
-    $('#trap-count').textContent = `우리 팀 함정 ${traps.length} / ${MAX_TRAP_ERAS}${full ? ' · 하나가 터지면 다시 놓을 수 있다' : ''}`;
-    $('#trap-clear').disabled = !trap;
-    if (asked !== undefined && asked === trap) { $('#trap-feedback').textContent = trap ? `${eraLabel(trap)}에 함정을 놓았다. 우리 팀 모두의 ${eraLabel(trap)} 단말기를 지킨다.` : '함정을 거뒀다.'; asked = undefined; }
-  });
 }

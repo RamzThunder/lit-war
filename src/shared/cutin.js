@@ -15,6 +15,7 @@ const PICTURES = {
   blue: { attack: blueAttack, hit: blueHit, win: blueWin, dodge: blueDodge, sabotage: blueSabotage, trap: blueTrap },
   red: { attack: redAttack, hit: redHit, win: redWin, dodge: redDodge, sabotage: redSabotage },
 };
+export const pictureOf = (team, face) => PICTURES[team]?.[face];
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
 const GATHER_MS = 80;
 

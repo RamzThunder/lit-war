@@ -1,8 +1,8 @@
-import { MAX_PLAYERS } from '../../shared/rules.js';
 export function bindSession(state) {
   const dialog = document.querySelector('#join-room');
   const error = document.querySelector('#join-feedback');
-  document.querySelector('#open-join').addEventListener('click', () => dialog.showModal());
+  // From the menu, and for whoever practises alone straight from the screen.
+  for (const button of ['#open-join', '#solo-join']) document.querySelector(button).addEventListener('click', () => dialog.showModal());
   document.querySelector('#cancel-join').addEventListener('click', () => dialog.close());
   document.querySelector('#leave-room').addEventListener('click', () => { state.leave(); dialog.close(); });
   document.querySelector('#join-form').addEventListener('submit', event => {
@@ -15,9 +15,6 @@ export function bindSession(state) {
   });
   let wasConnected = false;
   state.subscribeSession(session => {
-    document.querySelector('#connection-label').textContent = session.online ? session.status : 'LOCAL SESSION';
-    document.querySelector('#connection-mode').textContent = session.online ? `${session.room} · ${session.players.size}/${MAX_PLAYERS}명` : '싱글플레이';
-    document.querySelector('#open-join').textContent = session.online ? '접속 관리' : '교실 입장';
     document.querySelector('#leave-room').hidden = !session.online;
     error.textContent = session.online ? session.status : '';
     if (session.connected && !wasConnected && dialog.open) dialog.close();

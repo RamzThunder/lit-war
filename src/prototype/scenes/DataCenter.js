@@ -11,6 +11,7 @@ import { IdleMotions } from './idleMotions.js';
 import { Recommender } from '../recommend.js';
 const SHOCK_RANGE = 40;
 const NAME_STYLE = { fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 4, padding: { x: 3, y: 1 } };
+const HUD = [66, 66];   // CSS pixels taken by the HUD at the top and at the bottom, without its shade (ui/hud.css).
 export class DataCenter extends Phaser.Scene {
   constructor(state, updateContext, touch) { super('DataCenter'); this.state = state; this.updateContext = updateContext; this.touch = touch; this.direction = 'down'; }
   preload() { preloadCharacters(this); preloadArchive(this); }
@@ -117,12 +118,17 @@ export class DataCenter extends Phaser.Scene {
       // and larger come closer, 2.5x, or an ordinary screen has too few dots for a face.
       const short = Math.min(this.scale.width, this.scale.height) / dots;
       camera.setZoom(dots * (short >= 525 ? 2.5 : Math.max(1, Math.min(2, Math.floor(short / 230 * 2) / 2))));
-      const width = Math.max(camera.displayWidth, map.width);
-      const height = Math.max(camera.displayHeight, map.height);
-      camera.setBounds((map.width - width) / 2, (map.height - height) / 2, width, height);
+      // The HUD lies over the picture: a little more than the map can be scrolled, so that nobody stands under it.
+      const [wide, tall] = [this.scale.width / dots, this.scale.height / dots], size = tall <= 480 ? .7 : wide >= 1700 && tall >= 900 ? 1.25 : 1;
+      const [above, below] = this.hud = HUD.map(pixels => pixels * size * dots / camera.zoom);
+      const width = Math.max(camera.displayWidth, map.width), whole = above + map.height + below;
+      const height = Math.max(camera.displayHeight, whole);
+      camera.setBounds((map.width - width) / 2, -above - (height - whole) / 2, width, height);
+      // On a phone held on its side the news reaches down to the middle: whoever plays stands a little lower.
+      camera.setFollowOffset(0, size < 1 ? 14 : 0);
     };
-    resize(); this.scale.on('resize', resize);
     this.cameras.main.startFollow(this.player, true, 1, 1);
+    resize(); this.scale.on('resize', resize);
     this.events.once('shutdown', () => {
       this.unsubscribe(); this.scale.off('resize', resize); this.game.events.off('blur', this.resetInput);
       this.state.events.removeEventListener('raid', onRaid); this.state.events.removeEventListener('raid-end', onRaidEnd); this.state.events.removeEventListener('shock', onShock);
@@ -156,31 +162,35 @@ export class DataCenter extends Phaser.Scene {
     else if (target.action === 'open') this.state.openTerminal(target.era, at);
     else this.state.openRepair(target.kind, target.era, at);
   }
-  drawRecommendation(recommend, time, hidden) {
+  // `busy`: something is in reach, so nothing points away from it.
+  drawRecommendation(recommend, time, hidden, busy) {
     const terminal = recommend && terminalFor(recommend.era);
-    const show = Boolean(terminal) && !hidden;
-    this.recArrow.setVisible(show); this.recLabel.setVisible(show);
-    if (!show) return;
     const color = this.state.me?.team === 'red' ? 0xff7a66 : 0x55adff;
     const view = this.cameras.main.worldView;
-    const goal = { x: terminal.x, y: terminal.y - 8 };
-    const margin = 20;
-    const pulse = .8 + .2 * Math.sin(time / 260);
-    this.recArrow.clear().fillStyle(color, pulse).lineStyle(1.5, 0x08121b, .9);
-    if (Phaser.Geom.Rectangle.Contains(Phaser.Geom.Rectangle.Inflate(Phaser.Geom.Rectangle.Clone(view), -margin, -margin), goal.x, goal.y)) {
-      // On screen: a downward arrow bobbing above the console.
-      const y = terminal.y - 50 + Math.sin(time / 220) * 3;
+    const goal = terminal && { x: terminal.x, y: terminal.y - 8 };
+    const margin = 20, [above, below] = this.hud.map(room => room * 1.45);
+    const area = new Phaser.Geom.Rectangle(view.x + margin, view.y + above, view.width - margin * 2, view.height - above - below);
+    const near = Boolean(goal) && area.contains(goal.x, goal.y), show = Boolean(goal) && !hidden && (near || !busy);
+    this.recArrow.setVisible(show); this.recLabel.setVisible(show);
+    if (!show) return;
+    this.recArrow.clear().fillStyle(color, .8 + .2 * Math.sin(time / 260)).lineStyle(1.5, 0x08121b, .9);
+    if (near) {
+      // On screen: a downward arrow bobbing above the console, its words beside it where the HUD begins.
+      const y = Math.max(terminal.y - 50, Math.min(area.top + 6, terminal.y - 32)) + Math.sin(time / 220) * 3, tight = y - 24 < area.top;
       this.recArrow.setPosition(terminal.x, y).setRotation(Math.PI / 2);
-      this.recLabel.setText('추천').setPosition(terminal.x, y - 15);
+      this.recLabel.setText('추천'); this.recLabel.setPosition(terminal.x + (tight ? 12 + this.recLabel.displayWidth / 2 : 0), tight ? y : y - 15);
     } else {
       // Off screen: an arrow on the screen edge pointing straight at the terminal.
       const cx = view.centerX, cy = view.centerY;
       const dx = goal.x - cx, dy = goal.y - cy;
-      const halfW = view.width / 2 - margin, halfH = view.height / 2 - margin;
+      const halfW = area.width / 2, halfH = dy < 0 ? cy - area.top : area.bottom - cy;
       const scale = Math.min(halfW / Math.abs(dx || 1e-6), halfH / Math.abs(dy || 1e-6));
       const x = cx + dx * scale, y = cy + dy * scale, angle = Math.atan2(dy, dx);
       this.recArrow.setPosition(x, y).setRotation(angle);
-      this.recLabel.setText(`추천 ${recommend.era}`).setPosition(x - Math.cos(angle) * 22, y - Math.sin(angle) * 14);
+      // Its words stand behind it, just far enough not to lie on it.
+      const label = this.recLabel.setText(`추천 ${recommend.era}`), c = Math.abs(Math.cos(angle)) || 1e-6, s = Math.abs(Math.sin(angle)) || 1e-6;
+      const away = Math.min((label.displayWidth / 2 + 7 * c + 8 * s + 2) / c, (label.displayHeight / 2 + 7 * s + 8 * c + 2) / s);
+      label.setPosition(x - Math.cos(angle) * away, y - Math.sin(angle) * away);
     }
     this.recArrow.fillTriangle(11, 0, -7, -8, -7, 8).strokeTriangle(11, 0, -7, -8, -7, 8);
   }
@@ -275,7 +285,7 @@ export class DataCenter extends Phaser.Scene {
       this.objectHint.setPosition(anchor.x + (door ? door.width / 2 : 0), anchor.y - (door ? 17 : 28));
     }
     const recommend = this.recommender.update(this.state);
-    this.drawRecommendation(recommend, time, open || modal);
+    this.drawRecommendation(recommend, time, open || modal, Boolean(target));
     const context = { open, target, raid, inRange, recommend };
     this.updateContext(context); this.touch?.update(context);
   }

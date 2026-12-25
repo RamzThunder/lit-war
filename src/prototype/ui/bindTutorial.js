@@ -1,5 +1,5 @@
 import './tutorial.css';
-export function bindTutorial(state) {
+export function bindTutorial(state, menu) {
   const frame = document.createElement('iframe');
   frame.title = '기록실 조작 연습';
   const host = document.createElement('dialog');
@@ -27,10 +27,7 @@ export function bindTutorial(state) {
       const callback = done; close(); callback?.();
     }
   });
-  const help = document.createElement('button');
-  help.textContent = '조작 안내'; help.className = 's-join';
-  document.querySelector('.s-net').prepend(help);
-  help.onclick = () => { if (!state.raid) start(); };
+  menu.add('help', '조작 안내', () => { if (!state.raid) start(); });
 
   state.events.addEventListener('raid', close);
   return { start, cancel: () => close(), get active() { return host.open; } };

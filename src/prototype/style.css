@@ -3,28 +3,19 @@
 /* Wiring terminal: equal-height ports keep cables aligned at every width. */
 dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}[hidden]{display:none!important}@media(max-width:480px){.dialog-body{padding:22px 16px}.dialog-body h2{font-size:20px}}
 
-#open-join{background:#1a393b;border:1px solid #52897e;color:#a8e2d1;padding:9px 13px;white-space:nowrap;cursor:pointer}#connection-label{color:#82cdb9}.connection #connection-mode{color:#91a7b2}#join-room label{display:block;margin:22px 0 8px;color:#a6c1c9;font-size:12px}#join-room input{width:100%;padding:13px;border:1px solid #415e6a;background:#0d1d28;color:#deefee;font:inherit}#room-code{text-transform:uppercase}#join-submit,#leave-room{width:100%;padding:14px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer;margin-top:12px}#leave-room{background:#213641;color:#c8dee1}#join-feedback{min-height:22px;margin-top:12px;color:#d7bc87}@media(max-width:700px){header{gap:12px}.connection{display:none}#open-join{margin-left:auto;font-size:11px}.brand-sub{display:none}}
-/* Teams, scoreboard, HUD, raids, repair and sabotage (prototype 03). */
-.scoreboard{width:330px;flex-shrink:0}.scoreboard-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:#a2b5bd;margin-bottom:8px}.scoreboard-head b{font:15px monospace}.scoreboard-head b.blue,.board-owner.blue{color:#8fc3ff}.scoreboard-head b.red,.board-owner.red{color:#ff9a8f}.board-row{display:grid;grid-template-columns:64px 1fr 92px;align-items:center;gap:8px;font-size:11px;color:#9cb2bb;margin-top:5px}.board-bar{height:6px;background:#293b44;position:relative;overflow:hidden}.board-bar>i{position:absolute;inset:0 auto 0 0;background:#7cdec5;transition:width .25s}.board-bar.versus{background:#c65f58}.board-bar.versus>i{background:#5c97e0}.board-owner{text-align:right;font:10px monospace;color:#7f95a3}
-#interaction kbd{color:#0d2b29;background:#89dfc8;border-color:#89dfc8;margin-right:8px}
+#join-room label{display:block;margin:22px 0 8px;color:#a6c1c9;font-size:12px}#join-room input{width:100%;padding:13px;border:1px solid #415e6a;background:#0d1d28;color:#deefee;font:inherit}#room-code{text-transform:uppercase}#join-submit,#leave-room{width:100%;padding:14px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer;margin-top:12px}#leave-room{background:#213641;color:#c8dee1}#join-feedback{min-height:22px;margin-top:12px;color:#d7bc87}@media(max-width:700px){header{gap:12px}.connection{display:none}.brand-sub{display:none}}
 .shake{animation:shake .35s}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.sabotage-map{position:relative;aspect-ratio:3/2;margin:18px 0 6px;background:#17232e;border:1px solid #33454f}.map-block{position:absolute;background:#0b141c}.map-spot{position:absolute;border:1px dashed #d9a441;background:#3a2a1255;color:#ffe2a8;cursor:pointer;font-size:14px;padding:0;display:grid;place-items:center}.map-spot.broken{border-color:#e06a5f;background:#3d1a1a55}.map-spot:hover:not(:disabled){background:#d9a44155}.map-spot.broken:hover:not(:disabled){background:#e06a5f55}.map-spot:disabled{cursor:default;opacity:.35}.map-spot.taken{opacity:1;border-style:solid;background:#5b1f24}.map-era{position:absolute;transform:translate(-50%,-50%);font-size:10px;color:#8aa9ad;pointer-events:none;white-space:nowrap}#sabotage-feedback{min-height:22px;margin-top:8px;color:#d7bc87}
-@media(max-width:700px){.scoreboard{width:100%}.heading{flex-direction:column}.board-row{grid-template-columns:56px 1fr 80px}}
-.board-bar>i{height:auto;box-shadow:none}.map-block{display:block;box-shadow:none}
 /* Touch controls (phones/tablets). */
 #touch-controls{position:absolute;inset:auto 0 0 0;height:0;z-index:5}#joystick{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border-radius:50%;background:#0d1d28aa;border:2px solid #4d7a7b88;touch-action:none;-webkit-user-select:none;user-select:none}#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#8adcc6cc;box-shadow:0 2px 10px #0008;pointer-events:none}#touch-action{position:absolute;right:18px;bottom:28px;width:86px;height:86px;border-radius:50%;border:2px solid #4d7a7b;background:#16303acc;color:#7f95a3;font-weight:bold;font-size:17px;touch-action:none;-webkit-user-select:none;user-select:none}#touch-action.ready{background:#8adcc6;color:#102c2b;border-color:#bff3e3}#touch-action.repair{background:#e0b23c;color:#2a1d00;border-color:#ffe39a}#touch-action.shock{background:#ffd34d;color:#2b1d00;border-color:#fff1b0;box-shadow:0 0 18px #ffd34d88}#touch-action.idle{background:#3a2a12cc;color:#d9b77a}#touch-action:disabled{opacity:.5}
-body.touch #interaction{bottom:auto;top:62px}body.touch .game-caption,body.touch .controls{display:none}body.touch #game{height:max(62vh,360px)}#game{touch-action:none}
+body.touch .game-caption,body.touch .controls{display:none}body.touch #game{height:max(62vh,360px)}#game{touch-action:none}
 @media(max-width:700px){body.touch .heading>div:first-child,body.touch .context,body.touch footer{display:none}body.touch main{padding:10px 12px 12px}body.touch .heading{margin-bottom:10px}body.touch .board-row{margin-top:2px;font-size:10px}body.touch .scoreboard-head{margin-bottom:4px}body.touch .game-top{display:none}body.touch .world-label{display:none}body.touch #game{height:calc(100dvh - 300px);min-height:340px}header{gap:10px}.brand>b{font-size:26px}}
 .mission-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.mission-choices button{background:#1b3540;color:#d0e6e3;border:1px solid #4d7279;padding:15px 6px;cursor:pointer}.mission-choices button:disabled{opacity:.45;cursor:default}.mission-choices button.hit{background:#263934;color:#88d8ba}.identity-options{display:grid;gap:8px;margin:14px 0}.identity-options label{display:block;background:#1b3540;border:1px solid #4d7279;padding:12px;cursor:pointer}.identity-options input{accent-color:#8adcc6}#identity-swipe{width:100%;height:40px;accent-color:#8adcc6;touch-action:pan-y}#identity-progress{min-height:22px}
 
-.lesson-chip{padding:5px 10px;border:1px solid #5a6e3a;background:#1d2a14;color:#d6f0a8;font:13px monospace;font-weight:bold}.lesson-chip.lobby,.lesson-chip.paused{border-color:#8a7a3c;background:#2b2612;color:#f2dc9a}.lesson-chip.ended{border-color:#6a3a3a;background:#2b1414;color:#ffc9c2}
 
-.lesson-chip.alert{border-color:#b07ae8;background:#2a1440;color:#e5ccff;animation:alertPulse 1s infinite alternate}@keyframes alertPulse{to{box-shadow:0 0 12px #b07ae8aa}}@media(prefers-reduced-motion:reduce){.lesson-chip.alert{animation:none}}
 .contam-card{margin:16px 0;padding:14px;border:1px solid #6b4a92;background:#1c1230;font-size:15px;line-height:1.7}.contam-card .fake{color:#e5ccff;text-decoration:line-through wavy #c77dff}.contam-card .unknown{color:#f2dc9a}.contam-card .tag{display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#4a2a6a;color:#e5ccff}
 .contam-card.truth{border-color:#4c9989;background:#12302b}.contam-card.truth b{color:#9ff0d6}
 #contam-options button{min-width:120px}#contam-options button.picked{outline:2px solid #e5ccff}
-#contam-done,#trap-clear{width:100%;padding:12px;margin-top:12px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer}#trap-clear{background:#213641;color:#c8dee1}
-.trap-eras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}@media(max-width:480px){.trap-eras{grid-template-columns:repeat(2,minmax(0,1fr))}}.trap-eras button{padding:12px 6px;border:1px solid #3d5966;background:#172b38;color:#cfe0e6;cursor:pointer}.trap-eras button[aria-pressed=true]{border-color:#5c97e0;background:#13284a;color:#bcd8ff;font-weight:bold}.trap-eras button:disabled{cursor:default;color:#8ba1ab}.trap-eras small{display:block;min-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px;font-size:11px;color:#8fb4e6}#trap-clear:disabled{opacity:.42;cursor:default}.trap-count{margin-top:14px;color:#bcd8ff;font-weight:bold}#trap .dialog-body>p+p{margin-top:8px}
+#contam-done{width:100%;padding:12px;margin-top:12px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer}
 #contam-options .contam-card{grid-column:1/-1;margin:0}
 /* Team opening video: full screen over the game; the timer is stopped meanwhile. */
 .opening{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000}
@@ -36,65 +27,16 @@ body.touch #interaction{bottom:auto;top:62px}body.touch .game-caption,body.touch
 .opening-wait p{font-size:16px;color:#a6bcc6}.opening-wait span{font:20px monospace;color:#86d8c0}
 .opening-loading{position:absolute;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(420px,80vw)}.opening-loading strong{font-size:22px;color:#e6f2f0}.opening-track{width:100%;height:12px;background:#22323b;border:1px solid #42635f}.opening-track i{display:block;height:100%;width:0;background:#8adcc6;transition:width .2s}.opening-loading span{font:18px monospace;color:#86d8c0}
 /* ───────────── 학생 화면 v2 (docs/design/v2/student-*) ─────────────
-   위 44px 띠 · 게임 전체 · 아래 64px 띠. 배치는 진영 공통이고 바깥 틀만 바뀐다:
+   게임 그림이 화면 전체를 채우고 HUD(ui/hud.css)는 그 위에 뜬다. 배치는 진영 공통이고 색만 바뀐다:
    보존관 = 밝은 HUMAN 공식 단말기, 러다이트 = 어두운 비인가 접속 단말기, 혼자 연습 = 어두운 기본. */
 body{background:var(--bg);font-family:var(--ui);word-break:keep-all;
   --shell:#141a22;--shell-text:var(--text);--shell-muted:var(--muted);--shell-line:var(--line);--shell-raised:var(--raised);--side:#8792a3;--side-dim:#8792a31f}
 body[data-team=blue]{--shell:#eef4f6;--shell-text:#13212e;--shell-muted:#5b6b7a;--shell-line:#cfdbe2;--shell-raised:#ffffff;--side:#1f7fe0;--side-dim:#1f7fe01a}
 body[data-team=red]{--side:var(--red);--side-dim:var(--red-dim)}
-.s-app{height:100vh;height:100dvh;display:grid;grid-template-rows:44px minmax(0,1fr) 64px;overflow:hidden}
-.s-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:0 18px;background:var(--shell);color:var(--shell-text);box-shadow:inset 0 -2px 0 var(--side);position:relative;z-index:2}
-.s-who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--shell-muted);min-width:0;white-space:nowrap}
-.s-mark{font-family:var(--sys);font-weight:700;letter-spacing:.2em;color:var(--shell-text)}
-.s-terminal{overflow:hidden;text-overflow:ellipsis}
-.s-badge{font-weight:700;font-size:14px;padding:3px 10px;border-radius:6px;background:var(--side-dim);color:var(--side)}
-.s-clock{display:flex;align-items:baseline;gap:10px;color:var(--shell-text)}
-.s-clock b{font-size:24px;line-height:1}
-.s-clock span{font-size:13px;color:var(--shell-muted)}
-.s-clock.paused b,.s-clock.ended b{color:var(--shell-muted)}
-.s-net{justify-self:end;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--shell-muted);white-space:nowrap}
-.s-net a{color:var(--shell-muted)}
-.s-room{color:var(--shell-text)}
-.s-conn{display:inline-flex;align-items:center;gap:6px}.s-conn::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--side)}
-.s-join{font:inherit;font-weight:700;font-size:13px;border:0;border-radius:var(--r-sm);padding:6px 12px;cursor:pointer;background:var(--shell-raised);color:var(--shell-text);box-shadow:inset 0 0 0 1px var(--shell-line)}
-body:not([data-team=solo]) .s-solo-only{display:none}
-
-.s-game{position:relative;min-height:0;background:#101b25}
-.s-game #game{height:100%;position:relative;overflow:hidden;outline:none}
-.s-chip{position:absolute;z-index:3;background:#0c1016e0;color:var(--text);border-radius:10px;backdrop-filter:blur(4px);font-size:14px}
-.s-room-chip{left:16px;top:14px;padding:8px 14px;pointer-events:none}
-.s-map{right:16px;top:14px;padding:10px 12px;pointer-events:none}
-.s-map-head{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:6px}
-.s-map-head b{font-family:var(--sys);font-weight:700}
-.s-map-cells{display:grid;grid-template-columns:repeat(4,30px);gap:4px 6px}
-.s-cell{height:20px;border-radius:4px;background:var(--line);font-family:var(--sys);font-size:10px;text-align:center;line-height:20px;color:var(--muted)}
-.s-cell.blue{background:var(--blue);color:#06203f}.s-cell.red{background:var(--red);color:#3b0a05}
-.s-cell.tie{background:repeating-linear-gradient(90deg,var(--blue) 0 6px,var(--red) 6px 12px);color:#fff}
-.s-cell.close{box-shadow:0 0 0 2px var(--alert)}
-.s-cell.recommended{outline:2px solid #fff;outline-offset:2px;animation:rec-pulse 1.2s ease-in-out infinite alternate}
-@keyframes rec-pulse{from{outline-color:#ffffff}to{outline-color:#ffffff55}}
-@media (prefers-reduced-motion:reduce){.s-cell.recommended{animation:none}}
-#interaction{bottom:20px;background:#0c1016e0;border:0;border-radius:10px;padding:10px 16px;font-size:15px;color:var(--text);display:flex;align-items:center;gap:10px}
-#interaction kbd{margin:0;background:var(--side);color:#fff;border:0;box-shadow:none}
-body[data-team=solo] #interaction kbd{background:var(--text);color:var(--bg)}
-
-/* 러다이트: 주사선 · 어긋난 글자 · 각진 모서리 */
-body[data-team=red] .s-top,body[data-team=red] .s-hud{background-image:repeating-linear-gradient(0deg,#ff6f610a 0 1px,transparent 1px 3px)}
-body[data-team=red] .s-mark{color:var(--red);letter-spacing:.08em;text-shadow:1px 0 #5ea8ff66,-1px 0 #ff6f6188}
-body[data-team=red] .s-chip,body[data-team=red] .s-join,body[data-team=red] kbd{border-radius:2px}
-/* 좁은 화면(휴대폰·작은 태블릿) */
-@media(max-width:760px){
-  .s-app{grid-template-rows:auto minmax(0,1fr) auto}
-  .s-top{grid-template-columns:1fr auto;padding:8px 12px;row-gap:6px}.s-terminal,.s-solo-only,.s-conn{display:none}.s-net{grid-column:1/-1;justify-self:stretch;justify-content:space-between}
-  .s-clock{grid-row:1;grid-column:2}
-}
-/* v2: neutralise legacy colours that use ID selectors */
-.s-net #open-join{margin:0;font-size:13px;padding:6px 12px;background:var(--shell-raised);color:var(--shell-text);border:0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--shell-line)}
-.s-net #connection-label{color:var(--shell-muted)}
-.s-badge.blue,.s-badge.red{border:0}
-@media(max-width:760px){
-  .s-map{display:none}
-}
+.s-app{height:100vh;height:100dvh;overflow:hidden}
+.s-game{position:relative;height:100%;background:#101b25}
+.s-game #game,body.touch .s-game #game{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;outline:none}
+.s-game #game canvas{position:absolute;inset:0}
 /* Full-screen gate: top-layer dialog so it also covers mini-game windows and the opening */
 #fs-gate.fs-gate{width:min(520px,calc(100% - 32px));padding:36px 32px 32px;border:0;border-radius:16px;background:var(--shell);color:var(--shell-text);text-align:center;box-shadow:0 30px 80px #000c}
 #fs-gate::backdrop{background:#05080ce6;backdrop-filter:blur(6px)}
@@ -106,26 +48,6 @@ body[data-team=red] .s-chip,body[data-team=red] .s-join,body[data-team=red] kbd{
 #fs-gate-enter{margin-top:24px;width:100%;padding:14px;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:var(--r-sm);cursor:pointer;background:var(--side);color:#fff}
 body[data-team=solo] #fs-gate-enter{background:var(--text);color:var(--bg)}
 
-#interaction.shock-prompt, body.touch #interaction.shock-prompt {
-  top: 54%; bottom: auto; left: 50%; transform: translate(-50%, -50%);
-  background: #132439ef; color: #edf7ff; border: 1px solid #6997be; pointer-events: none;
-}
-#interaction.shock-prompt kbd { background: #253e58; color: #edf7ff; border: 1px solid #8fb9db; padding: 0 7px; }
-
-/* Keep the canvas's previous pixel width out of the grid's intrinsic size on resize. */
-.s-app { width:100%; grid-template-columns:minmax(0,1fr); }
-.s-game, .s-top, .s-hud { min-width:0; }
-.s-game #game, body.touch .s-game #game { width:100%; height:100%; min-height:0; }
-.s-game #game canvas { position:absolute; inset:0; }
-.s-net { grid-column:-2/-1; }
-@media(max-width:900px) {
-  .s-app { grid-template-rows:auto minmax(0,1fr) auto; }
-  .s-top { grid-template-columns:minmax(0,1fr) auto; padding:6px 10px; }
-  .s-net { grid-column:1/-1; justify-self:stretch; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
-}
-@media(max-width:480px) {
-  .s-map { top:8px; right:8px; }
-}
 /* 게임 종료: 학생 화면을 덮고 TV로 시선을 보낸다 */
 #game-over.game-over{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:24px;border:0;background:#070b12;color:#edf1f6;place-items:center;overflow:auto}
 #game-over[open]{display:grid}#game-over::backdrop{background:#070b12}

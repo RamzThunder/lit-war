@@ -1,4 +1,4 @@
-.training-guide { position:absolute; z-index:3; top:24%; left:50%; transform:translate(-50%,-50%); width:max-content; max-width:min(440px,82%); padding:10px 16px; text-align:center; background:#102030ef; color:#f1f9ff; border:1px solid #81d9bd; border-radius:8px; pointer-events:none; }
+.training-guide { width:max-content; max-width:min(440px,82%); padding:10px 16px; text-align:center; background:#102030ef; color:#f1f9ff; border:1px solid #81d9bd; border-radius:8px; pointer-events:none; }
 .training-guide strong,.training-guide span { display:block; }
 .training-guide span { font-size:13px; line-height:1.5; }
 /* Always two lines high, so a shorter hint does not move the mission buttons. */
@@ -9,3 +9,8 @@
 .training-team button[aria-pressed=false] { opacity:.55; }
 .training-team button[aria-pressed=true].blue { background:#2f7fd8; color:#fff; box-shadow:none; }
 .training-team button[aria-pressed=true].red { background:#d8493a; color:#fff; box-shadow:none; }
+/* No room beside the score on phones: the buttons stand under it, or are smaller. The guide says what happened, so the
+   news goes, and in a chase the buttons too: whoever runs has to be seen. */
+@media(max-width:900px),(max-height:480px) { .top-news .news-place { display:none !important; } }
+@media(max-width:900px) and (min-height:481px) { .s-game { --top:138px !important; } .keys { top:92px; right:8px; } .key-word { height:36px; padding:0 14px; font-size:13px; } #game:has(#raid-banner:not([hidden])) .keys { opacity:0; pointer-events:none; } }
+@media(max-height:480px) { .keys .key-word { height:34px; padding:0 10px; font-size:12px; } .training-team { gap:3px; } .training-guide { max-width:580px; padding:6px 14px; } .training-guide span { font-size:12px; } }

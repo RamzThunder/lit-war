@@ -65,7 +65,7 @@ body.touch #game .cutin-scene{--h:min(46cqh,66cqw,var(--cut-cap,460px));bottom:a
 }
 
 /* Phones on their side: too low a band for two lines, so the note sits on its upper edge. */
-@container (min-width:561px) and (max-height:340px){
+@container (min-width:561px) and (max-height:480px){
   .cutin-words{top:41%;height:54%}
   .cutin-words b{font-size:calc(var(--h)*.22)}
   .cutin-note{margin-bottom:.45em}

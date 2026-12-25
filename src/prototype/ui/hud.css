@@ -1,10 +1,73 @@
-/* News over the game (bindNews.js, bindHud.js) and the bar below it. Every kind of news has one place.
-   Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutin.css). */
+/* The HUD: nothing but the game's picture behind it, no bars. Top: the student's plate, the state of the match,
+   two buttons. Bottom: progress to the next right, and the slots. Between them the news (bindNews.js, bindHud.js),
+   where every kind has one place. Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutin.css).
+   --top, --foot: the room the HUD takes there, for whatever has to stand clear of it. */
+.s-game{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--ink:#0b1119;--gold:#ffd46b;--top:98px;--foot:98px;--cut-cap:400px;--cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#fff}
 .g-icon{display:block;flex:none}
-.top-news,.gains{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--ink:#0b1119;color:#fff}
+.hud-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#05080ccc 0,#05080c00 108px),linear-gradient(0deg,#05080ce0 0,#05080c00 128px)}
+.me,.where,.versus,.keys{position:absolute;z-index:3}
+.me,.where,.versus,.s-missions,.tip{pointer-events:none}
+.s-game :is(.me,.half,.point) i{box-shadow:none;background:none;width:auto;height:auto}
+body{--mark-blue:url('../assets/mark-guardian.webp');--mark-red:url('../assets/mark-luddite.webp')}
+body[data-team=blue]{--mark:var(--mark-blue)}
+body[data-team=red]{--mark:var(--mark-red)}
+
+/* ── The student's plate ── */
+.me{left:14px;top:12px;display:flex;align-items:center;filter:drop-shadow(0 3px 6px #0008)}
+.me-mark{z-index:1;width:54px;height:58px;display:grid;place-items:center;background:linear-gradient(160deg,#4a5663,#1c242d);clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%)}
+.s-game .me-mark i{width:32px;height:34px;background:#dbe5ec;-webkit-mask:var(--mark,var(--mark-blue)) center/contain no-repeat;mask:var(--mark,var(--mark-blue)) center/contain no-repeat}
+.me-text{display:block;min-width:176px;max-width:300px;margin-left:-24px;padding:6px 28px 8px 36px;white-space:nowrap;background:linear-gradient(90deg,#1b242e,#141b23);box-shadow:inset 0 -3px 0 #8fa3b5;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.me-text b{display:block;font:800 17px/1.2 var(--face);overflow:hidden;text-overflow:ellipsis}
+.me-text small{display:block;font-size:12px;font-weight:600;line-height:1.35;color:#a9b7c4}
+body[data-team=blue] .me-mark{background:linear-gradient(160deg,#fff,#cfdfee)}body[data-team=blue] .me-mark i{background:#1763bd}
+body[data-team=blue] .me-text{background:linear-gradient(90deg,#f4f9fc,#dfe9f1);color:#10202f;box-shadow:inset 0 -3px 0 #2b83e0}body[data-team=blue] .me-text small{color:#2a6fb8}
+body[data-team=red] .me-mark{background:linear-gradient(160deg,#5a1712,#2a0b0a)}body[data-team=red] .me-mark i{background:#ff5a45}
+body[data-team=red] .me-text{background:repeating-linear-gradient(0deg,#ff5c4214 0 1px,transparent 1px 3px),linear-gradient(90deg,#1f0b0bf5,#14090bf0);box-shadow:inset 0 -3px 0 #ff5c42}body[data-team=red] .me-text small{color:#ff8b7b}
+/* Whose room this is, and the line to the classroom when it is lost */
+.where{left:46px;top:75px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:13px;font-weight:600;color:#cfe0ea;text-shadow:0 1px 3px #000}
+.where span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:8px;vertical-align:1px;background:var(--side);transform:rotate(45deg)}
+.where.away span{padding:4px 14px 5px 10px;margin-left:-10px;font:800 14px/1.2 var(--face);color:#0b0f16;text-shadow:none;background:var(--gold);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}.where.away span::before{background:#0b0f16}
+#link-lost{padding:5px 12px;font:800 13px/1.2 var(--face);background:#e5484d;text-shadow:none;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+
+/* ── The match: Guardians on the left and Luddites on the right, as on the classroom's TV ── */
+.versus{left:50%;top:10px;width:560px;transform:translateX(-50%);filter:drop-shadow(0 3px 7px #0009)}
+.versus-row{display:grid;grid-template-columns:minmax(0,1fr) 132px minmax(0,1fr);height:48px}
+.half{display:flex;align-items:center;gap:10px;height:42px;margin-top:3px;padding:0 26px;white-space:nowrap}
+.half i{flex:none}
+.s-game .half i{width:24px;height:26px;background:#fff;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+.half span{font:700 15px/1 var(--face)}
+.half b{margin-left:auto;font:800 30px/1 var(--face);font-variant-numeric:tabular-nums}
+.half.blue{--own:var(--mark-blue);margin-right:-16px;background:linear-gradient(90deg,#1c4f91,#3388e8);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.half.red{--own:var(--mark-red);flex-direction:row-reverse;margin-left:-16px;background:linear-gradient(270deg,#8a2519,#e24a36);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 100%,14px 100%)}
+.half.red b{margin:0 auto 0 0}
+.clock{z-index:1;display:grid;place-content:center;justify-items:center;gap:3px;background:#0a0f16;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,16px 100%)}
+.clock b{font:800 31px/1 var(--face);font-variant-numeric:tabular-nums}
+.clock span{font:800 17px/1 var(--face);color:#d5dfe8}
+.clock b+span{font-size:12px;color:var(--gold)}.clock:has(b+span) b{font-size:23px;color:#a9b7c4}
+.clock.none b{font-size:24px;color:#a9b7c4}
+.clock.last b{color:var(--gold)}
+.points{display:flex;justify-content:center;gap:4px;margin-top:5px}
+.point{position:relative;width:46px;height:21px}
+.s-game .point i{display:grid;place-items:center;height:100%;font:800 13px/1 var(--face);font-style:normal;background:#364350;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.s-game .point.blue i{background:#2f7fdb}.s-game .point.red i{background:#d8452f}
+.s-game .point.tie i{background:linear-gradient(105deg,#2f7fdb 50%,#d8452f 50.5%)}
+.s-game .point.empty i{color:#c4d0da}
+.point.close i{box-shadow:inset 0 -3px 0 var(--gold)!important}
+.point.recommended::after{content:'';position:absolute;top:calc(100% + 4px);left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fff}
+.versus.solo{width:auto}.versus.solo :is(.clock,.half.red,.half i){display:none}.versus.solo .versus-row{display:flex;justify-content:center}
+.versus.solo .half.blue{gap:18px;margin:3px 0 0;background:linear-gradient(90deg,#263341,#3a4b5c)}.versus.solo .half b{font-size:26px}
+
+/* ── Buttons ── */
+.keys{right:14px;top:14px;display:flex;justify-content:flex-end;gap:8px}
+.key,.key-word{display:grid;place-items:center;height:42px;padding:0;border:0;color:#e8f0f6;background:#0b1119e0;box-shadow:inset 0 0 0 1px #ffffff30;clip-path:var(--cut);cursor:pointer}
+.key{width:42px}
+.key-word{padding:0 20px;font:800 15px/1 var(--face,CutNote);white-space:nowrap}
+:is(.key,.key-word):hover{background:#22303c}
+:is(.key,.key-word):focus-visible{outline:0;box-shadow:inset 0 0 0 3px #fff}
+#solo-join{color:#231a05;background:var(--gold);box-shadow:none}#solo-join:hover{background:#ffe39a}
 
 /* ── Upper middle, from top to bottom: a clock, one line, the plate. A column, so they cannot cover each other. ── */
-.top-news{position:absolute;z-index:7;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:calc(100% - 380px);min-width:min(330px,100%);pointer-events:none;transition:opacity .15s}
+.top-news{position:absolute;z-index:7;top:var(--top);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(900px,100% - 32px);pointer-events:none;transition:opacity .15s}
 .event{--edge:#ff5c42;--ground:#1c0c0c;display:flex;align-items:center;gap:16px;padding:7px 30px;white-space:nowrap;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ground) 95%,transparent) 14%,color-mix(in srgb,var(--ground) 95%,transparent) 86%,transparent);border-bottom:2px solid;border-image:linear-gradient(90deg,transparent,var(--edge) 14%,var(--edge) 86%,transparent) 1;animation:news-drop .22s ease-out}
 .event.attacker{--edge:var(--side)}
 body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
@@ -52,67 +115,118 @@ body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
 .gains b{margin-left:2px;font:800 17px/1 var(--face);color:#ffd46b}
 .gains .leaving{opacity:0}
 @keyframes gain{from{opacity:0;transform:translateX(22px)}}
-.s-status{left:16px;bottom:16px;padding:7px 12px;font-size:12px;color:#b3bdc9;pointer-events:none;max-width:40%}
 
-/* ── The bar: progress to the next right, and the slots ── */
-.s-hud{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding:0 18px;background:var(--shell);color:var(--shell-text)}
-.s-missions{display:grid;gap:6px;max-width:300px}
-.s-missions-line{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:13px;font-weight:600}
-.s-missions b{font:800 24px/1 var(--face)}
-.s-missions small{margin-left:auto;font-size:12px;font-weight:500;color:var(--shell-muted)}
-.next-icons{display:flex;gap:2px;align-self:center;padding:2px 3px;border-radius:4px;background:#101b28}.next-icons:empty{display:none}
-.s-pips{display:flex;gap:3px;height:9px}
-.s-pips i{flex:1;height:100%;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--shell-text) 15%,transparent)}
-.s-pips .on{background:var(--side)}
-.s-actions{display:flex;justify-content:center;gap:20px}
-.slot{position:relative;display:grid;justify-items:center;gap:3px;min-width:62px;padding:0;border:0;background:none;color:var(--shell-text);cursor:pointer}
-.slot small{font:600 11px/1.1 var(--ui);white-space:nowrap}
-.slot-box{position:relative;display:grid;place-items:center;width:42px;height:40px;border-radius:6px;background:#101b28;box-shadow:inset 0 0 0 2px #3d5a76;color:#fff}
-body[data-team=red] .slot-box{border-radius:2px;background:#1d1113;box-shadow:inset 0 0 0 2px #6d3a36}
-.slot kbd{position:absolute;left:-6px;top:-4px;min-width:17px;height:17px;padding:0 3px;font-size:11px;box-shadow:0 0 0 1px #0b111988}
-.slot b{position:absolute;right:4px;bottom:2px;font:800 16px/1 var(--face);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
-.slot-icon{transform:translate(-1px,-2px)}
-#use-trap b{font-size:13px}#use-trap .slot-icon{transform:translateY(-5px)}
-.slot:disabled{cursor:default}
+/* What a key does here, and why the arrow points where it points */
+.s-game #interaction{z-index:3;bottom:calc(var(--foot) + 34px);display:flex;align-items:center;gap:11px;padding:10px 26px 10px 20px;border:0;box-shadow:none;color:#fff;background:#0b1119ee;font:800 17px/1.2 var(--face);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);pointer-events:none}
+.s-game #interaction kbd{min-width:28px;height:28px;padding:0 8px;border:0;border-radius:4px;box-shadow:none;background:#e9f0f6;color:#142433;font:800 16px/1 var(--face)}
+.s-game #interaction.shock-prompt{top:54%;bottom:auto;transform:translate(-50%,-50%);color:#231a05;background:var(--gold)}
+.tip{position:absolute;z-index:3;left:18px;bottom:80px;max-width:38%;padding-left:11px;border-left:3px solid var(--side);font-size:13px;font-weight:600;line-height:1.35;color:#dbe6ee;text-shadow:0 1px 3px #000,0 0 6px #000}
+
+/* ── Bottom: progress to the next right, and the slots ── */
+.s-missions{position:absolute;z-index:3;left:18px;bottom:16px;width:290px;text-shadow:0 1px 3px #000}
+.s-missions-line{display:flex;align-items:flex-end;gap:8px;margin-bottom:7px;white-space:nowrap;font-size:14px;font-weight:700}
+.s-missions b{font:800 32px/.86 var(--face)}
+.s-missions small{margin-left:auto;font-size:12px;font-weight:600;color:#c4d0da}
+.next-icons{display:flex;gap:4px;align-self:center}.next-icons:empty{display:none}
+.s-pips{display:flex;gap:4px;height:11px}
+.s-pips i{flex:1;height:100%;box-shadow:none;background:#ffffff2b;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.s-pips .on{background:#4a9bf5}body[data-team=red] .s-pips .on{background:#ff5c42}
+.s-actions{position:absolute;z-index:3;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:16px}
+.slot{--edge:#6f93b4;--fill:linear-gradient(180deg,#1c2b3b,#0d1620);position:relative;display:grid;justify-items:center;gap:5px;min-width:62px;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+body[data-team=red] .slot{--edge:#a4574c;--fill:linear-gradient(180deg,#351715,#170a0b)}
+.slot small{font:700 12px/1.1 var(--ui);white-space:nowrap;text-shadow:0 1px 3px #000}
+/* The frame is the edge's colour seen around a smaller piece on top: a shadow would be cut away with the corners. */
+.slot-box{position:relative;display:grid;place-items:center;width:58px;height:54px}
+.slot-box::before,.slot-box::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--edge);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.slot-box::after{inset:2px;background:var(--fill);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.slot{z-index:0}
+.slot kbd{position:absolute;left:-4px;top:-4px;min-width:19px;height:19px;padding:0 4px;font:800 12px/1 var(--face);box-shadow:0 0 0 1px #0b111988}
+.slot b{position:absolute;right:6px;bottom:4px;font:800 19px/1 var(--face);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.slot-icon{transform:translate(-3px,-3px)}
+#use-trap b{font-size:15px}#use-trap .slot-icon{transform:translateY(-6px)}
+.slot:disabled{--edge:#7f8c9966;cursor:default}
 .slot:disabled :is(.slot-icon,b){opacity:.42}.slot:disabled .slot-icon{filter:grayscale(1)}
-.slot:disabled .slot-box{box-shadow:inset 0 0 0 2px #7f8c9955}
 .slot:disabled small{opacity:.62}
-.slot:not(:disabled):hover .slot-box{box-shadow:inset 0 0 0 2px var(--side)}
-.slot:focus-visible{outline:0}.slot:focus-visible .slot-box{outline:2px solid var(--side);outline-offset:2px}
-.slot.new:not(:disabled) .slot-box{box-shadow:inset 0 0 0 2px #ffd46b,0 0 13px 2px #ffbe3caa;animation:slot-new .4s ease-out}
-.slot.armed:not(:disabled) .slot-box{box-shadow:inset 0 0 0 2px #ff9a3c,0 0 13px 3px #ff8a3ccc}
+.slot:not(:disabled):hover{--edge:#fff}
+.slot:focus-visible{outline:0;--edge:#fff}
+.slot.new:not(:disabled){--edge:var(--gold)}.slot.new:not(:disabled) .slot-box{filter:drop-shadow(0 0 7px #ffbe3c);animation:slot-new .4s ease-out}
+.slot.armed:not(:disabled){--edge:#ff9a3c;--fill:linear-gradient(180deg,#7a3a08,#3a1a04)}.slot.armed:not(:disabled) .slot-box{filter:drop-shadow(0 0 8px #ff8a3c)}
 @keyframes slot-new{40%{transform:scale(1.14)}}
-.slot-say{position:absolute;z-index:1;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:6px;background:#0b1119f5;box-shadow:inset 0 0 0 1px #ffffff2e;color:#fff;font:700 13px/1 var(--ui);white-space:nowrap;animation:gain-up .16s ease-out}
-.slot-say::after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#0b1119f5;border-bottom:0}
+.slot-say{position:absolute;z-index:1;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:8px 14px;background:#0b1119f5;box-shadow:inset 0 -2px 0 var(--gold);color:#fff;font:800 14px/1 var(--face);white-space:nowrap;animation:gain-up .16s ease-out}
 @keyframes gain-up{from{opacity:0;transform:translate(-50%,6px)}}
-.s-count{justify-self:end;font-size:12px;color:var(--shell-muted);white-space:nowrap}
+
+/* A cut-in has the lower part of the screen to itself for its moment, and a chase for as long as it lasts: nobody
+   can use a right then, and the other one may stand behind them. */
+:is(.s-missions,.s-actions,.tip,.me,.where,.keys){transition:opacity .12s}
+#game:has(#raid-banner:not([hidden]))~:is(.s-missions,.s-actions),#game:has(#raid-banner:not([hidden])) .tip{opacity:0;pointer-events:none}
+#game:has(#raid-banner:not([hidden])) .hud-shade{clip-path:inset(0 0 50% 0)}
+body:not(.touch) #game:has(.cutin.on) :is(.tip,#interaction),body:not(.touch) #game:has(.cutin.on)~:is(.s-missions,.s-actions){opacity:0}
+
+/* ── The ≡ panel ── */
+#menu.menu{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);inset:0 0 0 auto;width:min(390px,100vw);max-width:none;height:100dvh;max-height:none;margin:0;padding:26px 24px 22px 46px;border:0;box-shadow:none;color:#fff;background:linear-gradient(90deg,#0c131c,#0a0f16);clip-path:polygon(34px 0,100% 0,100% 100%,0 100%)}
+#menu[open]{display:flex;flex-direction:column;animation:menu-in .18s ease-out}
+#menu::backdrop{background:#05080cb3;backdrop-filter:blur(3px)}
+@keyframes menu-in{from{transform:translateX(70px);opacity:0}}
+#menu h2{margin:4px 0 24px;font:800 32px/1 CutTitle,var(--face)}
+#close-menu{position:absolute;right:16px;top:18px}
+.menu-items{display:grid;gap:9px}
+.menu-item{display:flex;align-items:center;gap:14px;width:100%;height:58px;padding:0 22px;border:0;color:#fff;font:800 18px/1 var(--face);text-align:left;text-decoration:none;background:linear-gradient(90deg,#1b2735,#141d28);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);cursor:pointer}
+.menu-item em{margin-left:auto;font:600 13px/1 var(--ui);color:#9fb0bf}
+.menu-item:is(:hover,:focus-visible){outline:0;background:linear-gradient(90deg,var(--side),color-mix(in srgb,var(--side) 55%,#0b1119))}.menu-item:is(:hover,:focus-visible) em{color:#fff}
+.menu-room{margin:auto 0 0;padding-top:16px;border-top:1px solid #ffffff22;display:grid;gap:9px;font-size:14px;color:#a9b7c4}
+.menu-room div{display:flex;justify-content:space-between;gap:16px}.menu-room dd{margin:0;color:#fff;font-weight:700;text-align:right}
 
 /* The strip of a mission window, and icons among words */
-.strip-next .g-icon,.s-map-head .g-icon{display:inline-block;margin-right:3px;vertical-align:-2px}
+.strip-next .g-icon{display:inline-block;margin-right:3px;vertical-align:-2px}
 .earned-right b{display:flex;align-items:center;gap:8px}
-.map-spot .g-icon{margin:auto}
 
-/* ── Touch: the lower corners belong to the joystick and the button ── */
-body.touch .gains{right:120px}
-body.touch .s-status{display:none}
+/* ── Touch: the joystick and the button stand on the bottom of the HUD ── */
+#touch-controls{bottom:calc(var(--foot) - 14px)}
+body.touch .s-game #interaction kbd{display:none}
+body.touch .s-game #interaction:not(.shock-prompt){padding-left:26px}
+body.touch .gains{right:120px;bottom:calc(var(--foot) + 4px)}
+body.touch .tip{display:none}
 body.touch :is(.plate-right span,.slot kbd){display:none}
-/* The cut-in comes in at the top there: the news waits behind it for a second. */
+/* The cut-in comes in under the score there: the news waits behind it for a second. */
+body.touch #game .cutin .cutin-scene{top:calc(var(--top) - 6px)}
 body.touch #game:has(.cutin.on) .top-news{opacity:0}
+
+/* Large monitors */
+@media(min-width:1700px) and (min-height:900px){
+  .s-game{--top:122px;--foot:122px;--cut-cap:500px}
+  .me,.versus,.keys,.tip,.s-missions,.s-actions,.top-news>*,.gains,.s-game #interaction:not(.shock-prompt){zoom:1.25}
+  .where{zoom:1.25}.s-game #interaction:not(.shock-prompt){bottom:130px}
+}
+/* Narrow windows and tablets held upright */
+@media(max-width:1080px){
+  .versus{width:440px}.half{padding:0 20px;gap:7px}.half span{font-size:13px}.half b{font-size:26px}
+  .me-text{min-width:0;max-width:190px;padding-right:22px}
+}
 @media(max-width:900px){
-  .s-hud{grid-template-columns:minmax(0,1fr) auto;padding:7px 14px}
-  .s-count{display:none}
+  .versus-row{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr)}.versus{width:330px}.half span{display:none}.versus.solo .half span{display:block}
+  .clock b{font-size:26px}.point{width:38px}
+  .s-missions{width:210px}.s-missions small{display:none}.next-icons{margin-left:auto}
+  .s-actions{left:auto;right:16px;transform:none}
 }
-@media(max-width:760px){
-  .s-room-chip{display:none}
+/* Phones held upright */
+@media(max-width:600px){
+  .s-game{--top:92px;--foot:84px}
+  .hud-shade{background:linear-gradient(180deg,#05080cd9 0,#05080c00 100px),linear-gradient(0deg,#05080cf0 0,#05080cb0 70px,#05080c00 112px)}
+  .me{left:6px;top:6px}.me-mark{width:43px;height:46px}.s-game .me-mark i{width:25px;height:27px}.me-text{display:none}
+  .where{left:14px;top:90px;font-size:12px}.where:not(.away) span{display:none}
+  .s-game:has(.where.away,#link-lost:not([hidden])){--top:122px}
+  .versus{left:54px;right:54px;top:8px;width:auto;transform:none}.versus-row{height:40px;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}
+  .half{height:36px;margin-top:2px;padding:0 16px;gap:6px}.half.blue{padding-right:21px}.half.red{padding-left:21px}.half b{font-size:22px}.s-game .half i{width:16px;height:18px}.half b .g-icon{width:18px;height:18px}
+  .clock b{font-size:23px}.clock span{font-size:14px}.clock b+span{font-size:11px}.clock:has(b+span) b{font-size:18px}.clock.none b{font-size:19px}
+  .points{gap:2px;margin:4px -4px 0}.point{flex:1;width:auto;height:18px}.s-game .point i{font-size:11.5px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+  .keys{right:7px;top:8px;gap:6px}.key{width:40px;height:40px}.keys [data-fullscreen]{display:none}
+  .versus.solo{right:auto;left:54px}.versus.solo .points{width:270px}.versus.solo .versus-row{justify-content:flex-start}.versus.solo .half b{font-size:20px}.versus.solo .half span{font-size:13px}
+  #solo-join{height:40px;padding:0 13px;font-size:14px}
+  .s-missions{left:14px;bottom:15px;width:150px}.s-missions-line{gap:6px;font-size:13px}.s-missions b{font-size:27px}.next-icons{gap:2px}.s-pips{gap:3px;height:9px}
+  .s-actions{right:12px;bottom:9px;gap:8px}.slot{min-width:0;gap:3px}.slot small{font-size:11px}.slot-box{width:52px;height:46px}.slot b{font-size:17px}#use-trap b{font-size:13px}
+  body.touch .s-game #interaction:not(.shock-prompt){bottom:calc(var(--foot) + 136px)}
+  body.touch .gains{right:12px;bottom:calc(var(--foot) + 112px)}
   .top-news{width:100%;padding:0 8px}
-}
-/* Upright phones */
-@media(max-width:560px){
-  .s-hud{grid-template-columns:minmax(0,1fr);gap:11px;padding:10px 14px 9px}
-  .s-missions{max-width:none}
-  .s-actions{gap:34px}
-  .slot small{font-size:12px}
-  body.touch .gains{right:12px;bottom:128px}
   .event{gap:12px;padding:7px 18px}
   .event-clock{min-width:48px;font-size:38px}
   .event-name strong{font-size:16px}.event-name small{max-width:150px}
@@ -122,15 +236,21 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .plate-body{padding:22px 14px 13px}
   .plate-right{gap:8px;padding:0 10px}.plate-right b{font-size:17px}.plate-right em{margin-left:5px}.plate-right .g-icon{width:28px;height:28px}
 }
-/* Phones on their side: little height, so the news lies flat */
+/* Phones on their side: little height, so everything lies flat */
 @media(max-height:480px){
-  .s-top{grid-template-columns:auto minmax(0,1fr) auto;padding-block:4px}.s-top .s-net{grid-column:3;grid-row:1}.s-top .s-clock{grid-column:2;justify-self:center}.s-terminal,.s-conn{display:none}
-  .top-news{top:6px;gap:4px;width:calc(100% - 330px)}
+  .s-game{--top:68px;--foot:62px}
+  .me{top:6px}.me-mark{width:43px;height:46px}.s-game .me-mark i{width:25px;height:27px}.me-text{padding-block:4px 6px}.where{top:56px}
+  .versus{top:6px}.versus-row{height:38px}.half{height:34px;margin-top:2px}.half b{font-size:23px}.clock b{font-size:25px}.points{margin-top:3px}.point{height:17px}.s-game .point i{font-size:11.5px}
+  .s-game #interaction:not(.shock-prompt){bottom:calc(var(--foot) + 6px);padding-block:7px;font-size:15px}
+  .keys{top:8px}.s-missions{bottom:10px}.s-actions{bottom:8px}.slot small{display:none}.slot-box{width:52px;height:46px}
+  .top-news{gap:4px;width:min(620px,100% - 32px)}
   .event{padding:4px 24px}.event-clock{font-size:30px;min-width:42px}.event-name strong{font-size:15px}.event-name small{font-size:11px}
   .news-place,.news{height:28px}.news{font-size:13px}
   .plate{margin-top:0;flex-direction:row}
   .plate-cap{margin:0 -14px 0 0;font-size:13px}.plate-body{padding:8px 26px}.plate-right{padding:0 12px;gap:8px}.plate-right b{font-size:16px}.plate-right .g-icon{width:24px;height:24px}
+  body.touch #game .cutin .cutin-scene{top:32px}body.touch #game:has(.cutin.on) :is(.me,.where,.keys){opacity:0}
+  .menu-item{height:46px}#menu h2{margin-bottom:14px}.menu-room{padding-top:10px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
-  .event,.news.on,.plate.on,.plate.on .plate-body,.plate.on .g-icon,.gains div,.slot.new:not(:disabled) .slot-box,.slot-say{animation:none}
+  .event,.news.on,.plate.on,.plate.on .plate-body,.plate.on .g-icon,.gains div,.slot.new:not(:disabled) .slot-box,.slot-say,#menu[open]{animation:none}
 }

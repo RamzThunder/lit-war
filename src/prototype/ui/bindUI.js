@@ -2,6 +2,7 @@ import { bindFrequency } from './bindFrequency.js';
 import { bindRepair } from './bindRepair.js';
 import { bindSabotage } from './bindSabotage.js';
 import { bindContam } from './bindContam.js';
+import { bindTrap } from './bindTrap.js';
 import { bindHud } from './bindHud.js';
 import { bindStrip } from './bindStrip.js';
 import { bindNewMissions } from './bindNewMissions.js';
@@ -18,7 +19,7 @@ import { TEAM_INFO } from '../teams.js';
 export function bindUI(state) {
   const $ = selector => document.querySelector(selector);
   const dialog = $('#terminal'), feedback = $('#terminal-feedback');
-  bindFrequency(state); bindRepair(state); bindSabotage(state); bindNewMissions(state); bindContam(state); bindMissionFrame(state);
+  bindFrequency(state); bindRepair(state); bindSabotage(state); bindNewMissions(state); bindContam(state); bindTrap(state); bindMissionFrame(state);
   const hudTick = bindHud(state), stripTick = bindStrip(state);
   let terminalReveal = null;
   let selected = null, previousRound = null, records = [];
@@ -185,6 +186,6 @@ export function bindUI(state) {
     $('#interaction').classList.toggle('shock-prompt', raid?.role === 'attacker');
     $('#interaction').innerHTML = prompt;
     $('#interaction').hidden = !prompt;
-    $('#status').textContent = status; $('.s-status').hidden = !status;
+    $('#status').textContent = status; $('.tip').hidden = !status;
   };
 }
