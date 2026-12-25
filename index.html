@@ -62,7 +62,13 @@
   <h2 id="join-title" class="title" tabindex="-1" aria-label="2030 현대문학사 데이터 점령전"></h2>
   <div class="entry-foot"><p id="join-feedback" class="aim-say" role="status"></p><div class="entry-act"><button type="button" id="leave-room" hidden>방 나가기</button><button type="submit" id="join-submit">입장</button></div><ul class="entry-rules"><li id="join-side">진영 자동 배정</li><li>최대 35명</li><li>같은 기기 · 같은 이름이면 기록 유지</li></ul></div>
   <p class="entry-team" role="status"></p><div class="entry-flood"></div></form><button type="button" id="cancel-join" class="aim-close">취소 <kbd>ESC</kbd></button></dialog>
-<div id="opening" class="opening" hidden role="dialog" aria-label="진영 오프닝 영상"><video id="opening-video" playsinline preload="auto"></video><div id="opening-loading" class="opening-loading" hidden><strong>영상 불러오는 중…</strong><div class="opening-track"><i id="opening-bar"></i></div><span id="opening-pct">0%</span></div><button id="opening-play" type="button" hidden>▶ 영상 보기</button><button id="opening-skip" type="button" hidden>영상을 불러오지 못했다 · 건너뛰기</button><div id="opening-wait" class="opening-wait" hidden><strong>영상 · 튜토리얼 완료!</strong><p>모두 튜토리얼을 마치면 선생님이 게임을 시작한다.</p><span id="opening-progress"></span></div></div>
+<div id="opening" class="opening" data-show="" hidden role="dialog" aria-label="진영 오프닝 영상"><video id="opening-video" playsinline preload="auto"></video>
+  <div class="film-stage"><div class="film-hall"></div><div class="film-side"><div class="film-mark"></div><img class="film-who" alt=""></div>
+    <div class="film-words"><p class="film-tag"></p><h2></h2>
+      <div class="film-gauge film-load"><p class="film-line"><b>0</b><small>%</small><span class="film-say">영상 불러오는 중</span></p><div class="film-bar"><span></span></div></div>
+      <button id="opening-act" type="button"></button><p class="film-note"></p>
+      <div class="film-gauge film-class"><p class="film-line" role="status"><b>0</b><span class="film-of"></span><span class="film-say"></span></p><div class="film-pips" aria-hidden="true"></div></div></div>
+    <p class="film-tip"><b>TIP</b><span></span></p></div></div>
 <dialog id="quiz" class="qz qz-dialog" aria-label="긴급 기록 검증" tabindex="-1"></dialog>
 <dialog id="fs-gate" class="fs-gate" aria-labelledby="fs-gate-title"><div class="fs-gate-icon">⛶</div><h2 id="fs-gate-title">전체 화면으로 돌아가야 계속할 수 있다</h2><p>전체 화면을 끄거나 다른 창으로 가면 선생님 화면과 교실 TV에 표시된다.<br>전체 화면은 <kbd>ESC</kbd>를 <b>길게</b> 눌러야 꺼진다.</p><button id="fs-gate-enter" type="button">⛶ 전체 화면으로 돌아가기</button></dialog>
 <dialog id="game-over" class="game-over" aria-label="게임 종료"></dialog>

@@ -41,6 +41,7 @@ if (!training) bindCutIn(state, news);
 bindHurt(state);
 if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
 if (import.meta.env.DEV && preview.has('cuts')) (await import('../preview-cuts.js')).previewCuts(state, preview);
+if (import.meta.env.DEV && preview.has('film')) (await import('../preview-film.js')).previewFilm(state, preview);
 if (import.meta.env.DEV && preview.has('hit')) (await import('../preview-hits.js')).previewHits(state);
 if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.js')).previewPlay(state, preview);
 createSharpGame({
