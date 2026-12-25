@@ -3,6 +3,8 @@ import { createTerminalWear } from './terminalWear.js';
 import { map, solids, doorFor, terminalFor } from '../map.js';
 import { archiveDepth } from './archiveDepth.js';
 import { FLOOR_LIGHT, smoothText } from './characterLight.js';
+import { createEraSign } from './eraSign.js';
+import { FACE, canvasArt, lettered, wordPlate } from './lettering.js';
 import serverCabinet from '../assets/server-cabinet.webp';
 import serviceDoor from '../assets/service-door.webp';
 import driveCase from '../assets/drive-case.webp';
@@ -40,6 +42,19 @@ function lightFloor(scene) {
   }
   for (const t of map.terminals) glow(t.x, t.y + 16, 150, 96).setName(`console-light-${t.era}`).setTint(CONSOLE_LIGHT.on[0]).setAlpha(CONSOLE_LIGHT.on[1]);
   glow(map.spawn.x, map.spawn.y, 200, 150).setTint(CONSOLE_LIGHT.on[0]).setAlpha(.16);
+}
+
+// The name of the place below its emblem: upright letters of the same green light.
+function neonName(scene, x, y) {
+  const name = 'HUMAN · 중앙 기록보존소', face = "700 5.1px 'Pretendard Variable',Pretendard,sans-serif", dots = 8;
+  const art = canvasArt(scene, 'archive-name', 72, 16, dots);
+  lettered(name, () => { if (scene.textures.exists(art.key)) art.paint(ctx => {
+    ctx.font = face; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [blur, glow, ink] of [[3.4, '#23d9ac', '#23d9ac'], [1.5, '#3af0c4', '#5ff5d0'], [.5, '#7dffe0', '#dcfff5']]) {
+      ctx.shadowColor = glow; ctx.shadowBlur = blur * dots; ctx.fillStyle = ink; ctx.fillText(name, art.width / 2, art.height / 2);
+    }
+  }); }, "700 20px 'Pretendard Variable'");
+  scene.add.image(x, y, art.key).setScale(1 / dots).setDepth(FLOOR_LIGHT);
 }
 
 export function drawArchive(scene, solid = () => {}) {
@@ -95,6 +110,7 @@ export function drawArchive(scene, solid = () => {}) {
     prop(o, 'drive-case');
   }
 
+  const signs = {}, words = [];
   for (const [i, t] of map.terminals.entries()) {
     const d = doorFor(t.era);
     const northWall = map.walls.find(w => w.width > w.height &&
@@ -104,10 +120,7 @@ export function drawArchive(scene, solid = () => {}) {
     // Mount the insert on the room-facing rack rail, clear of the doorway.
     const signX = d.x < mid ? d.x - 23 : d.x + d.width + 23;
     const signY = base - 11;
-    scene.add.rectangle(signX, signY, 41, 13, 0x111b23).setStrokeStyle(0.6, 0x45575e).setDepth(archiveDepth(base));
-    smoothText(scene.add.text(signX, signY, t.era + '년대', {
-      fontFamily: 'sans-serif', fontSize: '9px', color: '#b2cfc9', resolution: 4,
-    }).setOrigin(.5).setDepth(archiveDepth(base)));
+    signs[t.era] = createEraSign(scene, t.era, signX, signY, archiveDepth(base));
 
     // The raised floor carries the feed; only the short lead at the inlet is exposed.
     const inlet = t.x + (t.x < mid ? -18 : 18);
@@ -121,10 +134,7 @@ export function drawArchive(scene, solid = () => {}) {
   const panelY = map.spawn.y - 24;
   // Set into the floor, under the shadows of whoever stands on it.
   scene.add.image(mid, panelY, 'archive-glass').setDisplaySize(64, 64).setDepth(FLOOR_LIGHT);
-  smoothText(scene.add.text(mid, panelY + 26, 'HUMAN · 중앙 기록보존소', {
-    fontFamily: 'sans-serif', fontSize: 5, color: '#a4b5b9', resolution: 4,
-    shadow: { offsetY: -0.5, color: '#161c1e', fill: true },
-  }).setOrigin(.5).setDepth(FLOOR_LIGHT));
+  neonName(scene, mid, panelY + 26.2);
   // Walkable grate behind the actors; only the foreground jambs occlude their feet.
   const doorX = map.entry.x;
   const doorTop = map.height - 34;
@@ -135,10 +145,14 @@ export function drawArchive(scene, solid = () => {}) {
     scene.add.image(doorX, doorTop, 'service-door').setOrigin(.5, 0).setDisplaySize(gateWidth, 34)
       .setCrop(left, 0, pocket, height).setDepth(12);
   }
-  scene.add.text(doorX + 44, doorTop + 20, '남측 정비구', {
-    fontFamily: 'sans-serif', fontSize: 3.4, resolution: 4, color: '#bac6c7',
-  }).setOrigin(.5).setDepth(13);
+  words.push(scene.add.text(doorX + 44, doorTop + 20, '남측 정비구', {
+    fontFamily: FACE, fontStyle: '800', fontSize: 3.4, resolution: 4, color: '#bac6c7',
+  }).setOrigin(.5).setDepth(13));
+  words.forEach(smoothText);
+  lettered('남측 정비구', () => words.forEach(word => word.active && word.updateText()));
   solids.forEach(solid);
+  // Who holds each era: { 1910: 'blue' | 'red' | 'tie' | 'on' | anything else for dark }.
+  return owners => { for (const [era, light] of Object.entries(signs)) light(owners[era]); };
 }
 // Barricades and broken terminals of the room on screen. Returns the created labels;
 // `onBarricade` receives each barricaded door rectangle.
@@ -161,11 +175,8 @@ export function drawSabotages(scene, list, onBarricade = () => {}) {
     if (!broken && !contam) continue;
     labels.push(scene.add.image(t.x, t.y, broken ? 'console-broken' : 'console-contam')
       .setDisplaySize(t.width, t.height).setDepth(5));
-    labels.push(scene.add.text(t.x, t.y + 23, broken ? '고장' : '기록 오염', {
-      fontFamily: 'sans-serif', fontSize: '8px', resolution: 3,
-      color: broken ? '#ffd49a' : '#e3c1ff', backgroundColor: '#121924',
-      padding: { x: 3, y: 1 },
-    }).setOrigin(.5, 0).setDepth(6));
+    labels.push((broken ? wordPlate(scene, 'plate-broken', '고장', { ground: '#ffb547' }) : wordPlate(scene, 'plate-contam', '기록 오염', { ground: '#a86bff', ink: '#fff' }))
+      .setPosition(t.x, t.y + 29).setDepth(6));
   }
   for (const s of list) {
     if (s.kind === 'barricade') {

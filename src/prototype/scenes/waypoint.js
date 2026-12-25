@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { density } from './sharpCanvas.js';
 import { terminalFor, map } from '../map.js';
+import { TEAM, canvasArt, font, slanted } from './lettering.js';
 // The mark over the terminal where the next mission helps most: a pin with a sign for what to do there, and a plate
 // with that in a word and the era. Out of sight it waits at the edge of the screen, points there and says how far.
-const COLOURS = { blue: { light: '#5fb0ff', deep: '#1c5fb4', tint: 0x6ab8ff }, red: { light: '#ff7a5e', deep: '#a82a1c', tint: 0xff7a60 } };
 const DOTS = 7;            // Dots of the painted pictures for one unit of the world.
 const UNITS_PER_METRE = 28; // A figure is 45 units high.
 const PIN = { width: 24, height: 30, middle: 13 }, PLATE = { width: 76, height: 16 }, BOX = { width: 84, height: 56 };
@@ -29,16 +29,10 @@ const SIGNS = {
   take(ctx, ink) { ctx.fillStyle = ink; ctx.fill(new Path2D('M4.5 2h2.6v20H4.5zM8.3 3.2h12.2l-3.6 4.7 3.6 4.7H8.3z')); },
 };
 const hexagon = (cx, cy, r, tip = 0) => { const w = r * .9, p = new Path2D(); p.moveTo(cx, cy - r); p.lineTo(cx + w, cy - r * .5); p.lineTo(cx + w, cy + r * .5); p.lineTo(cx + (tip ? 4 : 0), cy + (tip ? r * .82 : r)); if (tip) { p.lineTo(cx, cy + r + tip); p.lineTo(cx - 4, cy + r * .82); } p.lineTo(cx - w, cy + r * .5); p.lineTo(cx - w, cy - r * .5); p.closePath(); return p; };
-const slanted = (x, y, w, h, cut = 3) => { const p = new Path2D(); p.moveTo(x + cut, y); p.lineTo(x + w, y); p.lineTo(x + w - cut, y + h); p.lineTo(x, y + h); p.closePath(); return p; };
 
 export function createWaypoint(scene) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const canvas = (key, width, height) => {
-    scene.textures.remove(key);
-    const texture = scene.textures.createCanvas(key, Math.ceil(width * DOTS), Math.ceil(height * DOTS));
-    texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    return { width, height, paint(draw) { const ctx = texture.context; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, texture.width, texture.height); ctx.scale(DOTS, DOTS); draw(ctx); texture.refresh(); } };
-  };
+  const canvas = (key, width, height) => canvasArt(scene, key, width, height, DOTS);
   const pinArt = canvas('waypoint-pin', PIN.width, PIN.height), plateArt = canvas('waypoint-plate', PLATE.width, PLATE.height);
   canvas('waypoint-box', BOX.width, BOX.height).paint(ctx => {
     ctx.lineJoin = 'miter';
@@ -74,7 +68,7 @@ export function createWaypoint(scene) {
 
   const paintPin = (act, team, tip) => {
     const key = [act, team, tip].join(); if (key === pinKey) return; pinKey = key;
-    const c = COLOURS[team], cx = PIN.width / 2, cy = PIN.middle;
+    const c = TEAM[team], cx = PIN.width / 2, cy = PIN.middle;
     pinArt.paint(ctx => {
       ctx.shadowColor = '#000b'; ctx.shadowBlur = 1.6 * DOTS; ctx.shadowOffsetY = .6 * DOTS;
       ctx.fillStyle = '#0a1018'; ctx.fill(hexagon(cx, cy, 11.4, tip ? 4.6 : 0)); ctx.shadowColor = 'transparent';
@@ -89,9 +83,9 @@ export function createWaypoint(scene) {
   };
   const paintPlate = (team, word, name, far, side) => {
     const key = [team, word, name, far, side].join(); if (key === plateKey) return; plateKey = key;
-    const c = COLOURS[team];
+    const c = TEAM[team];
     plateArt.paint(ctx => {
-      const font = size => `800 ${size}px CutNote,'Pretendard Variable',Pretendard,sans-serif`, wide = (text, size) => { ctx.font = font(size); return ctx.measureText(text).width; };
+      const wide = (text, size) => { ctx.font = font(size); return ctx.measureText(text).width; };
       const tag = wide(word, 7.2) + 7, body = wide(name, 9.6) + (far ? wide(far, 6.4) + 3 : 0) + 9, room = 9; // `room`: what lies under the pin.
       plateWidth = room + tag + body;
       const x0 = side > 0 ? 0 : PLATE.width - plateWidth, h = 13.5, y = 1.2;
@@ -109,9 +103,10 @@ export function createWaypoint(scene) {
   return {
     hide,
     // `hud`: the units taken by the HUD above and below. `reach`: the era of the terminal in reach, if any.
-    update({ recommend, team, player, hud, reach }, time) {
-      if (!recommend || !COLOURS[team]) return hide();
-      const camera = scene.cameras.main, view = camera.worldView, t = terminalFor(recommend.era);
+    // `view`: what the camera is about to show.
+    update({ recommend, team, player, hud, reach, view }, time) {
+      if (!recommend || !(team in TEAM)) return hide();
+      const camera = scene.cameras.main, t = terminalFor(recommend.era);
       const size = Math.max(1, 2 / (camera.zoom / density(scene)));   // Phones show the room smaller; the mark keeps its size.
       const side = t.x < map.width / 2 ? 1 : -1;                       // The plate is on the side of the hall.
       if (era !== recommend.era) { era = recommend.era; since = time; mix = null; }
@@ -151,7 +146,7 @@ export function createWaypoint(scene) {
       plate.setVisible(!reach).setPosition(x, y - .4).setOrigin(side > 0 ? 0 : 1, .5).setScale(full);
       const angle = Math.atan2(goal.y - y, goal.x - x);
       arrow.setVisible(!at).setPosition(x + Math.cos(angle) * 16.5 * size, y + Math.sin(angle) * 16.5 * size).setRotation(angle).setScale(full);
-      const tint = COLOURS[team].tint;
+      const tint = TEAM[team].tint;
       box.setVisible(true).setPosition(t.x, t.y - 2).setTint(tint).setAlpha(.95);
       beam.setVisible(true).setPosition(t.x, t.y + 6).setTint(tint).setAlpha(.34);
       const beat = still ? 1 : (time - since) % 2400 / 1100;

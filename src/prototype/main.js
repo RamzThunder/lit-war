@@ -3,6 +3,7 @@ import '../shared/system.css';
 import './style.css';
 import './ui/hud.css';
 import './ui/aim.css';
+import './ui/entry.css';
 import { SessionState } from './network/SessionState.js';
 import { bindSession } from './ui/bindSession.js';
 import { bindMenu } from './ui/bindMenu.js';
@@ -43,6 +44,8 @@ if (import.meta.env.DEV && preview.has('hit')) (await import('../preview-hits.js
 if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.js')).previewPlay(state, preview);
 createSharpGame({
   parent: document.querySelector('#game'), backgroundColor: '#101b25',
-  physics: { default: 'arcade', arcade: { debug: false } },
+  // The scene steps the physics itself, once a frame and as far as the frame is long: with fixed steps a figure
+  // would move twice in one frame and not at all in the next.
+  physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
   scene: [new DataCenter(state, context => { updateContext(context); news.tick(); }, touch)],
 });

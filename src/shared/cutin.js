@@ -1,3 +1,4 @@
+import './cutnote.css';
 import './cutin.css';
 import blueAttack from './cutins/guardian-attack.webp';
 import blueHit from './cutins/guardian-hit.webp';
@@ -19,15 +20,18 @@ export const pictureOf = (team, face) => PICTURES[team]?.[face];
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
 const GATHER_MS = 80;
 
+// Where there is no room for all of it, the name is shortened and the era stays: '가나의 1930년대' → '가나', '의 1930년대'.
+const parts = sub => { const at = sub.search(/(의| ·) \d{4}년대$/); return at < 0 ? [sub, ''] : [sub.slice(0, at), sub.slice(at)]; };
+
 // A face and a few words on a slanted band across the screen for a moment. It never takes a key, a click or a
 // touch. `ms`: how long; `allowed`: asked when it is about to show, and `missed` is handed what could not be.
 export function createCutIn(host, { ms = 1250, allowed = () => true, missed = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'cutin'; root.hidden = true; root.setAttribute('aria-hidden', 'true');
   root.style.setProperty('--cut-ms', `${ms}ms`);
-  root.innerHTML = '<div class="cutin-scene"><div class="cutin-burst"></div><div class="cutin-band"><i></i><u></u></div><div class="cutin-face"></div><div class="cutin-words"><div class="cutin-note"><span class="cutin-tag"></span><span class="cutin-sub"><bdi></bdi></span></div><b></b></div></div>';
+  root.innerHTML = '<div class="cutin-scene"><div class="cutin-burst"></div><div class="cutin-band"><i></i><u></u></div><div class="cutin-face"></div><div class="cutin-words"><div class="cutin-note"><span class="cutin-tag"></span><span class="cutin-sub"><bdi></bdi><bdi></bdi></span></div><b></b></div></div>';
   host.append(root);
-  const [face, line, tag, sub] = ['.cutin-face', '.cutin-words b', '.cutin-tag', '.cutin-sub bdi'].map(selector => root.querySelector(selector));
+  const [face, line, tag, who, era] = ['.cutin-face', '.cutin-words b', '.cutin-tag', '.cutin-sub bdi', '.cutin-sub bdi+bdi'].map(selector => root.querySelector(selector));
   const images = {};
   const image = ({ team, face: which }) => {
     const key = `${team}-${which}`;
@@ -45,7 +49,8 @@ export function createCutIn(host, { ms = 1250, allowed = () => true, missed = ()
     root.dataset.face = cut.face;
     const picture = image(cut);
     if (picture.naturalWidth) root.style.setProperty('--w', (picture.naturalWidth / picture.naturalHeight).toFixed(3));
-    face.replaceChildren(picture); line.textContent = cut.line; tag.textContent = cut.tag; sub.textContent = cut.sub;
+    face.replaceChildren(picture); line.textContent = cut.line; tag.textContent = cut.tag;
+    [who.textContent, era.textContent] = parts(cut.sub);
     root.hidden = false; void root.offsetWidth; root.classList.add('on');
     end = setTimeout(hide, ms);
   };

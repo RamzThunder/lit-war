@@ -90,7 +90,7 @@ export class SessionState {
     this.retry = 0; this.publish(); this.connectSocket();
   }
   connectSocket() {
-    this.status = this.retry ? '연결이 끊겨 재접속 중…' : '교실에 접속 중…'; this.sessionChanged();
+    this.status = this.retry ? '재접속 중…' : '접속 중…'; this.sessionChanged();
     const url = new URL(`/api/rooms/${this.room}`, location.href);
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     url.searchParams.set('name', this.name); url.searchParams.set('token', this.token);
@@ -137,7 +137,7 @@ export class SessionState {
       if (!fatal && this.online && this.retry < 5) {
         this.retry++; this.status = `재접속 대기 (${this.retry}/5)…`;
         this.reconnectTimer = setTimeout(() => this.connectSocket(), Math.min(1000 * 2 ** (this.retry - 1), 8000));
-      } else if (!fatal) this.status = '연결할 수 없다. 서버 실행을 확인하고 다시 입장하라.';
+      } else if (!fatal) this.status = '연결 실패 · 인터넷 확인 후 다시 입장';
       this.sessionChanged();
     });
     socket.addEventListener('error', () => { /* close drives the reconnect state */ });

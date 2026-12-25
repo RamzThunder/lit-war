@@ -74,10 +74,10 @@ export class RoomEngine {
   }
   // Students enter only rooms a teacher has opened; the classroom TV shows the code and QR.
   get open() { return Boolean(this.lesson.keyHash); }
-  assertOpen() { if (!this.open) throw new Error('아직 열리지 않은 방이다. 교실 TV에 나온 방 코드를 확인하라.'); }
+  assertOpen() { if (!this.open) throw new Error('아직 열리지 않은 방 · 코드 확인'); }
   join(id, name, token, now = Date.now()) {
-    if (this.sessions.size >= MAX_PLAYERS) throw new Error(`방 인원 ${MAX_PLAYERS}명이 모두 찼다.`);
-    if ([...this.sessions.values()].some(s => s.name === name && s.token !== token)) throw new Error('이미 사용 중인 닉네임이다.');
+    if (this.sessions.size >= MAX_PLAYERS) throw new Error(`정원 초과 · 최대 ${MAX_PLAYERS}명`);
+    if ([...this.sessions.values()].some(s => s.name === name && s.token !== token)) throw new Error('이미 쓰는 이름 · 다른 이름 입력');
     let profile = this.profiles.get(token);
     if (!profile) { profile = newProfile(name, this.pickTeam()); this.profiles.set(token, profile); }
     profile.name = name; this.dirty.add(token);
@@ -345,7 +345,7 @@ export class RoomEngine {
       case 'kick': {
         const target = [...this.sessions.values()].find(s => s.name === message.name);
         if (!target) return error('지금 접속 중인 학생이 아니에요.');
-        return [{ to: target.id, data: { type: 'error', fatal: true, message: '선생님이 접속을 끊었다.' }, close: 4004 }, ...this.#feed(`${target.name} 퇴장`, 'info', now)];
+        return [{ to: target.id, data: { type: 'error', fatal: true, message: '선생님이 접속 해제' }, close: 4004 }, ...this.#feed(`${target.name} 퇴장`, 'info', now)];
       }
       default: return [];
     }

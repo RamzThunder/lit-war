@@ -3,7 +3,6 @@
    it stays on the server 눈누 gives for it. Without it the title falls back on the face of the note.
    Note: 빗썸고딕 Original (SIL OFL, fonts/BITHUMB-GOTHIC-OFL.txt). Both are drawn heavy and slanted. */
 @font-face{font-family:CutTitle;font-weight:400 900;font-display:swap;src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2607131613@gfcgunhamitalks/gfcgunhamitalks/GFCGunhamiTalks.woff2') format('woff2')}
-@font-face{font-family:CutNote;font-weight:400 900;font-display:swap;src:url('./fonts/BithumbGothicOriginal.woff2') format('woff2')}
 .cutin{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none;container-type:size;contain:strict;font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo',sans-serif}
 .cutin.blue{--band:#0e1e36;--band-2:#1a4a86;--edge:#56aaff}
 .cutin.red{--band:#30100f;--band-2:#8a2a20;--edge:#ff5c42}
@@ -41,9 +40,10 @@
 .cutin-note span::before{content:'';position:absolute;inset:0;z-index:-1;transform:skewX(-20deg)}
 .cutin-note .cutin-tag{color:#0b0f16}
 .cutin-tag::before{background:var(--edge)}
-.cutin-note .cutin-sub{flex:0 1 auto;min-width:0}
+.cutin-note .cutin-sub{display:flex;flex:0 1 auto;min-width:0;white-space:pre}
 .cutin-sub::before{background:#070a10;box-shadow:inset 0 0 0 .09em var(--edge)}
-.cutin-sub bdi{display:block;overflow:hidden;text-overflow:ellipsis}
+.cutin-sub bdi{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cutin-sub bdi+bdi{flex:none}
 
 /* On phones the lower corners belong to the joystick and the button. */
 body.touch #game .cutin-scene{--h:min(46cqh,66cqw,var(--cut-cap,460px));bottom:auto;top:min(6cqh,34px)}
@@ -52,16 +52,18 @@ body.touch #game .cutin-scene{--h:min(46cqh,66cqw,var(--cut-cap,460px));bottom:a
   .cutin-scene,body.touch #game .cutin-scene{--h:min(46cqh,56cqw);--zoom:1.12}
   .cutin-words{left:calc(var(--h)*var(--w,.9)*1.12)}
   .cutin.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1.12)}
-  /* Both arms out: the elbow behind the back leaves the screen, to clear the words. */
-  .cutin[data-face=sabotage] .cutin-face{left:-3cqw}
-  .cutin.blue[data-face=sabotage] .cutin-face{left:-10cqw}
-  .cutin.blue[data-face=sabotage] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.02)}
+  /* The barricade is wide: the back leaves the screen, to clear the words. The spanner stays on it. */
+  .cutin.blue[data-face=sabotage] .cutin-face{left:-12.5cqw}
+  .cutin.blue[data-face=sabotage] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.02 - 2.5cqw)}
+  .cutin.red[data-face=sabotage] .cutin-face{left:-.5cqw}
+  .cutin.red[data-face=sabotage] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.12 + 2cqw)}
   .cutin.blue[data-face=dodge] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.32)} /* clear of the flying card */
   .cutin.red[data-face=dodge] .cutin-face{left:-10cqw}
   .cutin.red[data-face=dodge] .cutin-words{left:calc(var(--h)*var(--w,.9)*.94)}
   .cutin.blue.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1.19)} /* clear of the raised hand */
   .cutin-words b{font-size:calc(var(--h)*.15)}
-  .cutin-note{margin:0 0 .55em .4em}
+  .cutin-note{flex-wrap:wrap;row-gap:.12em;margin:0 0 .55em .4em} /* a long name goes below the tag */
+  .cutin.hit .cutin-note{justify-content:flex-end}
 }
 
 /* Phones on their side: too low a band for two lines, so the note sits on its upper edge. */

@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
 import { map, terminalFor, terminalRoute } from '../prototype/map.js';
-import { NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
-import { smoothText } from '../prototype/scenes/characterLight.js';
+import { animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
+import { createNameTag, preloadNameTags } from '../prototype/scenes/nameTag.js';
 import { strike } from '../prototype/scenes/strike.js';
 import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/drawArchive.js';
 import { createSharpGame, density } from '../prototype/scenes/sharpCanvas.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
 // Loaded lazily by the teacher page so Phaser is only fetched once a raid happens.
-const ROLE_ICON = { attacker: '⚡', defender: '🏃' };
+const NAMES_FROM = 2.4;   // Names are read from the back of the classroom.
 
 class Spectator extends Phaser.Scene {
   constructor(onReady) { super('Spectator'); this.onReady = onReady; }
-  preload() { preloadArchive(this); preloadCharacters(this); }
+  preload() { preloadArchive(this); preloadCharacters(this); preloadNameTags(this); }
   create() {
     createTextures(this);
     drawArchive(this);
@@ -30,7 +30,7 @@ class Spectator extends Phaser.Scene {
       const who = raid[role];
       const start = who.player ?? (role === 'attacker' ? map.entry : null);
       const sprite = sizeCharacter(this.add.sprite(start?.x ?? map.spawn.x, start?.y ?? map.spawn.y, who.team === 'red' ? 'red' : 'blue')).setVisible(Boolean(start));
-      const label = smoothText(this.add.text(0, 0, `${ROLE_ICON[role]} ${who.name}`, { fontSize: '11px', fontFamily: 'sans-serif', resolution: 3, color: who.team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: who.team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20).setVisible(Boolean(start)));
+      const label = createNameTag(this, { least: NAMES_FROM }).show(who.name, who.team);
       this.actors[role] = { sprite, label, team: who.team, target: start ? { ...start, direction: 'down', moving: false } : null, receivedAt: 0 };
     }
     this.cameras.main.flash(250, 255, 220, 120);
@@ -38,7 +38,7 @@ class Spectator extends Phaser.Scene {
   move(role, player) {
     const actor = this.actors[role];
     if (!actor || !player) return;
-    if (!actor.target) { actor.sprite.setPosition(player.x, player.y).setVisible(true); actor.label.setVisible(true); }
+    if (!actor.target) { actor.sprite.setPosition(player.x, player.y).setVisible(true); }
     actor.target = player; actor.receivedAt = performance.now();
   }
   // A replay knows where everyone was at every moment, so its figures are put right there
@@ -60,7 +60,7 @@ class Spectator extends Phaser.Scene {
   clear() {
     for (const { sprite, label } of Object.values(this.actors)) { sprite.destroy(); label.destroy(); }
     this.actors = {}; this.raid = null;
-    this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = [];
+    this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = drawSabotages(this, []);   // Lamps back on.
     (this.stageParts ?? []).forEach(part => part.destroy()); this.stageParts = [];
   }
   // Staged scene for a last-second era flip: missions record no positions, so this acts it out.
@@ -68,7 +68,7 @@ class Spectator extends Phaser.Scene {
     this.clear();
     const route = terminalRoute(era), terminal = terminalFor(era), color = team === 'red' ? 0xff6f61 : 0x5ea8ff;
     const sprite = sizeCharacter(this.add.sprite(route[0].x, route[0].y, team === 'red' ? 'red' : 'blue'));
-    const label = smoothText(this.add.text(0, 0, name, { fontSize: '11px', fontFamily: 'sans-serif', resolution: 3, color: team === 'red' ? '#ffd6d0' : '#d6e8ff', backgroundColor: team === 'red' ? '#3d1a1acc' : '#13284acc', padding: { x: 3, y: 1 } }).setOrigin(.5).setDepth(20));
+    const label = createNameTag(this, { least: NAMES_FROM }).show(name, team);
     const actor = { sprite, label, team, target: { ...route[0], direction: 'left', moving: true }, receivedAt: performance.now(), terminal: null };
     this.actors.attacker = actor;
     this.cameras.main.centerOn(route[0].x, route[0].y);
@@ -114,7 +114,7 @@ class Spectator extends Phaser.Scene {
       sprite.x += (target.x - sprite.x) * alpha; sprite.y += (target.y - sprite.y) * alpha;
       const moving = target.moving && performance.now() - actor.receivedAt < 600;
       animateCharacter(sprite, actor.team, target.direction ?? 'down', moving, actor.terminal ?? null);
-      label.setPosition(sprite.x, sprite.y + (actor.terminal ? 30 : -NAME_HEIGHT));  // Keep the name off the terminal.
+      label.put(sprite, { below: Boolean(actor.terminal) });
       visible.push(sprite);
     }
     // Keep both players in frame: centre on them and zoom to fit with some margin.
@@ -125,6 +125,9 @@ class Spectator extends Phaser.Scene {
     const dots = density(this), { width, height } = this.scale;
     const zoom = dots * Phaser.Math.Clamp(Math.min(width / (maxX - minX + 320), height / (maxY - minY + 260)) / dots, 0.5, 2.2);
     camera.setZoom(camera.zoom + (zoom - camera.zoom) * Math.min(1, delta / 300));
+    // A box wider than the room shows it in the middle, not at the left edge.
+    const [w, h] = [Math.max(map.width, width / camera.zoom), Math.max(map.height, height / camera.zoom)];
+    camera.setBounds((map.width - w) / 2, (map.height - h) / 2, w, h);
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const mid = camera.midPoint;
     camera.centerOn(mid.x + (cx - mid.x) * Math.min(1, delta / 200), mid.y + (cy - mid.y) * Math.min(1, delta / 200));

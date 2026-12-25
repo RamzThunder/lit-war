@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
-import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
+import { CHARACTER_SCALE, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { createWaypoint } from './waypoint.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
-import { smoothText } from './characterLight.js';
+import { createNameTag, preloadNameTags } from './nameTag.js';
+import { FACE } from './lettering.js';
+import { eraOwner } from '../../shared/eras.js';
 import { raidDials } from '../../shared/raidDials.js';
 import { createDial } from './dial.js';
 import { strike } from './strike.js';
@@ -11,16 +13,16 @@ import { density } from './sharpCanvas.js';
 import { IdleMotions } from './idleMotions.js';
 import { Recommender } from '../recommend.js';
 const SHOCK_RANGE = 40;
-const NAME_STYLE = { fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 4, padding: { x: 3, y: 1 } };
+const LONGEST_STEP = 80;   // ms: about ten units of the world, thinner than any wall.
 const HUD = [66, 66];   // CSS pixels taken by the HUD at the top and at the bottom, without its shade (ui/hud.css).
 export class DataCenter extends Phaser.Scene {
   constructor(state, updateContext, touch) { super('DataCenter'); this.state = state; this.updateContext = updateContext; this.touch = touch; this.direction = 'down'; }
-  preload() { preloadCharacters(this); preloadArchive(this); }
+  preload() { preloadCharacters(this); preloadArchive(this); preloadNameTags(this); }
   create() {
     createTextures(this);
     this.practiceTeam = new URLSearchParams(location.search).get('character') === 'luddite' ? 'red' : 'blue';
     this.solids = this.physics.add.staticGroup();
-    drawArchive(this, ({ x, y, width, height }) => {
+    this.lightEras = drawArchive(this, ({ x, y, width, height }) => {
       const zone = this.add.zone(x + width / 2, y + height / 2, width, height);
       this.physics.add.existing(zone, true); this.solids.add(zone);
     });
@@ -40,7 +42,7 @@ export class DataCenter extends Phaser.Scene {
     keycap.fillStyle(0x152638, .95).fillRoundedRect(-8, -6, 16, 13, 3);
     keycap.lineStyle(.8, 0x9fcff1).strokeRoundedRect(-8, -6, 16, 12, 3);
     const glyph = this.add.text(0, 0, 'E', {
-      fontFamily: 'Arial, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 3, color: '#ecf6ff',
+      fontFamily: FACE, fontSize: '9px', fontStyle: '800', resolution: 5, color: '#ecf6ff',
     }).setOrigin(.5);
     this.objectHint = this.add.container(0, 0, [keycap, glyph]).setDepth(1000).setVisible(false);
     this.recommender = new Recommender();
@@ -65,7 +67,7 @@ export class DataCenter extends Phaser.Scene {
     this.opponent = null;
     this.dials = { me: createDial(this), peer: createDial(this) };
     this.idle = new IdleMotions();
-    this.nameLabel = smoothText(this.add.text(this.player.x, this.player.y - NAME_HEIGHT, '나', { ...NAME_STYLE, color: '#d7fff0', backgroundColor: '#10232ccc' }).setOrigin(.5).setDepth(20));
+    this.names = { me: createNameTag(this, { own: true }), peer: createNameTag(this) };
     this.lastSentAt = 0; this.lastSent = '';
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ESC,SPACE');
     this.input.keyboard.on('keydown-E', event => { if (!event.repeat) this.interact(); });
@@ -89,7 +91,7 @@ export class DataCenter extends Phaser.Scene {
     const onRaidEnd = () => {
       this.resetInput();
       if (this.home) { this.player.body.reset(this.home.x, this.home.y); this.home = null; }
-      this.opponent?.sprite.destroy(); this.opponent?.label.destroy(); this.opponent = null;
+      this.opponent?.sprite.destroy(); this.opponent = null;
     };
     const onShock = ({ detail }) => {
       const victim = this.state.raid?.role === 'defender' ? this.player : this.opponent?.sprite;
@@ -123,10 +125,14 @@ export class DataCenter extends Phaser.Scene {
       // On a phone held on its side the news reaches down to the middle: whoever plays stands a little lower.
       camera.setFollowOffset(0, size < 1 ? 14 : 0);
     };
-    this.cameras.main.startFollow(this.player, true, 1, 1);
+    // Never rounded to whole units of the world: one of them is up to five dots, and everything would shiver.
+    this.cameras.main.startFollow(this.player, false, 1, 1);
     resize(); this.scale.on('resize', resize);
+    // This listener comes after that of the physics, which has moved the figure by now.
+    const place = time => this.place(time);
+    this.events.on('postupdate', place);
     this.events.once('shutdown', () => {
-      this.unsubscribe(); this.scale.off('resize', resize); this.game.events.off('blur', this.resetInput);
+      this.unsubscribe(); this.scale.off('resize', resize); this.game.events.off('blur', this.resetInput); this.events.off('postupdate', place);
       this.state.events.removeEventListener('raid', onRaid); this.state.events.removeEventListener('raid-end', onRaidEnd); this.state.events.removeEventListener('shock', onShock);
     });
   }
@@ -194,6 +200,7 @@ export class DataCenter extends Phaser.Scene {
     const stick = this.touch && !blocked && !v.x && !v.y && Math.hypot(this.touch.x, this.touch.y) > 0;
     if (stick) { const length = Math.hypot(this.touch.x, this.touch.y); v = { x: this.touch.x / length * 130, y: this.touch.y / length * 130 }; }
     this.player.setVelocity(v.x, v.y);
+    this.physics.world.update(time, Math.min(delta, LONGEST_STEP));
     if (v.x || v.y) this.direction = Math.abs(v.x) >= Math.abs(v.y) ? (v.x < 0 ? 'left' : 'right') : (v.y < 0 ? 'up' : 'down');
     const team = this.state.me?.team, look = this.state.online || this.state.raid ? team : this.practiceTeam;
     // Left standing with nothing open and no raid going on, the student's own figure passes the time.
@@ -203,8 +210,6 @@ export class DataCenter extends Phaser.Scene {
     if (motions.length) this.direction = this.idle.facing(time, this.direction, Boolean(v.x || v.y));
     if (look && look !== this.idleTeam && this.idle.soon(time)) loadIdleMotions(this, this.idleTeam = look);
     animateCharacter(this.player, look, this.direction, v.x || v.y, open && terminalFor(this.state.snapshot.terminal), motion);
-    this.nameLabel.setVisible(Boolean(this.state.online)).setPosition(this.player.x, this.player.y - NAME_HEIGHT).setText(this.state.online ? `${this.state.name} (나)` : '나');
-    this.nameLabel.setColor(team === 'red' ? '#ffc9c2' : team === 'blue' ? '#cfe4ff' : '#d7fff0');
     // Positions travel only during a live raid, at most 10 Hz and only when changed.
     if (raid && this.state.connected && time - this.lastSentAt >= 100) {
       const packet = { type: 'move', x: Math.round(this.player.x * 10) / 10, y: Math.round(this.player.y * 10) / 10, direction: this.direction, moving: Boolean(v.x || v.y) };
@@ -216,20 +221,16 @@ export class DataCenter extends Phaser.Scene {
     if (peer && !this.opponent) {
       this.opponent = {
         sprite: sizeCharacter(this.add.sprite(peer.x ?? map.entry.x, peer.y ?? map.entry.y, peer.team === 'red' ? 'red' : 'blue')).setVisible(peer.x != null),
-        label: smoothText(this.add.text(0, 0, peer.name, { ...NAME_STYLE, color: '#ffe0a8', backgroundColor: '#2a1d10cc' }).setOrigin(.5).setDepth(20).setVisible(peer.x != null)),
       };
     }
     if (peer && this.opponent && peer.x != null) {
-      const { sprite, label } = this.opponent;
-      if (!sprite.visible) { sprite.setPosition(peer.x, peer.y).setVisible(true); label.setVisible(true); }
+      const { sprite } = this.opponent;
+      if (!sprite.visible) sprite.setPosition(peer.x, peer.y).setVisible(true);
       const alpha = 1 - Math.exp(-delta / 65);
       sprite.x += (peer.x - sprite.x) * alpha; sprite.y += (peer.y - sprite.y) * alpha;
       const moving = peer.moving && performance.now() - (peer.receivedAt ?? 0) < 600;
       animateCharacter(sprite, peer.team, peer.direction ?? 'down', moving);
-      label.setPosition(sprite.x, sprite.y - NAME_HEIGHT);
     }
-    const dials = raid ? raidDials(raid, performance.now()) : {};
-    this.dials.me.update(this.player, dials.me, this.opponent?.sprite); this.dials.peer.update(this.opponent?.sprite, dials.peer, this.player);
     const target = this.target();
     const inRange = raid?.role === 'attacker' && !protectedNow && peer?.x != null && Math.hypot(this.player.x - peer.x, this.player.y - peer.y) <= SHOCK_RANGE;
     const training = this.state.training;
@@ -249,8 +250,31 @@ export class DataCenter extends Phaser.Scene {
       this.objectHint.setPosition(anchor.x + (door ? door.width / 2 : 0), anchor.y - (door ? 17 : 28));
     }
     const recommend = this.recommender.update(this.state);
-    this.waypoint.update({ recommend: open || modal ? null : recommend, team: this.state.me?.team, player: this.player, hud: this.hud, reach: target?.era }, time);
+    this.mark = { recommend: open || modal ? null : recommend, team, reach: target?.era };
+    this.lightSigns();
     const context = { open, target, raid, inRange, recommend };
     this.updateContext(context); this.touch?.update(context);
+  }
+  // Everything that goes with a figure or with the edge of the screen, once the figures stand where this frame shows
+  // them. Done in update() it would be a step behind, now more and now less, and tremble.
+  place(time) {
+    const { player, state } = this, raid = state.raid, peer = raid?.opponent, other = this.opponent?.sprite;
+    if (state.online) this.names.me.show(state.name, state.me?.team).put(player); else this.names.me.hide();
+    if (peer && other) this.names.peer.show(peer.name, peer.team).put(other); else this.names.peer.hide();
+    const dials = raid ? raidDials(raid, performance.now()) : {};
+    this.dials.me.update(player, dials.me, other); this.dials.peer.update(other, dials.peer, player);
+    if (this.mark) this.waypoint.update({ ...this.mark, player, hud: this.hud, view: this.view() }, time);
+  }
+  // What the camera is about to show. Its own `worldView` is rounded, and of the frame before.
+  view() {
+    const camera = this.cameras.main, { width, height, zoom, followOffset } = camera;
+    const x = camera.clampX(this.player.x - followOffset.x - width / 2) + width / 2, y = camera.clampY(this.player.y - followOffset.y - height / 2) + height / 2;
+    return new Phaser.Geom.Rectangle(x - width / zoom / 2, y - height / zoom / 2, width / zoom, height / zoom);
+  }
+  lightSigns() {
+    const { teams, scores, sealed } = this.state.board, owners = {};
+    for (const [era, score] of Object.entries(scores)) owners[era] = sealed ? '' : teams ? eraOwner(score) : score.blue ? 'on' : '';
+    const key = Object.values(owners).join();
+    if (key !== this.signKey) { this.signKey = key; this.lightEras(owners); }
   }
 }

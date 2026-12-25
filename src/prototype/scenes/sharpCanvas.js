@@ -15,7 +15,7 @@ export function createSharpGame({ parent, ...config }) {
   };
   let now = measure(), checked = 0;
   const game = new Phaser.Game({
-    ...config, parent, type: Phaser.AUTO, antialias: true, antialiasGL: false, roundPixels: true,
+    ...config, parent, type: Phaser.AUTO, antialias: true, antialiasGL: false, roundPixels: false,
     scale: { mode: Phaser.Scale.NONE, width: now.width, height: now.height, zoom: 1 / now.dots },
   });
   const fit = () => {

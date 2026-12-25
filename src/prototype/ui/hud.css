@@ -1,6 +1,6 @@
 /* The HUD: nothing but the game's picture behind it, no bars. Top: the student's plate, the state of the match,
    two buttons. Bottom: progress to the next right, and the slots. Between them the news (bindNews.js, bindHud.js),
-   where every kind has one place. Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutin.css).
+   where every kind has one place. Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutnote.css).
    --top, --foot: the room the HUD takes there, for whatever has to stand clear of it. */
 .s-game{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--ink:#0b1119;--gold:#ffd46b;--top:98px;--foot:98px;--cut-cap:400px;--cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#fff}
 .g-icon{display:block;flex:none}
@@ -35,6 +35,8 @@ body[data-team=red] .me-text{background:repeating-linear-gradient(0deg,#ff5c4214
 .half{display:flex;align-items:center;gap:10px;height:42px;margin-top:3px;padding:0 26px;white-space:nowrap}
 .half i{flex:none}
 .s-game .half i{width:24px;height:26px;background:#fff;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+/* The Luddites' sign is a thin ring around the letters: it needs more room to look as large as the other. */
+.s-game .half.red i{width:34px;height:32px;margin:0 -4px}
 .half span{font:700 15px/1 var(--face)}
 .half b{margin-left:auto;font:800 30px/1 var(--face);font-variant-numeric:tabular-nums}
 .half.blue{--own:var(--mark-blue);margin-right:-16px;background:linear-gradient(90deg,#1c4f91,#3388e8);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
@@ -216,7 +218,7 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .where{left:14px;top:90px;font-size:12px}.where:not(.away) span{display:none}
   .s-game:has(.where.away,#link-lost:not([hidden])){--top:122px}
   .versus{left:54px;right:54px;top:8px;width:auto;transform:none}.versus-row{height:40px;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr)}
-  .half{height:36px;margin-top:2px;padding:0 16px;gap:6px}.half.blue{padding-right:21px}.half.red{padding-left:21px}.half b{font-size:22px}.s-game .half i{width:16px;height:18px}.half b .g-icon{width:18px;height:18px}
+  .half{height:36px;margin-top:2px;padding:0 16px;gap:6px}.half.blue{padding-right:21px}.half.red{padding-left:21px}.half b{font-size:22px}.s-game .half i{width:16px;height:18px}.s-game .half.red i{width:24px;height:22px;margin:0 -3px}.half b .g-icon{width:18px;height:18px}
   .clock b{font-size:23px}.clock span{font-size:14px}.clock b+span{font-size:11px}.clock:has(b+span) b{font-size:18px}.clock.none b{font-size:19px}
   .points{gap:2px;margin:4px -4px 0}.point{flex:1;width:auto;height:18px}.s-game .point i{font-size:11.5px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
   .keys{right:7px;top:8px;gap:6px}.key{width:40px;height:40px}.keys [data-fullscreen]{display:none}
