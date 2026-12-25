@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Cut the drawn character pictures into the two sheets each team needs.
 
-Reads the green-screen pictures in assets/characters/v2/ (see docs/ART-ORDER-CHARACTERS.md)
-and writes assets/characters/{team}-{painted,actions}.webp. Then light them for the game:
+Reads the green-screen pictures in assets/characters/v2/ (see docs/ART-ORDER-CHARACTERS.md and, for the
+actions, docs/ART-ORDER-ACT.md) and writes assets/characters/{team}-{painted,actions}.webp. Then light them
+for the game:
 
     python3 scripts/characters/assemble.py && python3 scripts/characters/light.py
 
@@ -17,15 +18,24 @@ TARGET = ROOT / 'assets/characters'
 SOURCE = TARGET / 'v2'
 WIDTH, HEIGHT = 144, 192
 SOLES, STANDING = 189, 182  # Where the soles rest in a frame, and how tall a standing figure is.
-NUMBERS = {'guardian': dict(run=(3, 4, 5), act=(9, 10, 11)), 'luddite': dict(run=(6, 7, 8), act=(12, 13, 14))}
+SHEETS = {
+    # The guardian's back view joins two drawings: the body and the footwork of 04-...-2 and the flying coat
+    # of the first 04, its pale panel straightened.
+    'guardian': dict(
+        model='01-guardian-model',
+        run=dict(front='03-guardian-run-front', back='04-guardian-run-back-mixed', side='05-guardian-run-side-3'),
+        act=dict(front='09-guardian-act-front-2', back='10-guardian-act-back-2', side='11-guardian-act-side-2')),
+    'luddite': dict(
+        model='02-luddite-model',
+        run=dict(front='06-luddite-run-front', back='07-luddite-run-back', side='08-luddite-run-side'),
+        act=dict(front='12-luddite-act-front-2', back='13-luddite-act-back-2', side='14-luddite-act-side-3')),
+}
 VIEWS = ('front', 'back', 'side')
+MODEL_VIEWS = ('front', 'side', 'back')  # Their order in the model sheet.
 
 # Small repairs in the drawings, in the pixels of the picture they belong to.
-#   wipe: outlines (x, y, x, y...) of a smear beside a hand
 #   flip: (left + right of the mirror, box...): each box is filled with its mirror image
-#   swap: (outline to empty, outline to copy, (x, y) to move the copy by)
 #   far:  outlines of the leg on the far side, put in shade and without the red of its pocket
-#   grow: heads drawn smaller than in the other pictures, enlarged from the nape
 REPAIRS = {
     # The second and sixth steps stood on the wrong leg for their arms.
     'guardian-run-front': dict(flip=[(1157, (470, 262, 687, 502)), (1159, (470, 775, 690, 1014))]),
@@ -42,25 +52,10 @@ REPAIRS = {
         (1922, (849, 796, 1073, 1012)),
         (2689, (1232, 782, 1457, 1012)),
     ]),
-    # The third pose types with the other hand; the last one, also the standing figure, drops its hand.
-    'guardian-act-front': dict(flip=[(1923, (890, 206, 1033, 302)), (2668, (1266, 841, 1297, 880))]),
-    'guardian-act-side': dict(wipe=[
-        (239, 199, 244, 199, 251, 208, 254, 214, 249, 214, 237, 211, 231, 205, 236, 204),
-        (595, 245, 601, 244, 610, 246, 612, 250, 616, 256, 609, 255, 595, 249),
-        (968, 243, 976, 243, 981, 245, 985, 248, 996, 248, 996, 257, 991, 257, 979, 252, 968, 247),
-        (1359, 250, 1365, 246, 1368, 246, 1374, 255, 1373, 257)]),
-    'guardian-act-back': dict(grow=[(150, 340, 240, 395), (490, 355, 560, 411), (1325, 415, 1400, 472),
-                                    (150, 680, 235, 734), (530, 680, 610, 736), (925, 705, 1000, 761), (1300, 680, 1385, 734)]),
     # From the side the same leg was in front in all eight steps, so only one leg seemed to walk. These are
     # the outlines of the leg on the far side: the back one in steps 1, 2, 7, 8, the front one in 3 to 6.
-    # The guardian's last step had the near arm and the near leg in front together: it takes the first step's
-    # upper body.
-    'guardian-run-side': dict(swap=[(
-        (1155, 530, 1540, 530, 1540, 722, 1396, 722, 1392, 726, 1345, 716, 1312, 740, 1285, 742, 1155, 742),
-        (205, 30, 320, 30, 320, 110, 280, 135, 340, 160, 340, 220, 290, 230, 260, 232, 255, 233, 206, 221, 203, 206, 194, 206,
-         194, 232, 198, 240, 198, 253, 192, 258, 175, 258, 171, 251, 171, 234, 155, 231, 155, 195, 162, 155, 210, 120,
-         207, 95),
-        (1138, 497))], far=[
+    # Only the source of the arms template (check.py): in 05-...-3 the leg is already drawn in shade.
+    'guardian-run-side': dict(far=[
         (48, 398, 73, 393, 78, 390, 120, 366, 140, 382, 155, 388, 137, 398, 95, 422, 82, 423, 73, 463, 60, 467, 48,
          417),
         (458, 377, 497, 377, 501, 375, 517, 388, 542, 397, 503, 408, 493, 408, 473, 443, 457, 443, 463, 397),
@@ -100,25 +95,23 @@ REPAIRS = {
          1233, 980, 1212, 922, 1218, 915, 1233, 907, 1242, 897, 1260, 867),
     ]),
 }
-GROWTH = 1.11
 FAR = (.56, .57, .62)  # How much of red, green and blue is left on the far leg.
 # Drawn order of the running steps, where it differs from 1 to 8.
 STEPS = {'guardian-run-front': (0, 1, 6, 7, 4, 5, 2, 3)}
-# From these sides only the near hand moves: the typing pair is "hands out" and "key pressed".
-NEAR_HAND = ('side', 'back')
+# Where both typing poses press with the same hand, the pair is "hands out" and "key pressed".
+SAME_HAND = {('guardian', 'side'), ('luddite', 'side'), ('luddite', 'front')}
 
-# Where the picture used is not the first one drawn. The guardian's back view joins two drawings: the
-# body and the footwork of 04-...-2 and the flying coat of the first 04, its pale panel straightened.
-REDRAWN = {'guardian-run-back': '04-guardian-run-back-mixed.png'}
-
-# Head width of each drawn row against the standing figure's: a crouching figure was drawn larger.
-ROW_SCALE = {
-    'guardian': dict(front=(.92, 1, 1), back=(.92, 1, 1), side=(.93, 1, 1)),
-    'luddite': dict(front=(.90, .97, 1), back=(.92, 1, 1), side=(.95, 1, 1)),
-}
+# The running figure has the head of the standing one, a little larger so that it does not seem to shrink.
 RUN_SCALE = {
-    'guardian': dict(front=.377, back=.375, side=.385),
-    'luddite': dict(front=.375, back=.378, side=.388),
+    'guardian': dict(front=.345, back=.348, side=.338),
+    'luddite': dict(front=.336, back=.361, side=.344),
+}
+LEAN = 28  # From the side the head runs ahead of the middle by this much, in the pixels of the picture.
+# How to tell the cloth of the coat. Every picture was drawn in a slightly different shade: the dark parts
+# are brought to the shade of the model sheet, or the coat would change colour whenever a figure stops.
+COATS = {
+    'guardian': lambda r, g, b: b > 90 and r < 70 and b > 1.6 * r,
+    'luddite': lambda r, g, b: 60 <= r < 86 and max(r, g, b) - min(r, g, b) < 14,
 }
 
 
@@ -172,14 +165,6 @@ def inside(image, outline):
     return mask
 
 
-def swap(image, empty, outline, move):
-    clear = Image.new('RGBA', image.size, (0, 0, 0, 0))
-    copy, moved = Image.composite(image, clear, inside(image, outline)), clear.copy()
-    moved.paste(copy, move)
-    image.paste(clear, (0, 0), inside(image, empty))
-    image.alpha_composite(moved)
-
-
 def shade(image, outline):
     mask = inside(image, outline)
     red, green, blue, alpha = image.split()
@@ -192,34 +177,37 @@ def shade(image, outline):
     image.paste(dark, (0, 0), mask)
 
 
-def grow(image, box):
-    head = image.crop(box)
-    inked = head.getbbox()
-    large = head.resize((round(head.width * GROWTH), round(head.height * GROWTH)), Image.LANCZOS)
-    x = round(box[0] + (inked[0] + inked[2]) / 2 * (1 - GROWTH))
-    image.paste((0, 0, 0, 0), box)
-    image.alpha_composite(large, (x, box[3] - large.height + 2))
+def coat(image, team):
+    """The middle red, green and blue of the coat."""
+    small = image.resize((image.width // 2, image.height // 2), Image.NEAREST)
+    cloth = [p for p in small.getdata() if p[3] == 255 and COATS[team](*p[:3])]
+    return [sorted(p[i] for p in cloth)[len(cloth) // 2] for i in range(3)]
+
+
+def dye(image, now, wanted):
+    *colours, alpha = image.split()
+    brightest = ImageChops.lighter(ImageChops.lighter(*colours[:2]), colours[2])
+    dyed = Image.merge('RGB', [c.point(lambda v, k=b / a: min(255, round(v * k))) for c, a, b in zip(colours, now, wanted)])
+    dyed = Image.composite(dyed, image.convert('RGB'), brightest.point(lambda v: 255 if v < 130 else 0))  # Not the skin or the trim.
+    dyed.putalpha(alpha)
+    return dyed
 
 
 def drawing(path):
     image, todo = Image.open(path).convert('RGB'), REPAIRS.get(path.stem[3:], {})
-    for outline in todo.get('wipe', ()):
-        ImageDraw.Draw(image).polygon(outline, fill=(2, 249, 2))
     image = cut_green(image)
     for mirrored in todo.get('flip', ()):
         flip(image, *mirrored)
-    for change in todo.get('swap', ()):
-        swap(image, *change)
     for outline in todo.get('far', ()):
         shade(image, outline)
-    for box in todo.get('grow', ()):
-        grow(image, box)
     return image
 
 
-def figures(path, rows, columns):
+def figures(path, rows, columns, team=None, shade=None):
     """Rows of pictures, one for each figure; every picture ends at its row's ground line."""
     image = drawing(path)
+    if shade:
+        image = dye(image, coat(image, team), shade)
     mask = image.getchannel('A').point(lambda v: 255 if v > 60 else 0)
     found = []
     for top, bottom in spans(mask, 1):
@@ -251,6 +239,16 @@ def place(figure, scale, centre, lift=0):
     return frame
 
 
+def stand(image):
+    """The standing frame of each view: the model sheet as it was drawn, only smaller."""
+    wide, frames = image.width // 3, {}
+    for index, view in enumerate(MODEL_VIEWS):
+        figure = image.crop((index * wide, 0, (index + 1) * wide, image.height))
+        figure = figure.crop(figure.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox())
+        frames[view] = place(figure, STANDING / figure.height, middle(figure, .88, 1))
+    return frames
+
+
 def breathe(frame):
     """The second standing frame: the chest sinks by a pixel."""
     second = Image.new('RGBA', frame.size, (0, 0, 0, 0))
@@ -269,23 +267,22 @@ def sheet(rows, path):
 
 
 def main():
-    for team, numbers in NUMBERS.items():
-        standing, running, acting = {}, {}, {}
-        for index, view in enumerate(VIEWS):
-            rows = figures(SOURCE / f'{numbers["act"][index]:02}-{team}-act-{view}.png', 3, 4)
+    for team, sheets in SHEETS.items():
+        model = drawing(SOURCE / f'{sheets["model"]}.png')
+        shade, standing, running, acting = coat(model, team), stand(model), {}, {}
+        for view in VIEWS:
+            rows = figures(SOURCE / f'{sheets["act"][view]}.png', 3, 4, team, shade)
             tall = rows[2][3].getbbox()
             scale = STANDING / (tall[3] - tall[1])
-            poses = []
-            for row, factor in zip(rows, ROW_SCALE[team][view]):
-                poses += [place(f, scale * factor, middle(f, .88, 1)) for f in row]
-            if view in NEAR_HAND:
+            poses = [place(f, scale, middle(f, .88, 1)) for row in rows for f in row]
+            if (team, view) in SAME_HAND:
                 poses[2] = poses[1]
-            standing[view] = poses[11]
+            poses[11] = standing[view]
             acting[view] = poses
-            name = f'{team}-run-{view}'
-            rows = figures(SOURCE / REDRAWN.get(name, f'{numbers["run"][index]:02}-{name}.png'), 2, 4)
-            steps = [place(f, RUN_SCALE[team][view], middle(f, 0, .13) - (28 if view == 'side' else 0)) for row in rows for f in row]
-            running[view] = [steps[i] for i in STEPS.get(name, range(8))]
+            rows = figures(SOURCE / f'{sheets["run"][view]}.png', 2, 4, team, shade)
+            lean = LEAN if view == 'side' else 0
+            steps = [place(f, RUN_SCALE[team][view], middle(f, 0, .13) - lean) for row in rows for f in row]
+            running[view] = [steps[i] for i in STEPS.get(sheets['run'][view][3:], range(8))]
         side = [standing['side'], breathe(standing['side']), *running['side']]
         sheet([
             *([standing[v], breathe(standing[v]), *running[v]] for v in ('front', 'back')),

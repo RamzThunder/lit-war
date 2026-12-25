@@ -42,7 +42,12 @@ def edge(alpha, dx, dy, strength):
 def light(frame, look):
     frame = lift(frame, look['lift'], look['colour'])
     alpha = frame.getchannel('A')
-    for colour, mask in ((look['back'], edge(alpha, -3, -1, .42)), (look['lamp'], edge(alpha, 2, 3, .5))):
+    # On skin the team colour would look like a mask or a glove: only a trace of it falls there.
+    red, _, blue = frame.convert('RGB').split()
+    skin = ImageChops.multiply(red.point(lambda v: 255 if v > 175 else 0), ImageChops.subtract(red, blue).point(lambda v: 255 if v > 14 else 0))
+    dim = skin.filter(ImageFilter.MaxFilter(3)).point(lambda v: 255 - round(v * .92))
+    back = ImageChops.multiply(edge(alpha, -3, -1, .42), dim)
+    for colour, mask in ((look['back'], back), (look['lamp'], edge(alpha, 2, 3, .5))):
         frame = Image.composite(Image.new('RGBA', frame.size, colour + (255,)), frame, mask)
     frame.putalpha(alpha)
     line = Image.new('RGBA', frame.size, (8, 12, 18, 0))
