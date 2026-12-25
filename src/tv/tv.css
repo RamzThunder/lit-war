@@ -205,3 +205,6 @@ h1,h2,p{margin:0}
 @media(prefers-reduced-motion:reduce){.rs-tag,.rs-callout{animation:none}}
 .rs-tag.staged{background:var(--alert);color:var(--alert-ink);animation:none}
 .rs-callout.typing{color:var(--text);font-size:52px}
+
+/* The cut-in of a raid (shared/cutin.js) lies over the whole raid screen. */
+#raid .cutin{--cut-cap:620px}

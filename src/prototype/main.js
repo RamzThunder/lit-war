@@ -13,6 +13,7 @@ import { bindShortcuts } from './ui/bindShortcuts.js';
 import { bindFocus } from './ui/bindFocus.js';
 import { bindGameOver } from './ui/bindGameOver.js';
 import { bindQuiz } from './ui/bindQuiz.js';
+import { bindCutIn } from './ui/bindCutIn.js';
 const training = new URLSearchParams(location.search).has('training');
 const state = new SessionState();
 if (training) {
@@ -29,7 +30,9 @@ bindShortcuts(state);
 if (!training) bindFocus(state);
 if (!training) bindGameOver(state);
 if (!training) bindQuiz(state);
+if (!training) bindCutIn(state);
 if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
+if (import.meta.env.DEV && preview.has('cuts')) (await import('../preview-cuts.js')).previewCuts(state, preview);
 createSharpGame({
   parent: document.querySelector('#game'), backgroundColor: '#101b25',
   physics: { default: 'arcade', arcade: { debug: false } },

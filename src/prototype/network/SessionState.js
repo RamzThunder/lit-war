@@ -161,9 +161,9 @@ export class SessionState {
           this.setRemote(event.state); this.publish(); this.emit('cleanse-result', event);
           this.notice(event.correct ? `✨ 정화 성공! +${event.points}` : '정화 실패. 정답을 확인하라', event.correct ? 'good' : 'warn');
           break;
-        case 'trap-sprung': this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸다`, 'good'); break;
+        case 'trap-sprung': this.emit('trap-sprung', event); this.notice(`🪤 함정 발동! ${event.by}이(가) ${event.era}년대 함정에 걸렸다`, 'good'); break;
         case 'trap-saved': this.notice(`🪤 ${event.owner}의 함정이 내 ${event.era}년대 단말기를 지켰다! ${event.by}의 고장은 실패했다`, 'good', { strip: `🪤 우리 팀 함정이 ${event.by}의 ${event.era}년대 고장을 막았다!` }); break;
-        case 'trap-penalty': this.notice(`🪤 함정에 걸렸다! ${event.era}년대에서 ${event.stolen}점을 빼앗겼다`, 'bad'); break;
+        case 'trap-penalty': this.emit('trap-penalty', event); this.notice(`🪤 함정에 걸렸다! ${event.era}년대에서 ${event.stolen}점을 빼앗겼다`, 'bad'); break;
         case 'right':
           if (event.rights.includes('raid')) this.notice('⚡ 실시간 공격권 획득! 상대 진영 방에 쳐들어갈 수 있다.', 'good', { strip: false });
           if (event.rights.includes('sabotage')) this.notice('🛠 사보타주 권한 획득! 상대 방에 방해 공작을 걸 수 있다.', 'good', { strip: false });
@@ -205,7 +205,7 @@ export class SessionState {
           else this.notice(`${event.name}의 방에 ${event.kind === 'broken' ? '단말기 고장' : '바리케이드'}를 걸었다!`, 'good');
           break;
         case 'sabotaged':
-          this.setRemote(event.state); this.publish();
+          this.setRemote(event.state); this.publish(); this.emit('sabotaged', event);
           this.notice(`⚠️ ${event.by}이(가) ${event.era}년대 ${event.kind === 'broken' ? '단말기를 고장 냈다!' : '통로에 바리케이드를 쳤다!'}`, 'bad');
           break;
         case 'correction': this.correction = event.player; break;

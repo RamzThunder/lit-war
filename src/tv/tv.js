@@ -11,6 +11,8 @@ import { createQuizView } from '../shared/quizView.js';
 import { createResults } from './results.js';
 import { createSound } from './sound.js';
 import { createSoundtrack } from './soundtrack.js';
+import { createCutIn } from '../shared/cutin.js';
+import { tvCut } from '../shared/cutRules.js';
 // View-only classroom TV. Same teacher socket as the console, but no controls.
 // Screens: lobby (waiting / opening), board (playing, paused, ended), raid (live spectate).
 // The only page of a lesson that plays music and sound effects.
@@ -22,6 +24,8 @@ let spectator = null, spectatorLoading = null, screenUp = null, lastOwners = {},
 const sound = createSound({ onState: () => renderSoundOff() });
 const soundtrack = createSoundtrack(room, sound);
 const quizView = createQuizView($('#quiz'), { tv: true });
+// Read from the back of the room, so it stays a little longer than on the students' screens.
+const cutIn = createCutIn($('#raid'), { ms: 1700, allowed: () => screenUp === 'raid' });
 const resultShow = createResults($('#results'), soundtrack.show);
 
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
@@ -248,10 +252,10 @@ room.subscribe(async (type, detail) => {
   soundtrack.on(type, detail);
   switch (type) {
     case 'status': $('#conn').textContent = detail.text; break;
-    case 'welcome': lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); break;
+    case 'welcome': lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); if (view.lesson?.phase === 'playing') cutIn.load(); break;
     case 'results': resultShow.render(view.results); break;
     case 'ending': renderEnding(); break;
-    case 'lesson': screen(); renderLobby(); renderBoard(); break;
+    case 'lesson': screen(); renderLobby(); renderBoard(); if (view.lesson?.phase === 'playing') cutIn.load(); break;
     case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;
@@ -260,11 +264,12 @@ room.subscribe(async (type, detail) => {
     case 'raids': renderRaidSide(); renderClock(); break;
     case 'watch':
       screen(); renderRaidSide(); renderBoard();
+      if (detail.raid) cutIn.show(tvCut('start', detail.raid));
       if (detail.raid) (await ensureSpectator()).show(detail.raid); else spectator?.clear();
       break;
     case 'watch-move': spectator?.move(detail.role, detail.player); break;
     case 'watch-shock': spectator?.shock(detail); renderRaidSide(); break;
-    case 'raid-result': renderRaidSide(); screen(); break;
+    case 'raid-result': renderRaidSide(); screen(); if (!detail.cut) cutIn.show(tvCut('result', { ...detail.raid, ...detail })); break;
     case 'error':
       if (detail.fatal) { $('#frame').hidden = true; $('#conn').hidden = true; $('#login').hidden = false; $('#login-error').textContent = detail.message; }
       break;

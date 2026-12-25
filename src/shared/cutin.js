@@ -1,0 +1,48 @@
+import './cutin.css';
+import blueAttack from './cutins/guardian-attack.webp';
+import blueHit from './cutins/guardian-hit.webp';
+import redAttack from './cutins/luddite-attack.webp';
+import redHit from './cutins/luddite-hit.webp';
+
+const PICTURES = { blue: { attack: blueAttack, hit: blueHit }, red: { attack: redAttack, hit: redHit } };
+// One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
+const GATHER_MS = 80;
+
+// A face and a few words on a slanted band across the screen for a moment. It never takes a key, a click or a
+// touch, and says nothing that is not also in a notice. `ms`: how long; `allowed`: asked when it is about to show.
+export function createCutIn(host, { ms = 1250, allowed = () => true } = {}) {
+  const root = document.createElement('div');
+  root.className = 'cutin'; root.hidden = true; root.setAttribute('aria-hidden', 'true');
+  root.style.setProperty('--cut-ms', `${ms}ms`);
+  root.innerHTML = '<div class="cutin-scene"><div class="cutin-burst"></div><div class="cutin-band"><i></i><u></u></div><div class="cutin-face"></div><div class="cutin-words"><div class="cutin-note"><span class="cutin-tag"></span><span class="cutin-sub"><bdi></bdi></span></div><b></b></div></div>';
+  host.append(root);
+  const [face, line, tag, sub] = ['.cutin-face', '.cutin-words b', '.cutin-tag', '.cutin-sub bdi'].map(selector => root.querySelector(selector));
+  const images = {};
+  const image = ({ team, face: which }) => {
+    const key = `${team}-${which}`;
+    if (!images[key]) { images[key] = new Image(); images[key].alt = ''; images[key].src = PICTURES[team][which]; images[key].decode?.().catch(() => {}); }
+    return images[key];
+  };
+  let next = null, gather = null, end = null;
+  const hide = () => { clearTimeout(end); root.hidden = true; root.classList.remove('on'); };
+  const play = () => {
+    const cut = next; next = null; gather = null;
+    if (!cut || !allowed()) return;
+    hide();
+    root.className = `cutin ${cut.team} ${cut.face}`;
+    const picture = image(cut);
+    if (picture.naturalWidth) root.style.setProperty('--w', (picture.naturalWidth / picture.naturalHeight).toFixed(3));
+    face.replaceChildren(picture); line.textContent = cut.line; tag.textContent = cut.tag; sub.textContent = cut.sub;
+    root.hidden = false; void root.offsetWidth; root.classList.add('on');
+    end = setTimeout(hide, ms);
+  };
+  return {
+    show(cut) { if (!cut) return; next = cut; gather ??= setTimeout(play, GATHER_MS); },
+    // Fetch the pictures and the typefaces ahead of the first cut, once there is something to cut to.
+    load() {
+      for (const team of ['blue', 'red']) for (const which of ['attack', 'hit']) image({ team, face: which });
+      for (const font of ['CutTitle', 'CutNote']) document.fonts?.load(`40px ${font}`, '침입').catch(() => {});
+    },
+    hide() { next = null; hide(); },
+  };
+}
