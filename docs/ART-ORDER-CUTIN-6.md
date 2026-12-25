@@ -1,5 +1,7 @@
 # 방해 컷 두 장 새로 그리기 (Codex용)
 
+> **이 주문서로 그리지 않는다.** 보존관 두 장까지 나온 뒤 [일곱째 주문서](ART-ORDER-CUTIN-7.md)로 바꿨다. 아래는 기록이다.
+
 방해 공작을 할 때 뜨는 얼굴 컷 두 장을 **처음부터 다시** 그린다. 지금까지의 29번과 30번은 고칠수록 나빠졌다. 원인은 셋이다.
 
 - **자세가 너무 어려웠다.** 작은 스패너를 두 손으로 쥐는 것, 띠를 두 손으로 턱 밑에서 당기는 것. 한 번에 잘 나온 컷은 모두 **한 손에 물건 하나**이고 반대 팔은 화면 밖에 있다.
@@ -33,7 +35,7 @@
 | 둘째 (머리의 크기, 선의 굵기: 잘 나온 컷) | `assets/characters/v2/28-guardian-cut-win.png` | `assets/characters/v2/27-luddite-cut-win.png` |
 | 셋째 (옷) | `assets/characters/v2/01-guardian-model.png` | `assets/characters/v2/02-luddite-model.png` |
 | 넷째 (소매의 문양) | `assets/concept/logos/guardian-logo.png` | `assets/concept/logos/luddite-logo.png` |
-| 다섯째 (**자리만**: 거친 회색 밑그림) | `assets/characters/v2/guide/pose-guardian-post.png` | `assets/characters/v2/guide/pose-luddite-spanner.png` |
+| 다섯째 (**자리만**: 거친 회색 밑그림) | `assets/characters/v2/guide/pose-guardian-post.png` (지움) | `assets/characters/v2/guide/pose-luddite-spanner.png` |
 
 **얼굴과 화풍의 기준은 언제나 첫째, 원화다.** 원화는 뭉글뭉글하고 부드럽다. 흐릿한 것은 확대했기 때문이니 흐림까지 따라 하지는 않는다.
 
