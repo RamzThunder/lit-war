@@ -2,32 +2,35 @@
 """Cut the drawn character pictures into the two sheets each team needs.
 
 Reads the green-screen pictures in assets/characters/v2/ (see docs/ART-ORDER-CHARACTERS.md and, for the
-actions, docs/ART-ORDER-ACT.md) and writes assets/characters/{team}-{painted,actions}.webp. Then light them
-for the game:
+actions, docs/ART-ORDER-ACT.md, for the idle motions docs/ART-ORDER-IDLE-2.md) and writes
+assets/characters/{team}-{painted,actions,idle}.webp. Then light them for the game:
 
     python3 scripts/characters/assemble.py && python3 scripts/characters/light.py
 
-painted: 10 columns (2 standing, 8 running) x 4 rows (down, up, left, right)
+painted: 13 columns (5 standing, 8 running) x 4 rows (down, up, left, right)
 actions: 4 columns x 9 rows (side, down, up; each: sit 2, type 2, hit 4, cast 4)
+idle:    11 columns x 3 rows (seen from the front, one motion a row, in the order of idle.py)
 """
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+from idle import MOTIONS
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / 'assets/characters'
 SOURCE = TARGET / 'v2'
 WIDTH, HEIGHT = 144, 192
 SOLES, STANDING = 189, 182  # Where the soles rest in a frame, and how tall a standing figure is.
+BREATHS, RISE = 5, 1.6  # Standing frames, and how far the shoulders rise in them.
 SHEETS = {
-    # The guardian's back view joins two drawings: the body and the footwork of 04-...-2 and the flying coat
-    # of the first 04, its pale panel straightened.
     'guardian': dict(
         model='01-guardian-model',
-        run=dict(front='03-guardian-run-front', back='04-guardian-run-back-mixed', side='05-guardian-run-side-3'),
+        run=dict(front='03-guardian-run-front', back='04-guardian-run-back-4', side='05-guardian-run-side-3'),
         act=dict(front='09-guardian-act-front-2', back='10-guardian-act-back-2', side='11-guardian-act-side-2')),
     'luddite': dict(
         model='02-luddite-model',
-        run=dict(front='06-luddite-run-front', back='07-luddite-run-back', side='08-luddite-run-side'),
+        run=dict(front='06-luddite-run-front', back='07-luddite-run-back-3', side='08-luddite-run-side'),
         act=dict(front='12-luddite-act-front-2', back='13-luddite-act-back-2', side='14-luddite-act-side-3')),
 }
 VIEWS = ('front', 'back', 'side')
@@ -40,18 +43,6 @@ REPAIRS = {
     # The second and sixth steps stood on the wrong leg for their arms.
     'guardian-run-front': dict(flip=[(1157, (470, 262, 687, 502)), (1159, (470, 775, 690, 1014))]),
     'luddite-run-front': dict(flip=[(1161, (476, 292, 685, 506))]),
-    # Seen from behind, the arm and the leg of one side moved together, which looked like waddling: turn
-    # everything below the bag.
-    'luddite-run-back': dict(flip=[  # About the spine, so that the legs stay under the body.
-        (393, (84, 299, 309, 510)),
-        (1161, (468, 309, 693, 510)),
-        (1924, (850, 300, 1074, 510)),
-        (2690, (1233, 289, 1457, 510)),
-        (389, (82, 811, 307, 1012)),
-        (1155, (465, 825, 690, 1012)),
-        (1922, (849, 796, 1073, 1012)),
-        (2689, (1232, 782, 1457, 1012)),
-    ]),
     # From the side the same leg was in front in all eight steps, so only one leg seemed to walk. These are
     # the outlines of the leg on the far side: the back one in steps 1, 2, 7, 8, the front one in 3 to 6.
     # Only the source of the arms template (check.py): in 05-...-3 the leg is already drawn in shade.
@@ -103,9 +94,12 @@ SAME_HAND = {('guardian', 'side'), ('luddite', 'side'), ('luddite', 'front')}
 
 # The running figure has the head of the standing one, a little larger so that it does not seem to shrink.
 RUN_SCALE = {
-    'guardian': dict(front=.345, back=.348, side=.338),
-    'luddite': dict(front=.336, back=.361, side=.344),
+    'guardian': dict(front=.345, side=.338),
+    'luddite': dict(front=.336, side=.344),
 }
+# Seen from behind it has the very head and back of the standing one: cells with a common ground line and scale.
+# The line of the template is at 492; the soles were drawn a hair below it.
+BACK_CELL, BACK_GROUND, BACK_STANDING = (384, 512), 495, 440
 LEAN = 28  # From the side the head runs ahead of the middle by this much, in the pixels of the picture.
 # How to tell the cloth of the coat. Every picture was drawn in a slightly different shade: the dark parts
 # are brought to the shade of the model sheet, or the coat would change colour whenever a figure stops.
@@ -249,12 +243,37 @@ def stand(image):
     return frames
 
 
+def run_back(name, team, shade):
+    """The eight steps seen from behind: the middle of each cell and its ground line are those of the frame."""
+    image = drawing(SOURCE / f'{name}.png')
+    image = dye(image, coat(image, team), shade)
+    (wide, tall), scale = BACK_CELL, STANDING / BACK_STANDING
+    cells = [image.crop((x * wide, y * tall, (x + 1) * wide, (y + 1) * tall)) for y in range(2) for x in range(4)]
+    return [place(cell, scale, wide / 2, round((tall - BACK_GROUND) * scale)) for cell in cells]
+
+
 def breathe(frame):
-    """The second standing frame: the chest sinks by a pixel."""
-    second = Image.new('RGBA', frame.size, (0, 0, 0, 0))
-    second.paste(frame.crop((0, 0, WIDTH, 78)), (0, 1))
-    second.paste(frame.crop((0, 79, WIDTH, HEIGHT)), (0, 79))
-    return second
+    """Five standing frames, from breathed out to breathed in.
+
+    Nothing is cut: every row rises by a part of `RISE`, nothing at the soles, a little at the hips and all of it
+    from the shoulders up, and the chest widens by a hair.
+    """
+    frames = []
+
+    def part(y):  # 0 at the soles, 1 at the shoulders and above; soft at both ends.
+        up = min(1, max(0, (SOLES - y) / (STANDING * .8)))
+        return up * up * (3 - 2 * up)
+
+    for step in range(BREATHS):
+        full = step / (BREATHS - 1)
+        strips = []
+        for y in range(0, HEIGHT, 4):
+            rise = [RISE * full * part(min(SOLES, at)) for at in (y, y + 4)]
+            chest = 1 + .012 * full * max(0, 1 - abs((SOLES - y) / STANDING - .74) / .16)
+            left, right = WIDTH / 2 - WIDTH / 2 / chest, WIDTH / 2 + WIDTH / 2 / chest
+            strips.append(((0, y, WIDTH, y + 4), (left, y + rise[0], left, y + 4 + rise[1], right, y + 4 + rise[1], right, y + rise[0])))
+        frames.append(frame.transform(frame.size, Image.MESH, strips, Image.BICUBIC) if step else frame)
+    return frames
 
 
 def sheet(rows, path):
@@ -266,31 +285,79 @@ def sheet(rows, path):
     print(f'{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB')
 
 
-def main():
-    for team, sheets in SHEETS.items():
-        model = drawing(SOURCE / f'{sheets["model"]}.png')
-        shade, standing, running, acting = coat(model, team), stand(model), {}, {}
-        for view in VIEWS:
-            rows = figures(SOURCE / f'{sheets["act"][view]}.png', 3, 4, team, shade)
-            tall = rows[2][3].getbbox()
-            scale = STANDING / (tall[3] - tall[1])
-            poses = [place(f, scale, middle(f, .88, 1)) for row in rows for f in row]
-            if (team, view) in SAME_HAND:
-                poses[2] = poses[1]
-            poses[11] = standing[view]
-            acting[view] = poses
-            rows = figures(SOURCE / f'{sheets["run"][view]}.png', 2, 4, team, shade)
-            lean = LEAN if view == 'side' else 0
-            steps = [place(f, RUN_SCALE[team][view], middle(f, 0, .13) - lean) for row in rows for f in row]
-            running[view] = [steps[i] for i in STEPS.get(sheets['run'][view][3:], range(8))]
-        side = [standing['side'], breathe(standing['side']), *running['side']]
-        sheet([
-            *([standing[v], breathe(standing[v]), *running[v]] for v in ('front', 'back')),
-            [f.transpose(Image.FLIP_LEFT_RIGHT) for f in side],
-            side,
-        ], TARGET / f'{team}-painted.webp')
-        sheet([acting[v][i:i + 4] for v in ('side', 'front', 'back') for i in (0, 4, 8)], TARGET / f'{team}-actions.webp')
+def tint(sample, wanted):
+    """The colour matrix (for Image.convert) that brings one frame closest to the same figure in other shades."""
+    sums = [[0] * 7 for _ in range(4)]  # Least squares: four unknowns for each of red, green and blue.
+    solid = [ImageChops.darker(f.getchannel('A'), f.getchannel('A').filter(ImageFilter.MinFilter(5))) for f in (sample, wanted)]
+    smooth = [f.convert('RGB').filter(ImageFilter.BoxBlur(1)).getdata() for f in (sample, wanted)]
+    for now, then, inner in zip(*smooth, ImageChops.darker(*solid).getdata()):
+        if inner == 255 and max(abs(a - b) for a, b in zip(now, then)) < 24:  # Not where the lines differ.
+            known = (*now, 1)
+            for i in range(4):
+                for j, value in enumerate((*known, *(b - a for a, b in zip(now, then)))):
+                    sums[i][j] += known[i] * value
+    for i in range(3):
+        sums[i][i] += 60 * sums[3][3]  # Holds the matrix near "no change", or rare colours would drift.
+    for i in range(4):
+        sums[i] = [v / sums[i][i] for v in sums[i]]
+        for k in range(4):
+            if k != i:
+                sums[k] = [a - sums[k][i] * b for a, b in zip(sums[k], sums[i])]
+    return [sums[i][4 + colour] + (i == colour) for colour in range(3) for i in range(4)]
+
+
+def idle(name, standing):
+    """The eleven drawings of an idle motion. All twelve figures of a sheet stand on the same spot of their cell,
+    and the last one is the standing frame: it tells the size, the place and the shade of the others."""
+    image = drawing(SOURCE / f'{name}.png')
+    wide, cells = image.width // 4, []
+    for index in range(12):
+        top, bottom = (round(row * image.height / 3) for row in (index // 4, index // 4 + 1))
+        figure = image.crop((index % 4 * wide, top, (index % 4 + 1) * wide, bottom))
+        box = figure.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
+        cells.append((figure.crop((0, 0, wide, box[3])), box))
+    last, box = cells[-1]
+    scale, centre = STANDING / (box[3] - box[1]), middle(last, .88, 1)
+    centre -= round(middle(standing, .88, 1) - middle(place(last, scale, centre), .88, 1)) / scale
+    *frames, same = [place(figure, scale, centre) for figure, _ in cells]
+    matrix, dyed = tint(same, standing), []
+    for frame in frames:
+        dyed.append(frame.convert('RGB').convert('RGB', matrix))
+        dyed[-1].putalpha(frame.getchannel('A'))
+    return dyed
+
+
+def build(team):
+    sheets = SHEETS[team]
+    model = drawing(SOURCE / f'{sheets["model"]}.png')
+    shade, standing, running, acting = coat(model, team), stand(model), {}, {}
+    for view in VIEWS:
+        rows = figures(SOURCE / f'{sheets["act"][view]}.png', 3, 4, team, shade)
+        tall = rows[2][3].getbbox()
+        scale = STANDING / (tall[3] - tall[1])
+        poses = [place(f, scale, middle(f, .88, 1)) for row in rows for f in row]
+        if (team, view) in SAME_HAND:
+            poses[2] = poses[1]
+        poses[11] = standing[view]
+        acting[view] = poses
+        if view == 'back':
+            running[view] = run_back(sheets['run'][view], team, shade)
+            continue
+        rows = figures(SOURCE / f'{sheets["run"][view]}.png', 2, 4, team, shade)
+        lean = LEAN if view == 'side' else 0
+        steps = [place(f, RUN_SCALE[team][view], middle(f, 0, .13) - lean) for row in rows for f in row]
+        running[view] = [steps[i] for i in STEPS.get(sheets['run'][view][3:], range(8))]
+    side = [*breathe(standing['side']), *running['side']]
+    sheet([
+        *([*breathe(standing[v]), *running[v]] for v in ('front', 'back')),
+        [f.transpose(Image.FLIP_LEFT_RIGHT) for f in side],
+        side,
+    ], TARGET / f'{team}-painted.webp')
+    sheet([idle(motion['file'], standing['front']) for motion in MOTIONS.values() if motion['team'] == team],
+          TARGET / f'{team}-idle.webp')
+    sheet([acting[v][i:i + 4] for v in ('side', 'front', 'back') for i in (0, 4, 8)], TARGET / f'{team}-actions.webp')
 
 
 if __name__ == '__main__':
-    main()
+    with ProcessPoolExecutor(2) as pool:  # The teams do not depend on each other.
+        list(pool.map(build, SHEETS))

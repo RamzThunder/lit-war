@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
-import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
+import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
 import { smoothText, strike } from './characterLight.js';
+import { density } from './sharpCanvas.js';
+import { IdleMotions } from './idleMotions.js';
 import { Recommender } from '../recommend.js';
 const SHOCK_RANGE = 40;
-const NAME_STYLE = { fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 3, padding: { x: 3, y: 1 } };
+const NAME_STYLE = { fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 4, padding: { x: 3, y: 1 } };
 export class DataCenter extends Phaser.Scene {
   constructor(state, updateContext, touch) { super('DataCenter'); this.state = state; this.updateContext = updateContext; this.touch = touch; this.direction = 'down'; }
   preload() { preloadCharacters(this); preloadArchive(this); }
@@ -61,6 +63,7 @@ export class DataCenter extends Phaser.Scene {
       this.doorOutline = this.add.rectangle(0, 0, 22, 60).setStrokeStyle(1, red ? 0xff7a66 : 0x55adff).setDepth(5).setVisible(false);
     }
     this.opponent = null;
+    this.idle = new IdleMotions();
     this.nameLabel = smoothText(this.add.text(this.player.x, this.player.y - NAME_HEIGHT, '나', { ...NAME_STYLE, color: '#d7fff0', backgroundColor: '#10232ccc' }).setOrigin(.5).setDepth(20));
     this.lastSentAt = 0; this.lastSent = '';
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ESC,SPACE');
@@ -106,11 +109,11 @@ export class DataCenter extends Phaser.Scene {
     this.state.events.addEventListener('raid-end', onRaidEnd);
     this.state.events.addEventListener('shock', onShock);
     const resize = () => {
-      const camera = this.cameras.main;
-      // About 230 world px across the shorter side, in half steps (pixel art stays crisp):
-      // phones in portrait get 1.5x, Chromebooks and larger keep 2x.
-      const short = Math.min(this.scale.width, this.scale.height);
-      camera.setZoom(Math.max(1, Math.min(2, Math.floor(short / 230 * 2) / 2)));
+      const camera = this.cameras.main, dots = density(this);
+      // About 230 world px across the shorter side, in half steps: phones in portrait get 1.5x. Chromebooks
+      // and larger come closer, 2.5x, or an ordinary screen has too few dots for a face.
+      const short = Math.min(this.scale.width, this.scale.height) / dots;
+      camera.setZoom(dots * (short >= 525 ? 2.5 : Math.max(1, Math.min(2, Math.floor(short / 230 * 2) / 2))));
       const width = Math.max(camera.displayWidth, map.width);
       const height = Math.max(camera.displayHeight, map.height);
       camera.setBounds((map.width - width) / 2, (map.height - height) / 2, width, height);
@@ -222,8 +225,14 @@ export class DataCenter extends Phaser.Scene {
     if (stick) { const length = Math.hypot(this.touch.x, this.touch.y); v = { x: this.touch.x / length * 130, y: this.touch.y / length * 130 }; }
     this.player.setVelocity(v.x, v.y);
     if (v.x || v.y) this.direction = Math.abs(v.x) >= Math.abs(v.y) ? (v.x < 0 ? 'left' : 'right') : (v.y < 0 ? 'up' : 'down');
-    const team = this.state.me?.team;
-    animateCharacter(this.player, this.state.online ? team : this.practiceTeam, this.direction, v.x || v.y, open && terminalFor(this.state.snapshot.terminal));
+    const team = this.state.me?.team, look = this.state.online ? team : this.practiceTeam;
+    // Left standing with nothing open and no raid going on, the student's own figure passes the time.
+    const resting = !v.x && !v.y && !blocked && !raid;
+    const motions = idleMotions(this, look);
+    const motion = this.idle.update(time, resting, motions, idleMotionDone(this.player, look, this.idle.motion));
+    if (motions.length) this.direction = this.idle.facing(time, this.direction, Boolean(v.x || v.y));
+    if (look && look !== this.idleTeam && this.idle.soon(time)) loadIdleMotions(this, this.idleTeam = look);
+    animateCharacter(this.player, look, this.direction, v.x || v.y, open && terminalFor(this.state.snapshot.terminal), motion);
     this.nameLabel.setVisible(Boolean(this.state.online)).setPosition(this.player.x, this.player.y - NAME_HEIGHT).setText(this.state.online ? `${this.state.name} (나)` : '나');
     this.nameLabel.setColor(team === 'red' ? '#ffc9c2' : team === 'blue' ? '#cfe4ff' : '#d7fff0');
     // Positions travel only during a live raid, at most 10 Hz and only when changed.

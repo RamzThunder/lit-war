@@ -1,10 +1,10 @@
-import Phaser from 'phaser';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../shared/system.css';
 import './style.css';
 import { SessionState } from './network/SessionState.js';
 import { bindSession } from './ui/bindSession.js';
 import { DataCenter } from './scenes/DataCenter.js';
+import { createSharpGame } from './scenes/sharpCanvas.js';
 import { bindUI } from './ui/bindUI.js';
 import { bindTouch } from './ui/bindTouch.js';
 import { bindTutorial } from './ui/bindTutorial.js';
@@ -30,10 +30,8 @@ if (!training) bindFocus(state);
 if (!training) bindGameOver(state);
 if (!training) bindQuiz(state);
 if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
-new Phaser.Game({
-  type: Phaser.AUTO, parent: 'game', backgroundColor: '#101b25',
-  pixelArt: true, roundPixels: true, antialias: false,
-  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+createSharpGame({
+  parent: document.querySelector('#game'), backgroundColor: '#101b25',
   physics: { default: 'arcade', arcade: { debug: false } },
   scene: [new DataCenter(state, updateContext, touch)],
 });

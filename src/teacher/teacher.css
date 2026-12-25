@@ -121,7 +121,7 @@ h3 em{font-style:normal;color:var(--faint);font-weight:400}
 .raid .tabs button{font:inherit;font-size:12px;border:0;padding:4px 10px;border-radius:99px;background:var(--raised);color:var(--muted);cursor:pointer}
 .raid .tabs button.on{background:var(--text);color:var(--bg)}
 .arena{position:relative;height:170px;border-radius:8px;overflow:hidden;background:#101b25}
-.arena canvas{display:block;image-rendering:pixelated}
+.arena canvas{display:block}
 .raid .info{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .raid .info .sys{font-size:22px}
 .result{margin-top:10px;padding:10px;border-radius:8px;text-align:center;font-weight:700;background:var(--raised)}

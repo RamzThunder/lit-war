@@ -6,6 +6,8 @@ import ludditeSheet from './luddite-painted.webp';
 
 import guardianActions from './guardian-actions.webp';
 import ludditeActions from './luddite-actions.webp';
+import guardianIdle from './guardian-idle.webp';
+import ludditeIdle from './luddite-idle.webp';
 
 const ACTIONS = {
   sit: { poses: [0, 1], fps: 7 },
@@ -13,20 +15,56 @@ const ACTIONS = {
   hit: { poses: [4, 5, 6, 5, 6, 7], fps: 9 },
   cast: { poses: [8, 9, 10, 11], fps: 8 },
 };
+// Small motions of a character left standing, seen from the front: [drawing, milliseconds] one after the other.
+// Every motion has a row of eleven drawings in the idle sheet, in this order; drawing 0 is the figure standing.
+// The drawings and their order are those of scripts/characters/idle.py.
+const IDLE_DRAWINGS = 11;
+const SPIN = [[5, 90], [6, 70], [7, 130], [8, 70]];
+const IDLE_MOTIONS = {
+  blue: {
+    stretch: [[0, 300], [1, 90], [2, 90], [3, 100], [4, 90], [5, 650], [6, 110], [7, 650], [6, 110], [5, 350], [8, 90], [9, 90], [10, 750], [11, 140], [0, 700]],
+    read: [[0, 300], [1, 90], [2, 300], [3, 100], [4, 110], [5, 1000], [6, 180], [5, 900], [7, 90], [8, 650], [9, 110], [10, 450], [2, 120], [11, 110], [0, 700]],
+    card: [[0, 300], [1, 90], [2, 110], [3, 1000], [4, 100], [5, 100], [6, 450], [7, 300], [6, 300], [7, 250], [5, 90], [8, 100], [9, 650], [10, 100], [11, 110], [0, 700]],
+  },
+  red: {
+    lookout: [[0, 300], [1, 90], [2, 100], [3, 90], [4, 150], [5, 100], [6, 850], [7, 110], [8, 850], [7, 110], [4, 120], [9, 100], [10, 350], [11, 110], [0, 700]],
+    bag: [[0, 300], [1, 100], [2, 100], [3, 180], [4, 110], [5, 110], [6, 450], [7, 110], [8, 1500], [9, 110], [6, 120], [5, 100], [10, 110], [11, 500], [2, 110], [1, 100], [0, 700]],
+    spanner: [[0, 300], [1, 100], [2, 110], [3, 100], [4, 250], ...SPIN, ...SPIN, ...SPIN, [9, 850], [10, 120], [1, 110], [11, 110], [0, 700]],
+  },
+};
 const WALK_FRAMES = 8;
-const FRAMES_PER_DIRECTION = 2 + WALK_FRAMES;
+// Standing: from breathed out to breathed in and back, [drawing, milliseconds]. Four seconds, as at rest.
+const BREATH = [[0, 700], [1, 260], [2, 260], [3, 260], [4, 500], [3, 340], [2, 340], [1, 340]];
+const BREATH_FRAMES = 5;
+const FRAMES_PER_DIRECTION = BREATH_FRAMES + WALK_FRAMES;
 
-export const CHARACTER_SCALE = 0.28;
+export const CHARACTER_SCALE = 0.322;
 // Where a name sits above the network position, clear of the hair.
-export const NAME_HEIGHT = 43;
-const WALK_FPS = 14.7;  // At 130 units a second a step covers about the ground it should.
+export const NAME_HEIGHT = 51;
+const WALK_FPS = 12.8;  // At 130 units a second a step covers about the ground it should.
+
+const FRAME = { frameWidth: 144, frameHeight: 192 };
 
 export function preloadCharacters(scene) {
   for (const [team, url] of Object.entries({ blue: guardianSheet, red: ludditeSheet })) {
-    const frame = { frameWidth: 144, frameHeight: 192 };
-    scene.load.spritesheet(team, url, frame);
-    scene.load.spritesheet(team + '-actions', team === 'red' ? ludditeActions : guardianActions, frame);
+    scene.load.spritesheet(team, url, FRAME);
+    scene.load.spritesheet(team + '-actions', team === 'red' ? ludditeActions : guardianActions, FRAME);
   }
+}
+
+// Only a student's own figure has idle motions, so their sheet is fetched once the team is known.
+export function loadIdleMotions(scene, team) {
+  const sheet = team + '-idle';
+  if (scene.textures.exists(sheet)) return;
+  scene.load.spritesheet(sheet, team === 'red' ? ludditeIdle : guardianIdle, FRAME);
+  scene.load.once('filecomplete-spritesheet-' + sheet, () => {
+    scene.textures.get(sheet).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    Object.entries(IDLE_MOTIONS[team]).forEach(([motion, steps], row) => scene.anims.create({
+      key: idleKey(team, motion),
+      frames: steps.map(([drawing, duration]) => (drawing ? { key: sheet, frame: row * IDLE_DRAWINGS + drawing - 1, duration } : { key: team, frame: 0, duration })),
+    }));
+  });
+  scene.load.start();
 }
 
 export function characterAnimation(team, direction, moving) {
@@ -48,7 +86,19 @@ export function playShock(sprite, team, action, target, facing = 'down') {
   sprite.play(actionPrefix(sprite, team, target, facing) + action);
 }
 
-export function animateCharacter(sprite, team, direction, moving, terminal = null) {
+const idleKey = (team, motion) => `${team === 'red' ? 'red' : 'blue'}-idle-motion-${motion}`;
+
+// Those that can be played: none until their sheet has arrived.
+export function idleMotions(scene, team) {
+  return Object.keys(IDLE_MOTIONS[team === 'red' ? 'red' : 'blue']).filter(motion => scene.anims.exists(idleKey(team, motion)));
+}
+
+export function idleMotionDone(sprite, team, motion) {
+  return sprite.anims.currentAnim?.key === idleKey(team, motion) && !sprite.anims.isPlaying;
+}
+
+// `motion`: one of idleMotions(scene, team), always played facing the viewer.
+export function animateCharacter(sprite, team, direction, moving, terminal = null, motion = null) {
   const depth = archiveDepth(sprite.y + 16);
   if (sprite.depth !== depth) sprite.setDepth(depth);
   const current = sprite.anims.currentAnim?.key ?? '';
@@ -59,7 +109,7 @@ export function animateCharacter(sprite, team, direction, moving, terminal = nul
     sprite.play(prefix + (current === prefix + 'sit' || current === prefix + 'type' ? 'type' : 'sit'), true);
     return;
   }
-  sprite.setFlipX(false).play(characterAnimation(team, direction, moving), true);
+  sprite.setFlipX(false).play(motion ? idleKey(team, motion) : characterAnimation(team, direction, moving), true);
 }
 
 export function sizeCharacter(sprite) {
@@ -84,11 +134,11 @@ export function createTextures(scene) {
     });
     ['down', 'up', 'left', 'right'].forEach((direction, row) => {
       for (const moving of [false, true]) {
-        const poses = moving ? Array.from({ length: WALK_FRAMES }, (_, i) => i + 2) : [0, 1];
+        const poses = moving ? Array.from({ length: WALK_FRAMES }, (_, i) => [i + BREATH_FRAMES, 0]) : BREATH;
         scene.anims.create({
           key: characterAnimation(team, direction, moving),
-          frames: poses.map(pose => ({ key: team, frame: row * FRAMES_PER_DIRECTION + pose })),
-          frameRate: moving ? WALK_FPS : 2,
+          frames: poses.map(([pose, duration]) => ({ key: team, frame: row * FRAMES_PER_DIRECTION + pose, duration })),
+          frameRate: WALK_FPS,
           repeat: -1,
         });
       }

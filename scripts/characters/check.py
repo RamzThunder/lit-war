@@ -10,14 +10,23 @@ and all the figures at the same scale, and ends with exit code 1 if anything is 
 In 05-guardian-run-side-3.png (4 x 2) only arms are redrawn: everything else is compared with the picture it
 was made from. It is also laid over the lines of pose.py, and written as a moving picture.
 
+In the idle motions (idle.py, 4 x 3) the figure moves above the hem only: the legs must stay, the figure must fit
+in a frame of the game, and the approved key poses must stay as they are. The motion is also written as a moving
+picture in the timing of the game.
+
+The run from behind (4 x 2) is drawn over the upper body of the model with lines for the arms and legs: head,
+height and feet are measured against them.
+
 With --templates it draws the sheets to fill in: the model stands in the last cell, the others are empty. For
-the side run it is the old picture with the lines of the new arms.
+the side run it is the old picture with the lines of the new arms, for the idle motions the key poses, and in the cells
+between them a figure to redraw.
 """
 import sys
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 sys.dont_write_bytecode = True
+import idle
 import pose
 from assemble import REPAIRS, ROOT, SOURCE, cut_green, figures, shade
 
@@ -30,6 +39,8 @@ TILTED = (6, 7)  # Thrown back and doubled over: the head leans, its width says 
 ARMS_FROM = '05-guardian-run-side.png'
 STICKS = 60  # Pixels of the lines that may be left over.
 LIMITS = dict(head=.06, body=.08, feet=.12, outline=.90, heads=.07)
+REACH, HIGH = 112, 308  # A frame of the game holds this much beside the middle and above the ground.
+LEGS = 115  # The part above the ground line that never moves: the legs and the hem of the coat.
 
 
 def solid(figure):
@@ -85,6 +96,10 @@ def overlap(one, other):
 def check(path):
     if path.stem.startswith('05-guardian-run-side-3'):
         return check_arms(path)
+    if '-idle-' in path.stem:
+        return check_idle(path)
+    if '-run-back-' in path.stem:
+        return check_back(path)
     team = next(t for t in MODEL if t in path.stem)
     view = next(v for v in VIEWS if v in path.stem)
     last = COLUMNS * ROWS
@@ -179,6 +194,174 @@ def check_arms(path):
     return passed
 
 
+def cell(image, number):
+    """One of the 4 x 3 cells, its ground line at GROUND."""
+    left, top = (number - 1) % COLUMNS * SHEET[0] // COLUMNS, (number - 1) // COLUMNS * SHEET[1] // ROWS
+    return image.crop((left, top, left + SHEET[0] // COLUMNS, top + SHEET[1] // ROWS))
+
+
+def alike(one, other):
+    """Shared part of two outlines, the second moved by a few pixels at most."""
+    best = 0
+    for dx in range(-6, 7, 2):
+        for dy in range(-6, 7, 2):
+            moved = ImageChops.offset(other, dx, dy)
+            best = max(best, ImageChops.darker(one, moved).histogram()[255] / ImageChops.lighter(one, moved).histogram()[255])
+    return best
+
+
+def check_idle(path):
+    motion = path.stem.rsplit('-', 1)[1]
+    plan, passed = idle.MOTIONS[motion], True
+    drawn, wanted = cut_green(Image.open(path).convert('RGB')), cut_green(idle_sheet(motion))
+    if drawn.size != SHEET:
+        print(f'FAIL size of the picture: {drawn.size}, wanted {SHEET}')
+        return False
+
+    def report(number, good, text):
+        nonlocal passed
+        passed &= good
+        print(f'{"ok  " if good else "FAIL"} cell {number}, {text}')
+
+    middle, standing = SHEET[0] // COLUMNS // 2, cell(wanted, 12)
+    good_head = head_width(trimmed(standing), STANDING)
+    for number in range(1, 13):
+        figure = cell(drawn, number)
+        mask, before = solid(figure), solid(cell(wanted, number))
+        box = mask.getbbox()
+        if not box:
+            report(number, False, 'is empty')
+            continue
+        legs = (0, GROUND - LEGS, mask.width, mask.height)
+        same = alike(mask.crop(legs), solid(standing).crop(legs))
+        report(number, same >= .90, f'legs and hem: {same:.0%} the same as the model, wanted 90%')
+        whole = alike(mask, before)
+        if number in idle.kept(motion):
+            report(number, whole >= .92, f'approved pose: {whole:.0%} the same outline as the template, wanted 92%')
+        elif differs(figure, cell(wanted, number)) < 6:
+            report(number, False, 'is still the figure of the template: the pose was not redrawn')
+        report(number, box[0] >= middle - REACH and box[2] <= middle + REACH and box[1] >= GROUND - HIGH,
+               f'room: {middle - box[0]} px to the left, {box[2] - middle} px to the right (up to {REACH}), {GROUND - box[1]} px high (up to {HIGH})')
+        if number not in plan['covered']:
+            wide = head_width(trimmed(figure), STANDING)
+            report(number, abs(wide / good_head - 1) <= .09, f'head width: {wide} px, model {good_head} px ({wide / good_head - 1:+.0%}, allowed 9%)')
+    folder = ROOT / 'output/work/character-look'
+    folder.mkdir(parents=True, exist_ok=True)
+    over, frames = Image.new('RGB', SHEET, (70, 78, 92)), []
+    over.paste(drawn, (0, 0), drawn)
+    over.save(folder / f'check-{path.stem}.png')
+    for number, _ in plan['play']:
+        frame = Image.new('RGB', (SHEET[0] // COLUMNS, SHEET[1] // ROWS), (52, 60, 74))
+        frame.paste(cell(drawn, number or 12), (0, 0), cell(drawn, number or 12))
+        frames.append(frame)
+    frames[0].save(folder / f'check-{path.stem}.gif', save_all=True, append_images=frames[1:], duration=[ms for _, ms in plan['play']], loop=0)
+    print(f'     look at the motion: output/work/character-look/check-{path.stem}.gif and .png')
+    print(f'{"PASS" if passed else "NOT PASSED"}  {path.name}')
+    return passed
+
+
+BACK = dict(standing=440, ground=492)  # The figures of the back run, larger than those of the other sheets.
+
+
+def back_cell(image, number):
+    left, top = (number - 1) % 4 * 384, (number - 1) // 4 * 512
+    return image.crop((left, top, left + 384, top + 512))
+
+
+def back_sheet(team, lines=True):
+    """The model from behind, cut off at the hem of the flying coat, at the height of each step."""
+    sheet, figure = Image.new('RGB', SHEET, GREEN), model(team, 'back')
+    figure = figure.resize((round(figure.width * BACK['standing'] / figure.height), BACK['standing']), Image.LANCZOS)
+    for number in range(1, 9):
+        left, top = (number - 1) % 4 * 384, (number - 1) // 4 * 512
+        high, _ = pose.back_step(number)
+        body = figure.crop((0, 0, figure.width, high - pose.BACK_HEM))
+        sheet.paste(body, (left + 192 - middle_of_head(figure), top + BACK['ground'] - high), body)
+        if lines:
+            pose.draw_back(ImageDraw.Draw(sheet), number, left + 192, top + BACK['ground'])
+    return sheet
+
+
+def middle_of_head(figure):
+    box = solid(figure).crop((0, 0, figure.width, figure.height // 8)).getbbox()
+    return (box[0] + box[2]) // 2
+
+
+def check_back(path):
+    """The run seen from behind: the build of the model, and every foot on its own line."""
+    team, passed = next(t for t in MODEL if t in path.stem), True
+    drawn, wanted = cut_green(Image.open(path).convert('RGB')), cut_green(back_sheet(team, lines=False))
+    if drawn.size != SHEET:
+        print(f'FAIL size of the picture: {drawn.size}, wanted {SHEET}')
+        return False
+
+    def report(number, good, text):
+        nonlocal passed
+        passed &= good
+        print(f'{"ok  " if good else "FAIL"} cell {number}, {text}')
+
+    frames, over = [], Image.new('RGB', SHEET, (70, 78, 92))
+    over.paste(drawn, (0, 0), drawn)
+    for number in range(1, 9):
+        figure, model_cell = back_cell(drawn, number), back_cell(wanted, number)
+        mask, (high, sides) = solid(figure), pose.back_step(number)
+        box = mask.getbbox()
+        if not box:
+            report(number, False, 'is empty')
+            continue
+        tall, good_head = BACK['ground'] - box[1], head_width(trimmed(model_cell), BACK['standing'])
+        report(number, abs(tall - high) <= 12, f'top of the head: {tall} px above the ground, wanted {high} (12 px either way)')
+        wide = head_width(trimmed(figure), BACK['standing'])
+        report(number, abs(wide / good_head - 1) <= .07, f'head width: {wide} px, model {good_head} px ({wide / good_head - 1:+.0%}, allowed 7%)')
+        strip = mask.crop((0, box[1], 384, box[1] + 40)).getbbox()
+        report(number, abs((strip[0] + strip[2]) / 2 - 192) <= 9, f'middle of the head: {(strip[0] + strip[2]) / 2 - 192:+.0f} px beside the middle of the cell (up to 9)')
+        lowest = mask.crop((0, box[3] - 9, 384, box[3])).getbbox()
+        side = -1 if sides[0][0][0] < sides[1][0][0] else 1
+        foot = (lowest[0] + lowest[2]) / 2 - 192
+        if number not in (4, 8):  # There both feet are in the air, nearly level.
+            report(number, abs(foot - side * pose.TRACK) <= 14, f'lowest foot: {foot:+.0f} px beside the middle, wanted {side * pose.TRACK:+d} (14 px either way)')
+        report(number, abs(BACK['ground'] - box[3] - min(s[0][0] for s in sides)) <= 14, f'lowest foot: {BACK["ground"] - box[3]} px above the ground, wanted {min(s[0][0] for s in sides)} (14 px either way)')
+        report(number, box[0] >= 192 - 170 and box[2] <= 192 + 170, f'room: {192 - box[0]} px to the left, {box[2] - 192} px to the right (up to 170)')
+        frame = Image.new('RGB', figure.size, (52, 60, 74))
+        frame.paste(figure, (0, 0), figure)
+        frames.append(frame)
+        pose.draw_back(ImageDraw.Draw(over), number, (number - 1) % 4 * 384 + 192, (number - 1) // 4 * 512 + BACK['ground'], 3)
+    left = left_over(Image.open(path).convert('RGB'))
+    passed &= left <= STICKS
+    folder = ROOT / 'output/work/character-look'
+    folder.mkdir(parents=True, exist_ok=True)
+    over.save(folder / f'check-{path.stem}-pose.png')
+    if len(frames) == 8:
+        frames[0].save(folder / f'check-{path.stem}.gif', save_all=True, append_images=frames[1:], duration=80, loop=0)
+    print(f'     look at the run: output/work/character-look/check-{path.stem}.gif and -pose.png')
+    print(f'{"PASS" if passed else "NOT PASSED"}  {path.name}')
+    return passed
+
+
+def differs(one, other):
+    """How much two cells differ above the legs, as a mean over the part where either has a figure."""
+    top = (0, 0, one.width, GROUND - LEGS)
+    a, b = (Image.composite(i, Image.new('RGBA', i.size, (0, 255, 0, 255)), i.getchannel('A')).convert('L').crop(top) for i in (one, other))
+    where = ImageChops.lighter(solid(one).crop(top), solid(other).crop(top))
+    return ImageStat.Stat(ImageChops.difference(a, b), where).mean[0]
+
+
+def idle_sheet(motion):
+    """The template of a motion: the model in every cell, over it the key poses."""
+    team = idle.MOTIONS[motion]['team']
+    sheet, figure = Image.new('RGB', SHEET, GREEN), model(team, 'front')
+    figure = figure.resize((round(figure.width * STANDING / figure.height), STANDING), Image.LANCZOS)
+    for number in range(12):
+        left = number % COLUMNS * SHEET[0] // COLUMNS + (SHEET[0] // COLUMNS - figure.width) // 2
+        sheet.paste(figure, (left, number // COLUMNS * SHEET[1] // ROWS + GROUND - STANDING), figure)
+
+    def place(sheet, number, key):
+        at = (number - 1) % COLUMNS * SHEET[0] // COLUMNS, (number - 1) // COLUMNS * SHEET[1] // ROWS
+        sheet.paste(GREEN, (*at, at[0] + key.width, at[1] + key.height))
+        sheet.paste(key, at, key)
+    return idle.template(motion, sheet, cut_green(Image.open(SOURCE / f'{idle.KEYS[team]}.png').convert('RGB')), cell, place)
+
+
 def arms_template():
     """The old picture, the far leg already in shade, with the wanted arms drawn over the five wrong steps."""
     image = cut_green(Image.open(SOURCE / ARMS_FROM).convert('RGB'))
@@ -207,6 +390,14 @@ def templates():
     for team in MODEL:
         for view in VIEWS:
             template(team, view)
+    for motion in idle.MOTIONS:
+        out = SOURCE / 'guide' / f'idle-{motion}.png'
+        idle_sheet(motion).save(out)
+        print(out.relative_to(ROOT))
+    for team in MODEL:
+        out = SOURCE / 'guide' / f'run-{team}-back.png'
+        back_sheet(team).save(out)
+        print(out.relative_to(ROOT))
     arms_template()
 
 

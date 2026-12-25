@@ -98,8 +98,8 @@ export function groundCharacter(sprite) {
   const scuffs = calm() ? [] : Array.from({ length: 4 }, () => scene.add.image(0, 0, 'light-pool').setVisible(false));
   let next = 0;
   sprite.on('animationupdate', (animation, frame) => {
-    // The two frames of the walk where a heel comes down.
-    if (!scuffs.length || !sprite.visible || !animation.key.includes('-walk-') || ![2, 6].includes(frame.textureFrame % 10)) return;
+    // The first and the fifth drawing of the run: a heel comes down.
+    if (!scuffs.length || !sprite.visible || !animation.key.includes('-walk-') || ![1, 5].includes(frame.index)) return;
     const scuff = scuffs[next++ % scuffs.length];
     scene.tweens.killTweensOf(scuff);
     scuff.setPosition(sprite.x, sprite.y + FEET).setDisplaySize(9, 4).setAlpha(.24).setDepth(sprite.depth - .0002).setVisible(true);
@@ -116,7 +116,7 @@ export function groundCharacter(sprite) {
       const middle = (span[0] + span[1]) / 2 * scale * (sprite.flipX ? -1 : 1);
       foot.setPosition(x + middle, y - .7).setDisplaySize((span[1] - span[0]) * scale + 5, 4.6).setAlpha(sprite.alpha).setDepth(sprite.depth - .0001);
     });
-    soft.setPosition(x + 1, y - 1).setDisplaySize(25, 7).setAlpha((spans.length ? .6 : .4) * sprite.alpha).setDepth(sprite.depth - .0002);
+    soft.setPosition(x + 1, y - 1).setDisplaySize(29, 8).setAlpha((spans.length ? .6 : .4) * sprite.alpha).setDepth(sprite.depth - .0002);
     // A student's figure exists before the class gives it a team, so ask every time.
     pool?.setPosition(x, y - 6).setAlpha(.13 * sprite.alpha).setTint(TEAM_LIGHT[sprite.texture.key.startsWith('red') ? 'red' : 'blue']);
     pose?.setTexture(sprite.texture.key, sprite.frame.name).setFlipX(sprite.flipX);
@@ -159,7 +159,7 @@ export function strike(scene, attacker, victim) {
       jagged(hand, chest, 6, 6, .7);
     }
     for (let i = 0; i < (step < 9 ? 4 : 2); i++) {
-      const from = { x: victim.x + between(-13, 13), y: victim.y + between(-26, 12) };
+      const from = { x: victim.x + between(-13, 13), y: victim.y + between(-31, 12) };
       jagged(from, { x: from.x + between(-9, 9), y: from.y + between(-11, 11) }, 4, 2.4, .8);
     }
   };

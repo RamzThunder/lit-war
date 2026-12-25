@@ -3,6 +3,7 @@ import { map, terminalFor, terminalRoute } from '../prototype/map.js';
 import { NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
 import { smoothText, strike } from '../prototype/scenes/characterLight.js';
 import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/drawArchive.js';
+import { createSharpGame, density } from '../prototype/scenes/sharpCanvas.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
 // Loaded lazily by the teacher page so Phaser is only fetched once a raid happens.
 const ROLE_ICON = { attacker: '⚡', defender: '🏃' };
@@ -125,7 +126,8 @@ class Spectator extends Phaser.Scene {
     if (!visible.length) return;
     const xs = visible.map(s => s.x), ys = visible.map(s => s.y);
     const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const zoom = Phaser.Math.Clamp(Math.min(this.scale.width / (maxX - minX + 320), this.scale.height / (maxY - minY + 260)), 0.5, 2.2);
+    const dots = density(this), { width, height } = this.scale;
+    const zoom = dots * Phaser.Math.Clamp(Math.min(width / (maxX - minX + 320), height / (maxY - minY + 260)) / dots, 0.5, 2.2);
     camera.setZoom(camera.zoom + (zoom - camera.zoom) * Math.min(1, delta / 300));
     const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
     const mid = camera.midPoint;
@@ -136,9 +138,8 @@ class Spectator extends Phaser.Scene {
 export function createSpectator(parent) {
   let scene = null; const queue = [];
   const run = fn => (scene ? fn(scene) : queue.push(fn));
-  const game = new Phaser.Game({
-    type: Phaser.AUTO, parent, backgroundColor: '#101b25', pixelArt: true, roundPixels: true, antialias: false,
-    scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  const game = createSharpGame({
+    parent, backgroundColor: '#101b25',
     scene: [new Spectator(ready => { scene = ready; queue.splice(0).forEach(fn => fn(scene)); })],
   });
   return {
