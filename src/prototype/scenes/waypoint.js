@@ -56,7 +56,7 @@ export function createWaypoint(scene) {
   let pinKey = '', plateKey = '', plateWidth = 0, era = null, since = 0, mix = null, last = 0;
   // The news stands at the top of the middle (ui/hud.css). Half its width and its lower edge, in CSS pixels from the
   // top of the picture; looked up a few times a second, for the page has to be measured.
-  const news = document.querySelector('.top-news'), stick = document.querySelector('#joystick'), knob = document.querySelector('#touch-action'), slide = { x: 0, y: 0 };
+  const news = document.querySelector('.top-news'), stick = document.querySelector('.stick-base'), knob = document.querySelector('#touch-action'), slide = { x: 0, y: 0 };
   let taken = null, thumbs = null, measured = 0;
   const measure = time => {
     if (time - measured < 150) return taken; measured = time;

@@ -17,6 +17,11 @@ const SHAPES = {
   close: line('m5 5 14 14M19 5 5 19'),
   help: line('M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.2'),
   home: line('M4 20V9l8-5 8 5v11h-5v-6H9v6z'),
+  // The round of things the button of a phone does.
+  terminal: line('M3 4h18v12H3zM8.5 20.5h7M12 16v4.5M7 8.2h10M7 11.8h6'),
+  wrench: '<path d="M21.4 6.6a5.6 5.6 0 0 1-7.7 5.1l-7.4 7.6a2.3 2.3 0 0 1-3.3-3.3l7.6-7.4A5.6 5.6 0 0 1 17.3 1.7l-3.4 3.4 1 3 3 1z" fill="currentColor"/>',
+  drop: '<path d="M12 1.5c4.3 5.2 7 8.7 7 12.6a7 7 0 0 1-14 0C5 10.2 7.7 6.7 12 1.5z" fill="currentColor"/><path d="m8.7 14 2.5 2.6 4.3-4.7" fill="none" stroke="#5a3098" stroke-width="2.2"/>',
+  zap: '<path d="M13.8.8 3.6 13.7h6.3L8 23.2 20.5 9.3h-7.2z" fill="currentColor"/>',
   pad: line('M3 7h18v11H3zM8 10v5M5.6 12.5h4.8M16 11v.1M18 14v.1'),
 };
 export const icon = (name, size = 20) => `<svg class="g-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${SHAPES[name]}</svg>`;

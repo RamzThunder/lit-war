@@ -100,7 +100,7 @@ export function previewPlay(state, preview) {
     deliver(room.command('bot', { type: 'trap', era })); state.notice(`연습 상대의 함정: ${era}년대`, 'info');
   };
   const panel = document.createElement('div');
-  panel.style.cssText = 'position:absolute;z-index:4;left:12px;top:118px;display:grid;gap:6px;padding:10px;border-radius:10px;background:#0c1016e0;color:#fff;font-size:13px';
+  panel.style.cssText = 'position:absolute;z-index:6;left:12px;top:118px;display:grid;gap:6px;padding:10px;border-radius:10px;background:#0c1016e0;color:#fff;font-size:13px';
   const button = (label, act) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
     b.style.cssText = 'padding:7px 11px;border:0;border-radius:6px;background:#22303c;color:#fff;cursor:pointer;text-align:left';

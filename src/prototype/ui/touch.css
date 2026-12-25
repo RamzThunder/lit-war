@@ -1,0 +1,51 @@
+/* The controls of phones and tablets (bindTouch.js), in the forms of the rest of the HUD: the six-sided mark of the
+   student's plate and the colours of the side. They stand on the bottom of the HUD (--foot, hud.css). */
+#touch-controls{--pad:122px;--act:88px;--ink:#0b1119;--lit:#cfdbe6;--hexagon:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);position:absolute;inset:auto 0 calc(var(--foot) - 14px) 0;height:0;z-index:5}
+body[data-team=blue] #touch-controls{--lit:#5db0ff}body[data-team=red] #touch-controls{--lit:#ff7a63}
+#touch-controls,#touch-controls *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* ── The joystick. It waits at its place and comes to a thumb that lands beside it. ── */
+#stick-zone{position:absolute;left:0;bottom:calc(14px - var(--foot));width:50%;height:min(46dvh,400px);touch-action:none}
+#joystick{position:absolute;left:14px;bottom:18px;width:var(--pad);height:var(--pad);border-radius:50%;touch-action:none}
+.stick-base{position:absolute;inset:0;opacity:.82;transition:translate .16s ease-out,opacity .16s;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128' fill='none' stroke='%23fff'%3E%3Ccircle cx='64' cy='64' r='61' fill='%230b1119' fill-opacity='.56' stroke='%230b1119' stroke-opacity='.6' stroke-width='5'/%3E%3Cg stroke-width='2.6' stroke-opacity='.62'%3E%3Cpath d='M29 15.5a60 60 0 0 1 70 0M112.5 29a60 60 0 0 1 0 70M99 112.5a60 60 0 0 1-70 0M15.5 99a60 60 0 0 1 0-70'/%3E%3C/g%3E%3Ccircle cx='64' cy='64' r='43' stroke-opacity='.16' stroke-width='1.5'/%3E%3Cg stroke-width='3' stroke-opacity='.75'%3E%3Cpath d='m57.5 17.5 6.5-6 6.5 6M110.5 57.5l6 6.5-6 6.5M70.5 110.5l-6.5 6-6.5-6M17.5 70.5l-6-6.5 6-6.5'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+.held .stick-base{opacity:1;transition:none}
+/* The part of the ring the thumb points to */
+.stick-aim{position:absolute;inset:-5px;border-radius:50%;opacity:0;transition:opacity .1s;background:conic-gradient(from -44deg,transparent,var(--lit) 30deg,#fff 44deg,var(--lit) 58deg,transparent 88deg);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 11px),#000 calc(100% - 10px));mask:radial-gradient(closest-side,transparent calc(100% - 11px),#000 calc(100% - 10px))}
+.held.going .stick-aim{opacity:1}
+#stick{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:grid;place-items:center;color:#dbe5ec;background:linear-gradient(160deg,#5a6875,#1c242d);box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--lit),0 5px 12px 3px #000a,inset 0 2px 1px #ffffff59,inset 0 -4px 5px #0005}
+#stick::before{content:'';width:31px;height:33px;background:currentColor;-webkit-mask:var(--mark,var(--mark-blue)) center/contain no-repeat;mask:var(--mark,var(--mark-blue)) center/contain no-repeat}
+body[data-team=blue] #stick{color:#1763bd;background:linear-gradient(160deg,#fff,#c3d5e6)}
+body[data-team=red] #stick{color:#ff6a54;background:linear-gradient(160deg,#6a1e17,#2a0b0a)}
+body[data-team=red] #stick::before{width:38px;height:36px}
+
+/* ── The button: a picture of what it does here, and the word for it. With nothing to do it steps back. ── */
+#touch-action{--edge:#ffffff52;--fill:linear-gradient(180deg,#18222dd9,#0b1119d9);--icon:#ffffff5e;position:absolute;right:16px;bottom:24px;width:var(--act);height:calc(var(--act)*1.14);padding:0;border:0;background:none;color:var(--icon);opacity:1;touch-action:none;transition:transform .12s ease-out,opacity .14s}
+.act-face{position:absolute;inset:0;filter:drop-shadow(0 4px 7px #000a)}
+.act-face::before,.act-face::after{content:'';position:absolute;inset:0;background:var(--edge);clip-path:var(--hexagon)}
+.act-face::after{inset:3.5px;background:var(--fill)}
+.act-icon{position:absolute;inset:0;display:grid;place-items:center}
+.act-word{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:5px 12px 6px;white-space:nowrap;color:#fff;background:var(--ink);font:800 14px/1 var(--face);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.act-word:empty{display:none}
+#touch-action:not([class]),#touch-action[class='']{transform:scale(.84);opacity:.72}
+#touch-action.none{opacity:0;pointer-events:none}
+#touch-action.ready{--edge:#fff;--fill:linear-gradient(180deg,#7c8d9d,#3a4856);--icon:#fff}
+body[data-team=blue] #touch-action.ready{--fill:linear-gradient(180deg,#4ba3fb,#1b5cb0)}
+body[data-team=red] #touch-action.ready{--edge:#ffe6e0;--fill:linear-gradient(180deg,#f4634a,#97230f)}
+#touch-action.repair{--edge:#fff3cf;--fill:linear-gradient(180deg,#ffd46b,#d08a17);--icon:#2b1d00}
+#touch-action.cleanse{--edge:#efe2ff;--fill:linear-gradient(180deg,#b98cf0,#6538a8);--icon:#fff}
+#touch-action.shock{--edge:#fffbe9;--fill:linear-gradient(180deg,#ffe07d,#f08a1d);--icon:#2b1d00}
+#touch-action.shock .act-face{filter:drop-shadow(0 0 11px #ffb03ccc)}
+#touch-action:is(.idle,.wait){--edge:#ffd46b99;--fill:linear-gradient(180deg,#33260f,#171007);--icon:#ffd46b99}
+#touch-action:is(.idle,.wait) .act-word{color:#d9c391}
+/* Until the next shock: a shade that runs down like the hand of a clock, and the seconds */
+.act-wait{display:none;position:absolute;inset:3.5px;place-items:center;clip-path:var(--hexagon);background:conic-gradient(#05080cd9 calc(var(--left)*1turn),#05080c00 0);color:#fff;font:800 34px/1 var(--face);text-shadow:0 0 5px #000,0 1px 3px #000}
+.wait .act-wait{display:grid}.wait .act-icon{opacity:.4}
+#touch-action.pop .act-face,#touch-action.pop .act-icon{animation:act-pop .24s ease-out}
+@keyframes act-pop{from{transform:scale(.76)}60%{transform:scale(1.07)}}
+#touch-action.down{transform:scale(.92)}#touch-action.down .act-face{filter:brightness(1.22)}
+.slot:not(:disabled):active .slot-box{transform:scale(.93)}
+
+/* Phones on their side: little height. Tablets: more room for both. */
+@media(max-height:480px){#touch-controls{--pad:112px;--act:78px}#stick-zone{width:42%;height:64dvh}.act-word{font-size:13px}#stick{width:52px;height:52px;margin:-26px 0 0 -26px}}
+@media(min-width:700px) and (min-height:600px){#touch-controls{--pad:146px;--act:104px}#joystick{left:26px;bottom:30px}#touch-action{right:28px;bottom:34px}#stick{width:68px;height:68px;margin:-34px 0 0 -34px}.act-word{font-size:16px}.act-icon .g-icon{scale:1.2}}
+@media(prefers-reduced-motion:reduce){.stick-base,#touch-action{transition:none}#touch-action.pop :is(.act-face,.act-icon){animation:none}}

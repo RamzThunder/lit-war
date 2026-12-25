@@ -183,7 +183,6 @@ body:not(.touch) #game:has(.cutin.on) :is(.tip,#interaction),body:not(.touch) #g
 .earned-right b{display:flex;align-items:center;gap:8px}
 
 /* ── Touch: the joystick and the button stand on the bottom of the HUD ── */
-#touch-controls{bottom:calc(var(--foot) - 14px)}
 body.touch .s-game #interaction kbd{display:none}
 body.touch .s-game #interaction:not(.shock-prompt){padding-left:26px}
 body.touch .gains{right:120px;bottom:calc(var(--foot) + 4px)}
@@ -228,7 +227,7 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .s-actions{right:12px;bottom:9px;gap:8px}.slot{min-width:0;gap:3px}.slot small{font-size:11px}.slot-box{width:52px;height:46px}.slot b{font-size:17px}#use-trap b{font-size:13px}
   /* The round button says it, and there is no room that is not in somebody's face. */
   body.touch .s-game #interaction:not(.shock-prompt){display:none}
-  body.touch .gains{right:12px;bottom:calc(var(--foot) + 112px)}
+  body.touch .gains{right:12px;bottom:calc(var(--foot) + 120px)}
   .top-news{width:100%;padding:0 8px}
   .event{gap:12px;padding:7px 18px}
   .event-clock{min-width:48px;font-size:38px}
