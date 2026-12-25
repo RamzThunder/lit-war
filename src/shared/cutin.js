@@ -2,16 +2,18 @@ import './cutin.css';
 import blueAttack from './cutins/guardian-attack.webp';
 import blueHit from './cutins/guardian-hit.webp';
 import blueWin from './cutins/guardian-win.webp';
+import blueDodge from './cutins/guardian-dodge.webp';
 import blueSabotage from './cutins/guardian-sabotage.webp';
 import blueTrap from './cutins/guardian-trap.webp';
 import redAttack from './cutins/luddite-attack.webp';
 import redHit from './cutins/luddite-hit.webp';
 import redWin from './cutins/luddite-win.webp';
+import redDodge from './cutins/luddite-dodge.webp';
 import redSabotage from './cutins/luddite-sabotage.webp';
 
 const PICTURES = {
-  blue: { attack: blueAttack, hit: blueHit, win: blueWin, sabotage: blueSabotage, trap: blueTrap },
-  red: { attack: redAttack, hit: redHit, win: redWin, sabotage: redSabotage },
+  blue: { attack: blueAttack, hit: blueHit, win: blueWin, dodge: blueDodge, sabotage: blueSabotage, trap: blueTrap },
+  red: { attack: redAttack, hit: redHit, win: redWin, dodge: redDodge, sabotage: redSabotage },
 };
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
 const GATHER_MS = 80;

@@ -7,15 +7,15 @@ const OTHER = { blue: 'red', red: 'blue' };
 
 // The faces a student may meet in a lesson, to be fetched ahead: everything of the own side, and whoever comes in.
 // Only the Guardians set traps.
-const OWN = { blue: ['attack', 'hit', 'win', 'sabotage', 'trap'], red: ['attack', 'hit', 'win', 'sabotage'] };
+const OWN = { blue: ['attack', 'hit', 'win', 'dodge', 'sabotage', 'trap'], red: ['attack', 'hit', 'win', 'dodge', 'sabotage'] };
 export const facesFor = team => (OTHER[team] ? [...OWN[team].map(face => ({ team, face })), ...['attack', 'sabotage'].map(face => ({ team: OTHER[team], face }))] : []);
-export const tvFaces = ['blue', 'red'].flatMap(team => ['attack', 'win'].map(face => ({ team, face })));
+export const tvFaces = ['blue', 'red'].flatMap(team => ['attack', 'win', 'dodge'].map(face => ({ team, face })));
 
 // What a raid came to, for whoever gained or lost by it.
 const outcome = ({ stolen, shocks }, won) => (stolen ? `${stolen}점 ${won ? '획득' : '감점'}` : `감전 ${shocks}회`);
 
-// Fifteen seconds without a single shock. The smile stands in until the faces of ART-ORDER-CUTIN-4 are drawn.
-const DODGED = { face: 'win', line: '회피 성공', tag: '성과', sub: '피해 없음' };
+// Fifteen seconds without a single shock.
+const DODGED = { face: 'dodge', line: '회피 성공', tag: '성과', sub: '피해 없음' };
 
 // `team`: the student's own side.
 export function cutFor(type, detail, { team } = {}) {

@@ -6,7 +6,7 @@
 Prints one line for every measure, writes a picture of how it would look in the game, and ends with exit code 1
 if anything is off. With --templates it draws the guides: the approved figure enlarged to the size of the cut-in.
 With --build it cuts the approved pictures (PICTURES) out for the game, into src/shared/cutins/.
-See docs/ART-ORDER-CUTIN-4.md. (needs Pillow)
+See docs/ART-ORDER-CUTIN-5.md. (needs Pillow)
 """
 import sys
 from pathlib import Path
@@ -18,10 +18,11 @@ from assemble import COATS, ROOT, SOURCE, coat, cut_green
 MODEL = {'guardian': '01-guardian-model.png', 'luddite': '02-luddite-model.png'}
 # The pictures the game shows. To change one, name its new drawing here and run --build again.
 PICTURES = {
-    'guardian-attack': '23-guardian-cut-attack', 'guardian-hit': '24-guardian-cut-hit', 'guardian-win': '28-guardian-cut-win',
+    'guardian-attack': '23-guardian-cut-attack', 'guardian-hit': '24-guardian-cut-hit-2', 'guardian-win': '28-guardian-cut-win',
     'guardian-sabotage': '30-guardian-cut-sabotage', 'guardian-trap': '31-guardian-cut-trap',
+    'guardian-dodge': '33-guardian-cut-dodge',
     'luddite-attack': '25-luddite-cut-attack-2', 'luddite-hit': '26-luddite-cut-hit-2', 'luddite-win': '27-luddite-cut-win',
-    'luddite-sabotage': '29-luddite-cut-sabotage',
+    'luddite-sabotage': '29-luddite-cut-sabotage', 'luddite-dodge': '32-luddite-cut-dodge',
 }
 GAME = ROOT / 'src/shared/cutins'
 CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the model, and where the hair begins.
