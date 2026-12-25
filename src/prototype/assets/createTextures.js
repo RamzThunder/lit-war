@@ -12,8 +12,9 @@ import ludditeIdle from './luddite-idle.webp';
 const ACTIONS = {
   sit: { poses: [0, 1], fps: 7 },
   type: { poses: [2, 3], fps: 4 },
-  hit: { poses: [4, 5, 6, 5, 6, 7], fps: 9 },
-  cast: { poses: [8, 9, 10, 11], fps: 8 },
+  // A blow begins with its strongest drawing: thrown back, and the arm out in full. [drawing, milliseconds]
+  hit: { poses: [[5, 170], [6, 100], [5, 80], [6, 110], [7, 170]] },
+  cast: { poses: [[10, 260], [9, 90], [11, 80]] },
 };
 // Small motions of a character left standing, seen from the front: [drawing, milliseconds] one after the other.
 // Every motion has a row of eleven drawings in the idle sheet, in this order; drawing 0 is the figure standing.
@@ -83,7 +84,11 @@ function actionPrefix(sprite, team, target, fallback) {
 }
 
 export function playShock(sprite, team, action, target, facing = 'down') {
-  sprite.play(actionPrefix(sprite, team, target, facing) + action);
+  // The arm goes out to the side, also in the drawing from behind: it has to be the side the target is on.
+  const dx = target?.x - sprite.x, aslant = action === 'cast' && Math.abs(dx) * 1.6 > Math.abs(target?.y - sprite.y);
+  const prefix = actionPrefix(sprite, team, aslant ? { x: target.x, y: sprite.y } : target, facing);
+  if (action === 'cast' && dx < 0 && !prefix.endsWith('down-')) sprite.setFlipX(true);
+  sprite.play(prefix + action);
 }
 
 const idleKey = (team, motion) => `${team === 'red' ? 'red' : 'blue'}-idle-motion-${motion}`;
@@ -127,7 +132,7 @@ export function createTextures(scene) {
       for (const [action, { poses, fps }] of Object.entries(ACTIONS)) {
         scene.anims.create({
           key: `${team}-${view}-${action}`,
-          frames: poses.map(frame => ({ key: sheet, frame: index * 12 + frame })),
+          frames: poses.map(pose => [pose].flat()).map(([frame, duration]) => ({ key: sheet, frame: index * 12 + frame, duration })),
           frameRate: fps, repeat: action === 'type' ? -1 : 0,
         });
       }

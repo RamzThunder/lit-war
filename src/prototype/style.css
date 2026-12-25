@@ -292,3 +292,7 @@ body[data-team=solo] #fs-gate-enter{background:var(--text);color:var(--bg)}
 .done-actions{display:flex;gap:10px}
 #terminal .done-actions button{flex:1;margin:0;padding:20px 8px;border:1px solid #6b5a35;background:#1b2328;color:#efe4cc;font:700 19px var(--ui);cursor:pointer}
 #terminal .done-actions button.primary{border-color:#e3c27c;background:#d9b768;color:#241a08}
+
+/* The edge of the screen when this student is struck (bindHurt.js). Below every notice and button. */
+.hurt{--glow:#ff6a3c;position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 62%,color-mix(in srgb,var(--glow) 34%,transparent) 84%,color-mix(in srgb,var(--glow) 82%,transparent) 118%)}
+.hurt[data-team=blue]{--glow:#3fb4ff}

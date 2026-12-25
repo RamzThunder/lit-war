@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
 import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
-import { smoothText, strike } from './characterLight.js';
+import { smoothText } from './characterLight.js';
+import { strike } from './strike.js';
 import { density } from './sharpCanvas.js';
 import { IdleMotions } from './idleMotions.js';
 import { Recommender } from '../recommend.js';
@@ -92,7 +93,7 @@ export class DataCenter extends Phaser.Scene {
     };
     const onShock = ({ detail }) => {
       const victim = this.state.raid?.role === 'defender' ? this.player : this.opponent?.sprite;
-      if (this.state.raid?.role === 'defender') { this.player.setVelocity(0); this.cameras.main.shake(300, 0.012); }
+      if (this.state.raid?.role === 'defender') this.player.setVelocity(0);
       const raid = this.state.raid;
       if (!raid) return;
       const attacker = raid.role === 'attacker' ? this.player : this.opponent?.sprite;
@@ -101,8 +102,7 @@ export class DataCenter extends Phaser.Scene {
       if (attacker) playShock(attacker, attackerTeam, 'cast', victim ?? raid.opponent, attacker === this.player ? this.direction : raid.opponent.direction);
       if (victim) {
         playShock(victim, victimTeam, 'hit', attacker ?? raid.opponent, victim === this.player ? this.direction : raid.opponent.direction);
-        strike(this, attacker, victim);
-        this.zap(victim, detail.stolen);
+        strike(this, attacker, victim, { team: attackerTeam, stolen: detail.stolen, last: detail.shocks >= detail.maxShocks, kick: raid.role === 'defender' ? 1 : .6 });
       }
     };
     this.state.events.addEventListener('raid', onRaid);
@@ -124,13 +124,6 @@ export class DataCenter extends Phaser.Scene {
       this.unsubscribe(); this.scale.off('resize', resize); this.game.events.off('blur', this.resetInput);
       this.state.events.removeEventListener('raid', onRaid); this.state.events.removeEventListener('raid-end', onRaidEnd); this.state.events.removeEventListener('shock', onShock);
     });
-  }
-  zap(target, stolen) {
-    const bolt = this.add.text(target.x, target.y - 30, stolen ? `⚡ -${stolen}` : '⚡', { fontSize: '14px', fontFamily: 'sans-serif', color: '#ffe36e', stroke: '#2b1d00', strokeThickness: 3 }).setOrigin(.5).setDepth(30);
-    this.tweens.add({ targets: bolt, y: target.y - 52, alpha: 0, duration: 900, onComplete: () => bolt.destroy() });
-    let flashes = 0;
-    const timer = this.time.addEvent({ delay: 90, repeat: 9, callback: () => { flashes++; target.setTint(flashes % 2 ? 0xfff27a : 0xffffff); if (flashes === 10) target.clearTint?.(); } });
-    this.time.delayedCall(1000, () => { timer.remove(); if (target.active) target.clearTint(); });
   }
   // What the E key would do here: open a terminal, or repair a sabotage.
   target() {
@@ -225,7 +218,7 @@ export class DataCenter extends Phaser.Scene {
     if (stick) { const length = Math.hypot(this.touch.x, this.touch.y); v = { x: this.touch.x / length * 130, y: this.touch.y / length * 130 }; }
     this.player.setVelocity(v.x, v.y);
     if (v.x || v.y) this.direction = Math.abs(v.x) >= Math.abs(v.y) ? (v.x < 0 ? 'left' : 'right') : (v.y < 0 ? 'up' : 'down');
-    const team = this.state.me?.team, look = this.state.online ? team : this.practiceTeam;
+    const team = this.state.me?.team, look = this.state.online || this.state.raid ? team : this.practiceTeam;
     // Left standing with nothing open and no raid going on, the student's own figure passes the time.
     const resting = !v.x && !v.y && !blocked && !raid;
     const motions = idleMotions(this, look);

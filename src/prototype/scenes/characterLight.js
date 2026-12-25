@@ -1,16 +1,15 @@
 import Phaser from 'phaser';
 
-// Everything that ties a figure to the ground: its shadows, the team light it stands in, the
-// scuff of a step, and the lightning of a shock. The lamp hangs to the upper left, so shadows
+// Everything that ties a figure to the ground: its shadows, the team light it stands in and the
+// scuff of a step (a shock is in strike.js). The lamp hangs to the upper left, so shadows
 // fall to the right, the same way the walls throw theirs in drawArchive.js.
 export const FLOOR_LIGHT = -1;
 const FLOOR_SHADOW = -.5;
 const FEET = 16;            // World units from the network position down to the soles.
 const TEAM_LIGHT = { blue: 0x5aa8ff, red: 0xff6a4a };
-const SPARK = 0x7ff3ff;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Tints need WebGL. A canvas-only device keeps the plain shadow under the feet.
-const tints = scene => scene.renderer.type === Phaser.WEBGL;
+export const tints = scene => scene.renderer.type === Phaser.WEBGL;
 
 // Small lettering is drawn larger than it is shown. Blend it down, or thin strokes drop out.
 export function smoothText(text) {
@@ -36,6 +35,28 @@ export function createLightTextures(scene) {
   };
   paint('light-pool', 128, 128, round('255,255,255', .5));
   paint('shade-pool', 128, 128, round('4,8,12', .72));
+  // For strike.js. Lines drawn by the graphics chip have stairs for edges; these fade out at theirs.
+  paint('streak', 64, 32, ctx => {
+    ctx.fillStyle = fade(ctx.createLinearGradient(0, 0, 0, 32), [[0, 0], [.3, .16], [.42, .85], [.5, 1], [.58, .85], [.7, .16], [1, 0]], '255,255,255');
+    ctx.fillRect(0, 0, 64, 32);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = fade(ctx.createLinearGradient(0, 0, 64, 0), [[0, 0], [.09, 1], [.91, 1], [1, 0]], '0,0,0');
+    ctx.fillRect(0, 0, 64, 32);
+  });
+  // A spark: a bright head to the right, thinning out behind.
+  paint('spark', 64, 32, ctx => {
+    for (let x = 0; x < 56; x++) {
+      const near = x / 55, half = 1.5 + 11 * near ** 1.6, column = ctx.createLinearGradient(0, 16 - half, 0, 16 + half);
+      ctx.fillStyle = fade(column, [[0, 0], [.5, near ** 1.4], [1, 0]], '255,255,255');
+      ctx.fillRect(x, 16 - half, 1, half * 2);
+    }
+    ctx.fillStyle = fade(ctx.createRadialGradient(52, 16, 0, 52, 16, 12), [[0, 1], [.4, .7], [1, 0]], '255,255,255');
+    ctx.fillRect(52, 4, 12, 24);
+  });
+  paint('light-ring', 256, 256, ctx => {
+    ctx.fillStyle = fade(ctx.createRadialGradient(128, 128, 70, 128, 128, 128), [[0, 0], [.55, .1], [.8, .5], [.88, 1], [.93, .7], [1, 0]], '255,255,255');
+    ctx.fillRect(0, 0, 256, 256);
+  });
   paint('shade-edge', 8, 64, ctx => {
     ctx.fillStyle = fade(ctx.createLinearGradient(0, 0, 0, 64), [[0, 1], [.4, .42], [1, 0]], '4,8,12');
     ctx.fillRect(0, 0, 8, 64);
@@ -106,7 +127,8 @@ export function groundCharacter(sprite) {
     scene.tweens.add({ targets: scuff, displayWidth: 26, displayHeight: 9, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => scuff.setVisible(false) });
   });
   const follow = () => {
-    const scale = sprite.scaleX, x = sprite.x, y = sprite.y + FEET - (FRAME.height - FRAME.soles) * scale;
+    // `nudge`: pushed aside for a moment by a blow (strike.js), drawn there but not standing there.
+    const scale = sprite.scaleX, x = sprite.x + (sprite.nudge?.x ?? 0), y = sprite.y + (sprite.nudge?.y ?? 0) + FEET - (FRAME.height - FRAME.soles) * scale;
     for (const part of parts) part.setVisible(sprite.visible);
     // Dark right under each shoe and hardly below it: a shadow that shows under the soles lifts the figure.
     const spans = touches(scene, sprite.texture.key, sprite.frame.name);
@@ -128,41 +150,4 @@ export function groundCharacter(sprite) {
     for (const part of [...parts, ...scuffs]) { scene.tweens?.killTweensOf(part); part.destroy(); }
   });
   return sprite;
-}
-
-// One shock, the same from every side: a bolt from the attacker's hand, then sparks that cling
-// to whoever was hit. It only redraws its shape; it never blinks the screen.
-export function strike(scene, attacker, victim) {
-  if (!victim) return;
-  const bolts = scene.add.graphics().setDepth(29).setBlendMode(Phaser.BlendModes.ADD);
-  const glow = scene.add.image(victim.x, victim.y, 'light-pool').setDisplaySize(84, 84).setDepth(28).setAlpha(.5).setBlendMode(Phaser.BlendModes.ADD);
-  if (tints(scene)) glow.setTint(SPARK);
-  const between = Phaser.Math.FloatBetween;
-  const jagged = (from, to, joints, sway, weight = 1) => {
-    const points = Array.from({ length: joints + 1 }, (_, i) => {
-      const end = i === 0 || i === joints ? 0 : sway;
-      return { x: from.x + (to.x - from.x) * i / joints + between(-end, end), y: from.y + (to.y - from.y) * i / joints + between(-end, end) };
-    });
-    for (const [width, colour, alpha] of [[2.4 * weight, SPARK, .26], [.7 * weight, 0xeaffff, .95]]) bolts.lineStyle(width, colour, alpha).strokePoints(points);
-  };
-  const STEPS = 13;
-  let step = 0;
-  const draw = () => {
-    if (step++ >= STEPS || !victim.active) { timer.remove(); bolts.destroy(); glow.destroy(); return; }
-    bolts.clear();
-    const chest = { x: victim.x, y: victim.y - 6 };
-    glow.setPosition(chest.x, chest.y).setAlpha(.5 * (1 - step / (STEPS + 1)));
-    if (step <= 5 && attacker?.active) {
-      const angle = Math.atan2(chest.y - attacker.y, chest.x - attacker.x);
-      const hand = { x: attacker.x + Math.cos(angle) * 13, y: attacker.y - 9 + Math.sin(angle) * 8 };
-      jagged(hand, chest, 7, 3.4, 1.25);
-      jagged(hand, chest, 6, 6, .7);
-    }
-    for (let i = 0; i < (step < 9 ? 4 : 2); i++) {
-      const from = { x: victim.x + between(-13, 13), y: victim.y + between(-31, 12) };
-      jagged(from, { x: from.x + between(-9, 9), y: from.y + between(-11, 11) }, 4, 2.4, .8);
-    }
-  };
-  const timer = scene.time.addEvent({ delay: 65, repeat: STEPS, callback: draw });
-  draw();
 }

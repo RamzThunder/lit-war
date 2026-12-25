@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { map, terminalFor, terminalRoute } from '../prototype/map.js';
 import { NAME_HEIGHT, animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
-import { smoothText, strike } from '../prototype/scenes/characterLight.js';
+import { smoothText } from '../prototype/scenes/characterLight.js';
+import { strike } from '../prototype/scenes/strike.js';
 import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/drawArchive.js';
 import { createSharpGame, density } from '../prototype/scenes/sharpCanvas.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
@@ -46,7 +47,7 @@ class Spectator extends Phaser.Scene {
     this.move(role, player);
     this.actors[role]?.sprite.setPosition(player.x, player.y);
   }
-  shock({ stolen, defender }) {
+  shock({ shocks, stolen, defender }) {
     const actor = this.actors.defender;
     if (!actor) return;
     if (defender) this.move('defender', defender);
@@ -54,12 +55,7 @@ class Spectator extends Phaser.Scene {
     const attacker = this.actors.attacker;
     playShock(attacker.sprite, attacker.team, 'cast', target, attacker.target?.direction);
     playShock(target, actor.team, 'hit', attacker.sprite, actor.target?.direction);
-    strike(this, attacker.sprite, target);
-    this.cameras.main.shake(250, 0.008);
-    const bolt = this.add.text(target.x, target.y - 30, stolen ? `⚡ -${stolen}` : '⚡', { fontSize: '16px', fontFamily: 'sans-serif', color: '#ffe36e', stroke: '#2b1d00', strokeThickness: 3 }).setOrigin(.5).setDepth(30);
-    this.tweens.add({ targets: bolt, y: target.y - 56, alpha: 0, duration: 900, onComplete: () => bolt.destroy() });
-    let flashes = 0;
-    this.time.addEvent({ delay: 90, repeat: 9, callback: () => { flashes++; if (target.active) target.setTint(flashes % 2 ? 0xfff27a : 0xffffff); if (flashes === 10 && target.active) target.clearTint(); } });
+    strike(this, attacker.sprite, target, { team: attacker.team, stolen, last: shocks >= this.raid?.maxShocks, kick: .8 });
   }
   clear() {
     for (const { sprite, label } of Object.values(this.actors)) { sprite.destroy(); label.destroy(); }
