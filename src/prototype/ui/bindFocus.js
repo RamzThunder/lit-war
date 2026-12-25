@@ -12,6 +12,18 @@ export const AWAY_MS = 1500;
 export const GRACE_MS = 10000;
 const GATED_PHASES = new Set(['opening', 'playing']);
 
+// A page that goes full screen is laid over every window that was open before: they are still there and still take
+// the keys, but nobody sees them. Taking one out of the page and opening it anew puts it on top again, without the
+// 'close' that closing it would send.
+function raise(dialog) {
+  const field = dialog.contains(document.activeElement) ? document.activeElement : null, caret = field?.selectionStart;
+  const place = document.createComment('');
+  dialog.replaceWith(place); dialog.removeAttribute('open'); place.replaceWith(dialog);
+  dialog.showModal();
+  // Without a field it was the window itself that had the keys (the quiz: no answer may be picked by an Enter).
+  if (field) { field.focus({ preventScroll: true }); if (caret != null) field.setSelectionRange(caret, caret); } else if (dialog.hasAttribute('tabindex')) dialog.focus({ preventScroll: true });
+}
+
 export function bindFocus(state) {
   const $ = selector => document.querySelector(selector);
   const gate = $('#fs-gate'), video = $('#opening-video');
@@ -61,7 +73,10 @@ export function bindFocus(state) {
 
   document.addEventListener('visibilitychange', check);
   addEventListener('blur', check); addEventListener('focus', check);
-  document.addEventListener('fullscreenchange', () => { label(); check(); });
+  document.addEventListener('fullscreenchange', () => {
+    label(); check();
+    if (document.fullscreenElement) document.querySelectorAll('dialog:modal').forEach(raise);
+  });
   // The server only counts during the opening and the game: re-report when the phase changes,
   // and after a reconnect (the new session starts clean).
   state.events.addEventListener('lesson', () => {

@@ -22,7 +22,7 @@ PICTURES = {
     'guardian-sabotage': '30-guardian-cut-sabotage-8a', 'guardian-trap': '31-guardian-cut-trap',
     'guardian-dodge': '33-guardian-cut-dodge',
     'luddite-attack': '25-luddite-cut-attack-2', 'luddite-hit': '26-luddite-cut-hit-2', 'luddite-win': '27-luddite-cut-win',
-    'luddite-sabotage': '29-luddite-cut-sabotage-8a-mid', 'luddite-dodge': '32-luddite-cut-dodge',
+    'luddite-sabotage': '29-luddite-cut-sabotage-9a', 'luddite-dodge': '32-luddite-cut-dodge',
 }
 GAME = ROOT / 'src/shared/cutins'
 CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the model, and where the hair begins.
