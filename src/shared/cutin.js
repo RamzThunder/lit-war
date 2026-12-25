@@ -1,10 +1,18 @@
 import './cutin.css';
 import blueAttack from './cutins/guardian-attack.webp';
 import blueHit from './cutins/guardian-hit.webp';
+import blueWin from './cutins/guardian-win.webp';
+import blueSabotage from './cutins/guardian-sabotage.webp';
+import blueTrap from './cutins/guardian-trap.webp';
 import redAttack from './cutins/luddite-attack.webp';
 import redHit from './cutins/luddite-hit.webp';
+import redWin from './cutins/luddite-win.webp';
+import redSabotage from './cutins/luddite-sabotage.webp';
 
-const PICTURES = { blue: { attack: blueAttack, hit: blueHit }, red: { attack: redAttack, hit: redHit } };
+const PICTURES = {
+  blue: { attack: blueAttack, hit: blueHit, win: blueWin, sabotage: blueSabotage, trap: blueTrap },
+  red: { attack: redAttack, hit: redHit, win: redWin, sabotage: redSabotage },
+};
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
 const GATHER_MS = 80;
 
@@ -29,7 +37,8 @@ export function createCutIn(host, { ms = 1250, allowed = () => true } = {}) {
     const cut = next; next = null; gather = null;
     if (!cut || !allowed()) return;
     hide();
-    root.className = `cutin ${cut.team} ${cut.face}`;
+    root.className = `cutin ${cut.team} ${cut.face === 'hit' ? 'hit' : 'attack'}`; // Which way it comes in.
+    root.dataset.face = cut.face;
     const picture = image(cut);
     if (picture.naturalWidth) root.style.setProperty('--w', (picture.naturalWidth / picture.naturalHeight).toFixed(3));
     face.replaceChildren(picture); line.textContent = cut.line; tag.textContent = cut.tag; sub.textContent = cut.sub;
@@ -38,9 +47,9 @@ export function createCutIn(host, { ms = 1250, allowed = () => true } = {}) {
   };
   return {
     show(cut) { if (!cut) return; next = cut; gather ??= setTimeout(play, GATHER_MS); },
-    // Fetch the pictures and the typefaces ahead of the first cut, once there is something to cut to.
-    load() {
-      for (const team of ['blue', 'red']) for (const which of ['attack', 'hit']) image({ team, face: which });
+    // Fetch the pictures ([{ team, face }]) and the typefaces ahead of the first cut, once there is something to cut to.
+    load(faces) {
+      faces.forEach(image);
       for (const font of ['CutTitle', 'CutNote']) document.fonts?.load(`40px ${font}`, '침입').catch(() => {});
     },
     hide() { next = null; hide(); },

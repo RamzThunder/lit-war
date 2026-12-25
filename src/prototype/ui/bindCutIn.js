@@ -1,5 +1,5 @@
 import { createCutIn } from '../../shared/cutin.js';
-import { cutFor } from '../../shared/cutRules.js';
+import { cutFor, facesFor } from '../../shared/cutRules.js';
 // The student's own cut-ins. They stay away while anything has to be read or answered: the notices tell the same.
 export function bindCutIn(state) {
   const $ = selector => document.querySelector(selector);
@@ -9,6 +9,6 @@ export function bindCutIn(state) {
     state.events.addEventListener(type, ({ detail }) => cutIn.show(cutFor(type, detail, { team: state.me?.team })));
   }
   // Nothing to cut to before a lesson is on.
-  state.events.addEventListener('lesson', ({ detail }) => { if (detail?.phase === 'playing') cutIn.load(); });
+  state.events.addEventListener('lesson', ({ detail }) => { if (detail?.phase === 'playing') cutIn.load(facesFor(state.me?.team)); });
   return cutIn;
 }

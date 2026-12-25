@@ -6,7 +6,7 @@
 Prints one line for every measure, writes a picture of how it would look in the game, and ends with exit code 1
 if anything is off. With --templates it draws the guides: the approved figure enlarged to the size of the cut-in.
 With --build it cuts the approved pictures (PICTURES) out for the game, into src/shared/cutins/.
-See docs/ART-ORDER-CUTIN-3.md. (needs Pillow)
+See docs/ART-ORDER-CUTIN-4.md. (needs Pillow)
 """
 import sys
 from pathlib import Path
@@ -18,14 +18,16 @@ from assemble import COATS, ROOT, SOURCE, coat, cut_green
 MODEL = {'guardian': '01-guardian-model.png', 'luddite': '02-luddite-model.png'}
 # The pictures the game shows. To change one, name its new drawing here and run --build again.
 PICTURES = {
-    'guardian-attack': '23-guardian-cut-attack', 'guardian-hit': '24-guardian-cut-hit',
-    'luddite-attack': '25-luddite-cut-attack-2', 'luddite-hit': '26-luddite-cut-hit',
+    'guardian-attack': '23-guardian-cut-attack', 'guardian-hit': '24-guardian-cut-hit', 'guardian-win': '28-guardian-cut-win',
+    'guardian-sabotage': '30-guardian-cut-sabotage', 'guardian-trap': '31-guardian-cut-trap',
+    'luddite-attack': '25-luddite-cut-attack-2', 'luddite-hit': '26-luddite-cut-hit-2', 'luddite-win': '27-luddite-cut-win',
+    'luddite-sabotage': '29-luddite-cut-sabotage',
 }
 GAME = ROOT / 'src/shared/cutins'
 CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the model, and where the hair begins.
 # An attacker stands on the left of the screen and looks right, a victim the other way round. The pictures are
 # never mirrored: that would turn the emblems and the strap.
-LINES = {'attack': '침입 개시', 'hit': '침입당함', 'win': '침입 성공', 'trap': '함정 작동',
+LINES = {'attack': '침입 개시', 'hit': '침입당함', 'win': '침입 성공', 'trap': '함정 작동', 'dodge': '회피 성공',
          'sabotage': {'guardian': '통로 봉쇄', 'luddite': '장비 파괴'}}
 COLOURS = {'guardian': ((14, 30, 54), (86, 170, 255)), 'luddite': ((48, 16, 16), (255, 92, 66))}  # Band and its edges.
 OUT = ROOT / 'output/work/character-look'
@@ -154,21 +156,27 @@ def check(path):
         report(max(abs(a - b) for a, b in zip(cloth, wanted)) <= 18, f'colour of the coat: {cloth}, model {wanted}, 18 either way')
     except IndexError:
         report(False, f'colour of the coat: none of it found, model {wanted}')
-    approved = SOURCE / f'{PICTURES[f"{team}-attack"]}.png'
-    if path != approved:
-        small = Image.open(approved).convert('RGB').resize((192, 128), Image.BOX)
-        change = sum(ImageStat.Stat(ImageChops.difference(small, image.resize((192, 128), Image.BOX))).mean) / 3
-        report(change >= 8, f'difference from {approved.name}: {change:.0f}, at least 8 (it needs a pose of its own)')
+    # Its own pose: compared with the faces the game shows this character with at other moments.
+    others = [SOURCE / f'{name}.png' for key, name in PICTURES.items() if key.startswith(team) and key != f'{team}-{moment}']
+    changes = []
+    for other in others:
+        small = Image.open(other).convert('RGB').resize((192, 128), Image.BOX)
+        changes.append((sum(ImageStat.Stat(ImageChops.difference(small, image.resize((192, 128), Image.BOX))).mean) / 3, other.name))
+    change, nearest = min(changes)
+    report(change >= 8, f'difference from {nearest}: {change:.0f}, at least 8 (it needs a pose of its own)')
     OUT.mkdir(parents=True, exist_ok=True)
     out = OUT / f'check-{path.stem}.png'
     preview(cut, team, moment, out)
     print(f'     look at it in the game: {out.relative_to(ROOT)}')
+    # In the middle: the picture this one is to replace, or else the size of the head to keep to.
+    now = SOURCE / f'{PICTURES.get(f"{team}-{moment}", PICTURES[f"{team}-win"])}.png'
+    middle = now if now != path else SOURCE / f'{PICTURES[f"{team}-win"]}.png'
     beside = Image.new('RGB', (2720, 600), (255, 255, 255))
-    for x, name in ((0, SOURCE / f'guide/cutin-{team}.png'), (910, approved), (1820, path)):
+    for x, name in ((0, SOURCE / f'guide/cutin-{team}.png'), (910, middle), (1820, path)):
         beside.paste(Image.open(name).convert('RGB').resize((900, 600), Image.LANCZOS), (x, 0))
     out = OUT / f'check-{path.stem}-face.png'
     beside.save(out)
-    print(f'     compare it with the original (left) and the approved cut-in: {out.relative_to(ROOT)}')
+    print(f'     compare it with the original (left) and {middle.name} (middle): {out.relative_to(ROOT)}')
     print(('PASS  ' if good else 'FAIL  ') + path.name)
     return good
 

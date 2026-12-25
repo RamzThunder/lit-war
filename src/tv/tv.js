@@ -12,7 +12,7 @@ import { createResults } from './results.js';
 import { createSound } from './sound.js';
 import { createSoundtrack } from './soundtrack.js';
 import { createCutIn } from '../shared/cutin.js';
-import { tvCut } from '../shared/cutRules.js';
+import { tvCut, tvFaces } from '../shared/cutRules.js';
 // View-only classroom TV. Same teacher socket as the console, but no controls.
 // Screens: lobby (waiting / opening), board (playing, paused, ended), raid (live spectate).
 // The only page of a lesson that plays music and sound effects.
@@ -252,10 +252,10 @@ room.subscribe(async (type, detail) => {
   soundtrack.on(type, detail);
   switch (type) {
     case 'status': $('#conn').textContent = detail.text; break;
-    case 'welcome': lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); if (view.lesson?.phase === 'playing') cutIn.load(); break;
+    case 'welcome': lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
     case 'results': resultShow.render(view.results); break;
     case 'ending': renderEnding(); break;
-    case 'lesson': screen(); renderLobby(); renderBoard(); if (view.lesson?.phase === 'playing') cutIn.load(); break;
+    case 'lesson': screen(); renderLobby(); renderBoard(); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
     case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;

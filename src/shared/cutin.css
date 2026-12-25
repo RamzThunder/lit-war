@@ -50,8 +50,12 @@ body.touch #game .cutin-scene{--h:min(46cqh,66cqw,var(--cut-cap,460px));bottom:a
 /* Upright phones: a smaller figure, and the words close beside it. */
 @container (max-width:560px){
   .cutin-scene,body.touch #game .cutin-scene{--h:min(46cqh,56cqw);--zoom:1.12}
-  .cutin-words{left:calc(var(--h)*var(--w,.9)*1.02)}
-  .cutin.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1)}
+  .cutin-words{left:calc(var(--h)*var(--w,.9)*1.12)}
+  .cutin.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1.12)}
+  /* Both arms out: the elbow behind the back leaves the screen, to clear the words. */
+  .cutin[data-face=sabotage] .cutin-face{left:-3cqw}
+  .cutin.blue[data-face=sabotage] .cutin-face{left:-10cqw}
+  .cutin.blue[data-face=sabotage] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.02)}
   .cutin.blue.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1.19)} /* clear of the raised hand */
   .cutin-words b{font-size:calc(var(--h)*.15)}
   .cutin-note{margin:0 0 .55em .4em}
