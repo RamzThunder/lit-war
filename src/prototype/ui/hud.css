@@ -224,7 +224,8 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   #solo-join{height:40px;padding:0 13px;font-size:14px}
   .s-missions{left:14px;bottom:15px;width:150px}.s-missions-line{gap:6px;font-size:13px}.s-missions b{font-size:27px}.next-icons{gap:2px}.s-pips{gap:3px;height:9px}
   .s-actions{right:12px;bottom:9px;gap:8px}.slot{min-width:0;gap:3px}.slot small{font-size:11px}.slot-box{width:52px;height:46px}.slot b{font-size:17px}#use-trap b{font-size:13px}
-  body.touch .s-game #interaction:not(.shock-prompt){bottom:calc(var(--foot) + 136px)}
+  /* The round button says it, and there is no room that is not in somebody's face. */
+  body.touch .s-game #interaction:not(.shock-prompt){display:none}
   body.touch .gains{right:12px;bottom:calc(var(--foot) + 112px)}
   .top-news{width:100%;padding:0 8px}
   .event{gap:12px;padding:7px 18px}

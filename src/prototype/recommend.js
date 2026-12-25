@@ -36,6 +36,12 @@ export function reasonFor(score, team) {
   }
 }
 
+// What to do there, in a word, and the sign for it on the mark (scenes/waypoint.js).
+export function callFor(score, team) {
+  return { 1: { word: '역전', act: 'attack' }, 2: { word: '추격', act: 'attack' }, 3: score[team] ? { word: '접전', act: 'attack' } : { word: '선점', act: 'take' },
+    4: { word: '방어', act: 'defend' }, 5: { word: '굳히기', act: 'defend' } }[eraTier(score, team)];
+}
+
 // Keeps one recommendation until it is finished or no longer worth it, so the arrow does
 // not swing around every time a classmate scores.
 export class Recommender {
@@ -67,9 +73,9 @@ export class Recommender {
     if (!this.era || blocked.has(this.era) || (tier > 3 && best < tier)) this.era = pickEra(scores, team, blocked, this.random);
     return this.era ? this.view(this.era, state) : null;
   }
-  // The score is hidden near the end of the game, so the reason must not give the gap away.
+  // The score is hidden near the end of the game, so neither the reason nor the word may give the gap away.
   view(era, { scores, me: { team }, lesson }) {
-    return { era, label: eraLabel(era), tier: eraTier(scores[era], team), reason: lesson?.sealed ? '점수 비공개 · 마지막까지 한 판 더' : reasonFor(scores[era], team) };
+    return { era, label: eraLabel(era), tier: eraTier(scores[era], team), ...(lesson?.sealed ? { word: '추천', act: 'take', reason: '점수 비공개 · 마지막까지 한 판 더' } : { ...callFor(scores[era], team), reason: reasonFor(scores[era], team) }) };
   }
   reset() { this.era = null; this.missions = null; this.key = ''; }
 }

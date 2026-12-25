@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eraTier, pickEra, reasonFor, Recommender } from '../src/prototype/recommend.js';
+import { callFor, eraTier, pickEra, reasonFor, Recommender } from '../src/prototype/recommend.js';
 import { ERAS } from '../src/prototype/minigames/wiring.js';
 
 const board = (overrides = {}, base = { blue: 30, red: 0 }) => Object.fromEntries(ERAS.map(era => [era, { ...(overrides[era] ?? base) }]));
@@ -52,4 +52,11 @@ test('Recommender keeps its pick until finished, blocked or already won back', (
   // Hidden during a raid or before the teacher starts.
   assert.equal(rec.update({ ...state, raid: {} }), null);
   assert.equal(rec.update({ ...state, lesson: { phase: 'lobby' } }), null);
+});
+
+test('the mark says in a word what to do, and nothing about a hidden score', () => {
+  const word = (blue, red) => callFor({ blue, red }, 'blue').word;
+  assert.deepEqual([word(20, 30), word(20, 45), word(30, 30), word(0, 0), word(35, 30), word(60, 30)], ['역전', '추격', '접전', '선점', '방어', '굳히기']);
+  const scores = Object.fromEntries(['1910', '1920', '1930', '1940', '1950', '1960', '1970', '1980'].map((era, i) => [era, { blue: i * 10, red: 30 }]));
+  for (const era of Object.keys(scores)) assert.equal(new Recommender().view(era, { scores, me: { team: 'blue' }, lesson: { sealed: true } }).word, '추천');
 });

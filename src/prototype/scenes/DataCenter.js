@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
 import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
+import { createWaypoint } from './waypoint.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
 import { smoothText } from './characterLight.js';
 import { raidDials } from '../../shared/raidDials.js';
@@ -42,13 +43,8 @@ export class DataCenter extends Phaser.Scene {
       fontFamily: 'Arial, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 3, color: '#ecf6ff',
     }).setOrigin(.5);
     this.objectHint = this.add.container(0, 0, [keycap, glyph]).setDepth(1000).setVisible(false);
-    // Recommended terminal: a bobbing marker over it, or an arrow at the screen edge.
     this.recommender = new Recommender();
-    this.recArrow = this.add.graphics().setDepth(1001).setVisible(false);
-    this.recLabel = this.add.text(0, 0, '', {
-      fontFamily: 'Pretendard Variable, sans-serif', fontSize: '9px', fontStyle: 'bold', resolution: 3,
-      color: '#ffffff', backgroundColor: '#0d1a26e6', padding: { x: 3, y: 1 },
-    }).setOrigin(.5).setDepth(1001).setVisible(false);
+    this.waypoint = createWaypoint(this);
     if (this.state.training) {
       const red = this.state.me?.team === 'red';
       // Dilate the console artwork's alpha mask, then cut out its original silhouette.
@@ -162,38 +158,6 @@ export class DataCenter extends Phaser.Scene {
     else if (target.action === 'open') this.state.openTerminal(target.era, at);
     else this.state.openRepair(target.kind, target.era, at);
   }
-  // `busy`: something is in reach, so nothing points away from it.
-  drawRecommendation(recommend, time, hidden, busy) {
-    const terminal = recommend && terminalFor(recommend.era);
-    const color = this.state.me?.team === 'red' ? 0xff7a66 : 0x55adff;
-    const view = this.cameras.main.worldView;
-    const goal = terminal && { x: terminal.x, y: terminal.y - 8 };
-    const margin = 20, [above, below] = this.hud.map(room => room * 1.45);
-    const area = new Phaser.Geom.Rectangle(view.x + margin, view.y + above, view.width - margin * 2, view.height - above - below);
-    const near = Boolean(goal) && area.contains(goal.x, goal.y), show = Boolean(goal) && !hidden && (near || !busy);
-    this.recArrow.setVisible(show); this.recLabel.setVisible(show);
-    if (!show) return;
-    this.recArrow.clear().fillStyle(color, .8 + .2 * Math.sin(time / 260)).lineStyle(1.5, 0x08121b, .9);
-    if (near) {
-      // On screen: a downward arrow bobbing above the console, its words beside it where the HUD begins.
-      const y = Math.max(terminal.y - 50, Math.min(area.top + 6, terminal.y - 32)) + Math.sin(time / 220) * 3, tight = y - 24 < area.top;
-      this.recArrow.setPosition(terminal.x, y).setRotation(Math.PI / 2);
-      this.recLabel.setText('추천'); this.recLabel.setPosition(terminal.x + (tight ? 12 + this.recLabel.displayWidth / 2 : 0), tight ? y : y - 15);
-    } else {
-      // Off screen: an arrow on the screen edge pointing straight at the terminal.
-      const cx = view.centerX, cy = view.centerY;
-      const dx = goal.x - cx, dy = goal.y - cy;
-      const halfW = area.width / 2, halfH = dy < 0 ? cy - area.top : area.bottom - cy;
-      const scale = Math.min(halfW / Math.abs(dx || 1e-6), halfH / Math.abs(dy || 1e-6));
-      const x = cx + dx * scale, y = cy + dy * scale, angle = Math.atan2(dy, dx);
-      this.recArrow.setPosition(x, y).setRotation(angle);
-      // Its words stand behind it, just far enough not to lie on it.
-      const label = this.recLabel.setText(`추천 ${recommend.era}`), c = Math.abs(Math.cos(angle)) || 1e-6, s = Math.abs(Math.sin(angle)) || 1e-6;
-      const away = Math.min((label.displayWidth / 2 + 7 * c + 8 * s + 2) / c, (label.displayHeight / 2 + 7 * s + 8 * c + 2) / s);
-      label.setPosition(x - Math.cos(angle) * away, y - Math.sin(angle) * away);
-    }
-    this.recArrow.fillTriangle(11, 0, -7, -8, -7, 8).strokeTriangle(11, 0, -7, -8, -7, 8);
-  }
   renderSabotages() {
     // Team traps guard the same era in every Guardian's room, so each room shows all of them.
     const traps = this.state.raid?.role === 'attacker' ? [] : this.state.me?.traps ?? [];
@@ -285,7 +249,7 @@ export class DataCenter extends Phaser.Scene {
       this.objectHint.setPosition(anchor.x + (door ? door.width / 2 : 0), anchor.y - (door ? 17 : 28));
     }
     const recommend = this.recommender.update(this.state);
-    this.drawRecommendation(recommend, time, open || modal, Boolean(target));
+    this.waypoint.update({ recommend: open || modal ? null : recommend, team: this.state.me?.team, player: this.player, hud: this.hud, reach: target?.era }, time);
     const context = { open, target, raid, inRange, recommend };
     this.updateContext(context); this.touch?.update(context);
   }

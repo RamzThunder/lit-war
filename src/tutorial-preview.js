@@ -53,7 +53,7 @@ export function startTraining(state) {
       phase = 'terminal';
       this.goal = firstTerminal;
       this.recommendEra = firstTerminal.era;
-      say('② 화살표를 따라 추천 단말기로', `화살표는 우리 진영이 밀리는 시대의 단말기를 가리킨다. ${firstTerminal.era}년대는 5점 차라 한 판이면 역전! 다가가 E를 눌러라. 터치 화면에서는 「기록 열기」를 누른다.`);
+      say('② 표식을 따라 추천 단말기로', `표식은 우리 진영이 밀리는 시대의 단말기를 가리킨다. ${firstTerminal.era}년대는 5점 차라 한 판이면 역전! 다가가 E를 눌러라. 터치 화면에서는 「기록 열기」를 누른다.`);
     },
   };
   say('① 기록실을 걸어라', '방향키나 WASD를 잠깐 눌러 이동하라. 터치 화면에서는 왼쪽 조이스틱을 민다.');
@@ -67,7 +67,7 @@ export function startTraining(state) {
     }
     if (round.complete) {
       const score = room.scores[firstTerminal.era], lead = score[mine] - score[theirs];
-      const flipped = lead > 0 ? `${firstTerminal.era}년대를 ${lead}점 차로 되찾았다! 실전에서는 화살표가 다음 추천 단말기로 옮겨 간다. ` : '';
+      const flipped = lead > 0 ? `${firstTerminal.era}년대를 ${lead}점 차로 되찾았다! 실전에서는 표식이 다음 추천 단말기로 옮겨 간다. ` : '';
       miniHint.textContent = `④ 다섯 번째 미션 완료! ${flipped}「기록실로 돌아가 권한 쓰기」를 누르면 방해 공작을 쓸 수 있다.`;
     }
     else {
@@ -146,7 +146,7 @@ export function startTraining(state) {
         phase = 'terminal';
         state.training.goal = firstTerminal;
         state.training.recommendEra = firstTerminal.era;
-        say('② 추천 단말기를 다시 열어라', '화살표가 가리키는 단말기에서 E 또는 「기록 열기」를 눌러라.');
+        say('② 추천 단말기를 다시 열어라', '표식이 가리키는 단말기에서 E 또는 「기록 열기」를 눌러라.');
       }
       if (data.type === 'bait-offer' && phase === 'alert-mission') {
         // The offer opens over the completed terminal. Return to the map under it.
