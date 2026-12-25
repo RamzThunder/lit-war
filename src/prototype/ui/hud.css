@@ -1,0 +1,136 @@
+/* News over the game (bindNews.js, bindHud.js) and the bar below it. Every kind of news has one place.
+   Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutin.css). */
+.g-icon{display:block;flex:none}
+.top-news,.gains{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--ink:#0b1119;color:#fff}
+
+/* ── Upper middle, from top to bottom: a clock, one line, the plate. A column, so they cannot cover each other. ── */
+.top-news{position:absolute;z-index:7;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:calc(100% - 380px);min-width:min(330px,100%);pointer-events:none;transition:opacity .15s}
+.event{--edge:#ff5c42;--ground:#1c0c0c;display:flex;align-items:center;gap:16px;padding:7px 30px;white-space:nowrap;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ground) 95%,transparent) 14%,color-mix(in srgb,var(--ground) 95%,transparent) 86%,transparent);border-bottom:2px solid;border-image:linear-gradient(90deg,transparent,var(--edge) 14%,var(--edge) 86%,transparent) 1;animation:news-drop .22s ease-out}
+.event.attacker{--edge:var(--side)}
+body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
+.event.alert{--edge:var(--alert);--ground:#221b06}
+.event-name{text-align:right}
+.event-name strong{display:block;font:800 17px/1.25 var(--face)}
+.event-name small{display:block;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--edge) 55%,#fff);overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.event-clock{min-width:56px;text-align:center;font:800 44px/1 var(--face);font-variant-numeric:tabular-nums}
+.event.last .event-clock{color:#ffd46b}
+.event.alert .event-clock{color:#ffe9a8}
+.event-pips{display:flex;gap:5px}
+.event-pips i{width:17px;height:24px;box-shadow:none;background:#ffffff24;clip-path:polygon(58% 0,100% 0,66% 40%,100% 40%,20% 100%,40% 54%,0 54%)}
+.event-pips .on{background:#ff8a3c}
+/* The line keeps its place when there is nothing to say, so the plate below does not jump. */
+.news-place{height:34px;max-width:100%;display:flex}
+.news{--edge:#8fa3b5;display:flex;align-items:center;gap:12px;min-width:0;height:34px;padding:0 48px;white-space:nowrap;font-size:15px;font-weight:600;background:linear-gradient(90deg,transparent,#0b1119f0 12%,#0b1119f0 88%,transparent)}
+.news em{flex:none;padding:5px 11px;font:800 13px/1 var(--face);color:#0b0f16;background:var(--edge);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.news span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.news.good{--edge:#6fd3ae}.news.warn{--edge:#f0c65d}.news.bad{--edge:#ff6f61}
+.news.blue{--edge:#1f78dc}.news.red{--edge:#d9402b}.news:is(.blue,.red) em{color:#fff}
+.news.on{animation:news-drop .2s ease-out}
+@keyframes news-drop{from{opacity:0;transform:translateY(-10px)}}
+/* Under a clock there is no room to spare: the empty place closes, and bindNews.js shows the line and the plate in turn. */
+.event:not([hidden])~.news-place:has(.news[hidden]){display:none}
+/* Rights just earned */
+.plate{display:flex;flex-direction:column;align-items:center;margin-top:4px}
+.plate-cap{z-index:1;margin-bottom:-10px;padding:6px 20px;font:800 15px/1 var(--face);color:#241a05;background:#ffd46b;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.plate-body{display:flex;padding:24px 40px 15px;background:linear-gradient(90deg,transparent,#0b1220f4 13%,#0b1220f4 87%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#ffd46baa 13%,#ffd46baa 87%,transparent) 1}
+.plate-right{display:flex;align-items:center;gap:12px;padding:0 22px}
+.plate-right+.plate-right{border-left:1px solid #ffffff2e}
+.plate-right b{display:block;font:800 21px/1.15 var(--face);white-space:nowrap}
+.plate-right em{margin-left:7px;font-style:normal;color:#ffd46b}
+.plate-right span{display:flex;gap:4px;margin-top:6px}
+.plate kbd,.slot kbd{display:grid;place-items:center;min-width:20px;height:20px;margin:0;padding:0 5px;border:0;border-radius:4px;box-shadow:none;background:#e9f0f6;color:#142433;font:700 12px/1 var(--ui)}
+.plate.on{animation:plate 3.4s both}
+.plate.on .plate-body{animation:plate-open .28s ease-out}
+.plate.on .g-icon{animation:plate-icon .34s .12s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes plate{0%{opacity:0}5%,92%{opacity:1}100%{opacity:0}}
+@keyframes plate-open{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+@keyframes plate-icon{from{transform:scale(1.7);opacity:0}}
+
+/* ── Lower right: points just earned ── */
+.gains{position:absolute;z-index:4;right:16px;bottom:16px;display:grid;gap:5px;justify-items:end;pointer-events:none}
+.gains div{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;white-space:nowrap;font-size:14px;font-weight:600;background:#0b1119e8;border-right:3px solid #ffd46b;animation:gain .25s var(--wait,0ms) ease-out both;transition:opacity .35s}
+.gains b{margin-left:2px;font:800 17px/1 var(--face);color:#ffd46b}
+.gains .leaving{opacity:0}
+@keyframes gain{from{opacity:0;transform:translateX(22px)}}
+.s-status{left:16px;bottom:16px;padding:7px 12px;font-size:12px;color:#b3bdc9;pointer-events:none;max-width:40%}
+
+/* ── The bar: progress to the next right, and the slots ── */
+.s-hud{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;padding:0 18px;background:var(--shell);color:var(--shell-text)}
+.s-missions{display:grid;gap:6px;max-width:300px}
+.s-missions-line{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:13px;font-weight:600}
+.s-missions b{font:800 24px/1 var(--face)}
+.s-missions small{margin-left:auto;font-size:12px;font-weight:500;color:var(--shell-muted)}
+.next-icons{display:flex;gap:2px;align-self:center;padding:2px 3px;border-radius:4px;background:#101b28}.next-icons:empty{display:none}
+.s-pips{display:flex;gap:3px;height:9px}
+.s-pips i{flex:1;height:100%;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--shell-text) 15%,transparent)}
+.s-pips .on{background:var(--side)}
+.s-actions{display:flex;justify-content:center;gap:20px}
+.slot{position:relative;display:grid;justify-items:center;gap:3px;min-width:62px;padding:0;border:0;background:none;color:var(--shell-text);cursor:pointer}
+.slot small{font:600 11px/1.1 var(--ui);white-space:nowrap}
+.slot-box{position:relative;display:grid;place-items:center;width:42px;height:40px;border-radius:6px;background:#101b28;box-shadow:inset 0 0 0 2px #3d5a76;color:#fff}
+body[data-team=red] .slot-box{border-radius:2px;background:#1d1113;box-shadow:inset 0 0 0 2px #6d3a36}
+.slot kbd{position:absolute;left:-6px;top:-4px;min-width:17px;height:17px;padding:0 3px;font-size:11px;box-shadow:0 0 0 1px #0b111988}
+.slot b{position:absolute;right:4px;bottom:2px;font:800 16px/1 var(--face);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.slot-icon{transform:translate(-1px,-2px)}
+#use-trap b{font-size:13px}#use-trap .slot-icon{transform:translateY(-5px)}
+.slot:disabled{cursor:default}
+.slot:disabled :is(.slot-icon,b){opacity:.42}.slot:disabled .slot-icon{filter:grayscale(1)}
+.slot:disabled .slot-box{box-shadow:inset 0 0 0 2px #7f8c9955}
+.slot:disabled small{opacity:.62}
+.slot:not(:disabled):hover .slot-box{box-shadow:inset 0 0 0 2px var(--side)}
+.slot:focus-visible{outline:0}.slot:focus-visible .slot-box{outline:2px solid var(--side);outline-offset:2px}
+.slot.new:not(:disabled) .slot-box{box-shadow:inset 0 0 0 2px #ffd46b,0 0 13px 2px #ffbe3caa;animation:slot-new .4s ease-out}
+.slot.armed:not(:disabled) .slot-box{box-shadow:inset 0 0 0 2px #ff9a3c,0 0 13px 3px #ff8a3ccc}
+@keyframes slot-new{40%{transform:scale(1.14)}}
+.slot-say{position:absolute;z-index:1;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:6px;background:#0b1119f5;box-shadow:inset 0 0 0 1px #ffffff2e;color:#fff;font:700 13px/1 var(--ui);white-space:nowrap;animation:gain-up .16s ease-out}
+.slot-say::after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#0b1119f5;border-bottom:0}
+@keyframes gain-up{from{opacity:0;transform:translate(-50%,6px)}}
+.s-count{justify-self:end;font-size:12px;color:var(--shell-muted);white-space:nowrap}
+
+/* The strip of a mission window, and icons among words */
+.strip-next .g-icon,.s-map-head .g-icon{display:inline-block;margin-right:3px;vertical-align:-2px}
+.earned-right b{display:flex;align-items:center;gap:8px}
+.map-spot .g-icon{margin:auto}
+
+/* ── Touch: the lower corners belong to the joystick and the button ── */
+body.touch .gains{right:120px}
+body.touch .s-status{display:none}
+body.touch :is(.plate-right span,.slot kbd){display:none}
+/* The cut-in comes in at the top there: the news waits behind it for a second. */
+body.touch #game:has(.cutin.on) .top-news{opacity:0}
+@media(max-width:900px){
+  .s-hud{grid-template-columns:minmax(0,1fr) auto;padding:7px 14px}
+  .s-count{display:none}
+}
+@media(max-width:760px){
+  .s-room-chip{display:none}
+  .top-news{width:100%;padding:0 8px}
+}
+/* Upright phones */
+@media(max-width:560px){
+  .s-hud{grid-template-columns:minmax(0,1fr);gap:11px;padding:10px 14px 9px}
+  .s-missions{max-width:none}
+  .s-actions{gap:34px}
+  .slot small{font-size:12px}
+  body.touch .gains{right:12px;bottom:128px}
+  .event{gap:12px;padding:7px 18px}
+  .event-clock{min-width:48px;font-size:38px}
+  .event-name strong{font-size:16px}.event-name small{max-width:150px}
+  .event.alert .event-name small{max-width:230px}
+  .event-pips i{width:14px;height:20px}
+  .news{padding:0 26px;gap:9px;font-size:14px}
+  .plate-body{padding:22px 14px 13px}
+  .plate-right{gap:8px;padding:0 10px}.plate-right b{font-size:17px}.plate-right em{margin-left:5px}.plate-right .g-icon{width:28px;height:28px}
+}
+/* Phones on their side: little height, so the news lies flat */
+@media(max-height:480px){
+  .s-top{grid-template-columns:auto minmax(0,1fr) auto;padding-block:4px}.s-top .s-net{grid-column:3;grid-row:1}.s-top .s-clock{grid-column:2;justify-self:center}.s-terminal,.s-conn{display:none}
+  .top-news{top:6px;gap:4px;width:calc(100% - 330px)}
+  .event{padding:4px 24px}.event-clock{font-size:30px;min-width:42px}.event-name strong{font-size:15px}.event-name small{font-size:11px}
+  .news-place,.news{height:28px}.news{font-size:13px}
+  .plate{margin-top:0;flex-direction:row}
+  .plate-cap{margin:0 -14px 0 0;font-size:13px}.plate-body{padding:8px 26px}.plate-right{padding:0 12px;gap:8px}.plate-right b{font-size:16px}.plate-right .g-icon{width:24px;height:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  .event,.news.on,.plate.on,.plate.on .plate-body,.plate.on .g-icon,.gains div,.slot.new:not(:disabled) .slot-box,.slot-say{animation:none}
+}

@@ -26,8 +26,9 @@ test('strip shows the time, my team first, and the next right', () => {
   const blue = stripView(online('blue'), mission, null, NOW), red = stripView(online('red'), mission, null, NOW);
   assert.deepEqual([blue.label, blue.time, blue.era, blue.score, blue.say], ['남은 시간', '08:42', '1930년대', [40, 45], '']);
   assert.deepEqual(red.score, [45, 40]);
-  assert.equal(blue.next, '🛠⚡ 다음 권한까지 미션 2개');
-  assert.equal(stripView(online('blue', { missions: 7 }), mission, null, NOW).next, '🛠 다음 권한까지 미션 3개');
+  assert.deepEqual([blue.next, blue.nextIcons, red.nextIcons], ['다음 권한까지 미션 2개', ['bolt', 'barricade'], ['bolt', 'broken']]);
+  const later = stripView(online('blue', { missions: 7 }), mission, null, NOW);
+  assert.deepEqual([later.next, later.nextIcons], ['다음 권한까지 미션 3개', ['barricade']]);
 });
 
 test('strip turns into a countdown with a task for each team during the alert', () => {
@@ -43,13 +44,13 @@ test('strip turns into a countdown with a task for each team during the alert', 
 });
 
 test('strip shows news in place of the score, but the clock stays', () => {
-  const view = stripView(online('blue', { event: 9000 }), mission, { message: '⚠️ 고장', tone: 'bad' }, NOW);
-  assert.deepEqual([view.say, view.tone, view.time], ['⚠️ 고장', 'bad', '9초']);
+  const view = stripView(online('blue', { event: 9000 }), mission, { message: '고장', tone: 'bad' }, NOW);
+  assert.deepEqual([view.say, view.tone, view.time], ['고장', 'bad', '9초']);
 });
 
 test('a sealed score is hidden on the strip and in the recommendation', () => {
   const state = online('blue', { sealed: true, left: 24000 }), view = stripView(state, mission, null, NOW);
-  assert.equal(view.score, '🔒 점수 비공개');
+  assert.equal(view.score, '점수 비공개');
   assert.doesNotMatch(JSON.stringify(view), /40|45/);
   Object.assign(state, { room: 'R', name: 'n' });
   assert.equal(new Recommender(() => 0).update(state).reason, '점수 비공개 · 마지막까지 한 판 더');
@@ -73,9 +74,10 @@ test('news the open window already shows is kept off the strip', () => {
   state.events.addEventListener('notice', ({ detail }) => seen.push(detail.strip));
   const room = { terminalOpen: true, terminal: '1930', round: null, sabotages: [] };
   state.applyGameEvent({ type: 'sabotaged', by: '바다', kind: 'broken', era: '1970', state: room });
+  // The completion screen lists the rights; there is no notice of them at all.
   state.applyGameEvent({ type: 'right', rights: ['raid', 'sabotage'] });
   state.applyGameEvent({ type: 'state', result: 'repaired', state: room });
-  assert.deepEqual(seen, ['⚠️ 바다이(가) 1970년대 단말기를 고장 냈다!', false, false, false]);
+  assert.deepEqual(seen, ['내 1970년대 단말기 고장 · 범인 바다', false]);
 });
 
 test('a wrong answer judged by the server is announced after the window is redrawn', () => {

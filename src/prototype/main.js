@@ -1,6 +1,7 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../shared/system.css';
 import './style.css';
+import './ui/hud.css';
 import { SessionState } from './network/SessionState.js';
 import { bindSession } from './ui/bindSession.js';
 import { DataCenter } from './scenes/DataCenter.js';
@@ -13,6 +14,7 @@ import { bindShortcuts } from './ui/bindShortcuts.js';
 import { bindFocus } from './ui/bindFocus.js';
 import { bindGameOver } from './ui/bindGameOver.js';
 import { bindQuiz } from './ui/bindQuiz.js';
+import { bindNews } from './ui/bindNews.js';
 import { bindCutIn } from './ui/bindCutIn.js';
 import { bindHurt } from './ui/bindHurt.js';
 const training = new URLSearchParams(location.search).has('training');
@@ -24,14 +26,14 @@ if (training) {
 // Dev-only handle for automated browser checks; not included in production builds.
 if (import.meta.env.DEV) window.__litwar = state;
 const preview = new URLSearchParams(location.search);
-const updateContext = bindUI(state);
+const updateContext = bindUI(state), news = bindNews(state, { training });
 const touch = bindTouch();
 if (!training) bindOpening(state, bindTutorial(state));
 bindShortcuts(state);
 if (!training) bindFocus(state);
 if (!training) bindGameOver(state);
 if (!training) bindQuiz(state);
-if (!training) bindCutIn(state);
+if (!training) bindCutIn(state, news);
 bindHurt(state);
 if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
 if (import.meta.env.DEV && preview.has('cuts')) (await import('../preview-cuts.js')).previewCuts(state, preview);
@@ -40,5 +42,5 @@ if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.j
 createSharpGame({
   parent: document.querySelector('#game'), backgroundColor: '#101b25',
   physics: { default: 'arcade', arcade: { debug: false } },
-  scene: [new DataCenter(state, updateContext, touch)],
+  scene: [new DataCenter(state, context => { updateContext(context); news.tick(); }, touch)],
 });

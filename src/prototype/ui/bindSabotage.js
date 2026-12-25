@@ -1,4 +1,5 @@
-import { teamName } from '../teams.js';
+import { TEAM_INFO, teamName } from '../teams.js';
+import { icon } from '../../shared/icons.js';
 import { map } from '../map.js';
 import { eraLabel } from '../minigames/wiring.js';
 const pct = (value, total) => `${(value / total) * 100}%`;
@@ -33,21 +34,22 @@ export function bindSabotage(state) {
     Object.assign(tag.style, { left: pct(t.x, map.width), top: pct(t.y + 46, map.height) });
     board.append(tag);
   }
+  const toolOf = kind => (kind === 'barricade' ? TEAM_INFO.blue : TEAM_INFO.red);
   const render = target => {
     $('#sabotage-title').textContent = `${teamName(target.team)} · ${target.name}의 방`;
-    $('#sabotage-description').textContent = target.kind === 'barricade' ? '상대 방의 통로를 골라 바리케이드를 설치하라. 120초 뒤 저절로 풀리며, 상대가 수리할 수도 있다.' : '상대 방의 단말기 한 곳을 골라 고장 내라. 상대가 수리할 때까지 쓸 수 없다.';
+    $('#sabotage-description').textContent = target.kind === 'barricade' ? '바리케이드로 막을 통로를 골라라. 120초 뒤에 풀리고, 상대가 먼저 치울 수도 있다.' : '고장 낼 단말기를 골라라. 상대가 수리할 때까지 쓸 수 없다.';
     const full = target.sabotages.filter(s => s.kind === target.kind).length >= target.max;
     for (const button of spots) {
       const taken = target.sabotages.some(s => s.kind === button.dataset.kind && s.era === button.dataset.era);
       button.hidden = button.dataset.kind !== target.kind;
       button.disabled = taken || full || button.hidden;
       button.classList.toggle('taken', taken);
-      const what = button.dataset.kind === 'barricade' ? '통로 바리케이드' : '단말기 고장';
-      button.textContent = button.dataset.kind === 'barricade' ? '🚧' : '💥';
+      const { tool: what, icon: picture } = toolOf(button.dataset.kind);
+      button.innerHTML = icon(picture, 20);
       button.setAttribute('aria-label', `${eraLabel(button.dataset.era)} ${what}${taken ? ' (이미 걸림)' : ''}`);
       button.title = button.getAttribute('aria-label');
     }
-    $('#sabotage-feedback').textContent = `${target.kind === 'barricade' ? '바리케이드' : '단말기 고장'} ${target.sabotages.filter(s => s.kind === target.kind).length} / ${target.max}`;
+    $('#sabotage-feedback').textContent = `${toolOf(target.kind).tool} ${target.sabotages.filter(s => s.kind === target.kind).length} / ${target.max}`;
   };
   state.events.addEventListener('sabotage-target', ({ detail }) => { render(detail); if (!dialog.open) dialog.showModal(); });
   state.events.addEventListener('sabotage-done', () => { if (dialog.open) dialog.close(); });

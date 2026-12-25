@@ -347,7 +347,7 @@ test('teacher reset zeroes scores and rights, kick closes a student, feed report
   let feed = [];
   for (let i = 0; i < 5; i++) feed.push(...mission(room, 'a', '1920', 1000));
   assert.equal(room.scores['1920'][room.profiles.get('ta').team], 5 * FLAWLESS);
-  assert.ok(feed.some(o => o.to === 't' && o.data.type === 'feed' && o.data.item.text.includes('방해 권한')));
+  assert.ok(feed.some(o => o.to === 't' && o.data.type === 'feed' && o.data.item.text.includes('방해 공작 권한')));
   assert.equal(room.roster().find(p => p.name === 'A').missions, 5);
   room.command('t', { type: 'end' }, 2000);
   const reset = room.command('t', { type: 'reset' }, 3000);

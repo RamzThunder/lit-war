@@ -6,24 +6,20 @@ dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflo
 #open-join{background:#1a393b;border:1px solid #52897e;color:#a8e2d1;padding:9px 13px;white-space:nowrap;cursor:pointer}#connection-label{color:#82cdb9}.connection #connection-mode{color:#91a7b2}#join-room label{display:block;margin:22px 0 8px;color:#a6c1c9;font-size:12px}#join-room input{width:100%;padding:13px;border:1px solid #415e6a;background:#0d1d28;color:#deefee;font:inherit}#room-code{text-transform:uppercase}#join-submit,#leave-room{width:100%;padding:14px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer;margin-top:12px}#leave-room{background:#213641;color:#c8dee1}#join-feedback{min-height:22px;margin-top:12px;color:#d7bc87}@media(max-width:700px){header{gap:12px}.connection{display:none}#open-join{margin-left:auto;font-size:11px}.brand-sub{display:none}}
 /* Teams, scoreboard, HUD, raids, repair and sabotage (prototype 03). */
 .scoreboard{width:330px;flex-shrink:0}.scoreboard-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:#a2b5bd;margin-bottom:8px}.scoreboard-head b{font:15px monospace}.scoreboard-head b.blue,.board-owner.blue{color:#8fc3ff}.scoreboard-head b.red,.board-owner.red{color:#ff9a8f}.board-row{display:grid;grid-template-columns:64px 1fr 92px;align-items:center;gap:8px;font-size:11px;color:#9cb2bb;margin-top:5px}.board-bar{height:6px;background:#293b44;position:relative;overflow:hidden}.board-bar>i{position:absolute;inset:0 auto 0 0;background:#7cdec5;transition:width .25s}.board-bar.versus{background:#c65f58}.board-bar.versus>i{background:#5c97e0}.board-owner{text-align:right;font:10px monospace;color:#7f95a3}
-.hud{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;border:1px solid #2b3e49;border-bottom:0;background:#0f1a23;padding:10px 14px;font-size:12px;color:#9fb6c1}.team-badge{padding:5px 12px;border:1px solid #3d5966;background:#172b38;color:#cfe0e6;font-weight:bold}.team-badge.blue{border-color:#5c97e0;background:#13284a;color:#bcd8ff}.team-badge.red{border-color:#c65f58;background:#3d1a1a;color:#ffc9c2}.mission-count b{font:16px monospace;color:#9ff0d6;margin-left:4px}.next-right{color:#7f95a3;font-size:11px}.hud-actions{margin-left:auto;display:flex;gap:8px}.hud-actions button{border:1px solid #6a5b2c;background:#2e2915;color:#f2dc9a;padding:9px 12px;cursor:pointer;font-weight:bold}.hud-actions button b{margin-left:4px;font-family:monospace}#use-raid{border-color:#8c5a1f;background:#3a2410;color:#ffd08a}.hud-actions button:disabled{opacity:.42;cursor:default}
-#raid-banner{position:absolute;z-index:3;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px 16px;border:1px solid #d9a441;background:#2b1f0bf0;color:#ffe2a8;font-size:13px;white-space:nowrap;box-shadow:0 8px 28px #0009}#raid-banner.defender{border-color:#e06a5f;background:#2f1212f0;color:#ffd0c8}#raid-banner span{font-size:11px;opacity:.85}.raid-timer b{font:22px monospace;margin-right:2px}
-#toasts{position:absolute;z-index:4;right:14px;bottom:44px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(360px,calc(100% - 28px))}.toast{background:#13262ff2;border:1px solid #3f6a72;color:#cfe8e6;padding:9px 12px;font-size:12px;line-height:1.5;box-shadow:0 6px 18px #0008;transition:opacity .4s,transform .4s}.toast.good{border-color:#5fbfa4;color:#b9f2df}.toast.warn{border-color:#c7a35a;color:#f4dda6}.toast.bad{border-color:#e06a5f;background:#2f1414f2;color:#ffd0c8}.toast.leaving{opacity:0;transform:translateY(6px)}
 #interaction kbd{color:#0d2b29;background:#89dfc8;border-color:#89dfc8;margin-right:8px}
 .shake{animation:shake .35s}@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .sabotage-map{position:relative;aspect-ratio:3/2;margin:18px 0 6px;background:#17232e;border:1px solid #33454f}.map-block{position:absolute;background:#0b141c}.map-spot{position:absolute;border:1px dashed #d9a441;background:#3a2a1255;color:#ffe2a8;cursor:pointer;font-size:14px;padding:0;display:grid;place-items:center}.map-spot.broken{border-color:#e06a5f;background:#3d1a1a55}.map-spot:hover:not(:disabled){background:#d9a44155}.map-spot.broken:hover:not(:disabled){background:#e06a5f55}.map-spot:disabled{cursor:default;opacity:.35}.map-spot.taken{opacity:1;border-style:solid;background:#5b1f24}.map-era{position:absolute;transform:translate(-50%,-50%);font-size:10px;color:#8aa9ad;pointer-events:none;white-space:nowrap}#sabotage-feedback{min-height:22px;margin-top:8px;color:#d7bc87}
-@media(max-width:700px){.scoreboard{width:100%}.heading{flex-direction:column}.hud-actions{margin-left:0;width:100%}.hud-actions button{flex:1}#raid-banner{font-size:11px;gap:8px}.board-row{grid-template-columns:56px 1fr 80px}}
+@media(max-width:700px){.scoreboard{width:100%}.heading{flex-direction:column}.board-row{grid-template-columns:56px 1fr 80px}}
 .board-bar>i{height:auto;box-shadow:none}.map-block{display:block;box-shadow:none}
 /* Touch controls (phones/tablets). */
 #touch-controls{position:absolute;inset:auto 0 0 0;height:0;z-index:5}#joystick{position:absolute;left:18px;bottom:18px;width:116px;height:116px;border-radius:50%;background:#0d1d28aa;border:2px solid #4d7a7b88;touch-action:none;-webkit-user-select:none;user-select:none}#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#8adcc6cc;box-shadow:0 2px 10px #0008;pointer-events:none}#touch-action{position:absolute;right:18px;bottom:28px;width:86px;height:86px;border-radius:50%;border:2px solid #4d7a7b;background:#16303acc;color:#7f95a3;font-weight:bold;font-size:17px;touch-action:none;-webkit-user-select:none;user-select:none}#touch-action.ready{background:#8adcc6;color:#102c2b;border-color:#bff3e3}#touch-action.repair{background:#e0b23c;color:#2a1d00;border-color:#ffe39a}#touch-action.shock{background:#ffd34d;color:#2b1d00;border-color:#fff1b0;box-shadow:0 0 18px #ffd34d88}#touch-action.idle{background:#3a2a12cc;color:#d9b77a}#touch-action:disabled{opacity:.5}
-body.touch #interaction{bottom:auto;top:62px}body.touch .game-caption,body.touch .controls{display:none}body.touch #toasts{bottom:auto;top:62px}body.touch #game{height:max(62vh,360px)}#game{touch-action:none}
-@media(max-width:700px){body.touch .heading>div:first-child,body.touch .context,body.touch footer{display:none}body.touch main{padding:10px 12px 12px}body.touch .heading{margin-bottom:10px}body.touch .board-row{margin-top:2px;font-size:10px}body.touch .scoreboard-head{margin-bottom:4px}body.touch .hud{padding:8px 10px;gap:6px 12px}body.touch .hud-actions button{padding:7px 8px;font-size:12px}body.touch .next-right{display:none}body.touch .game-top{display:none}body.touch .world-label{display:none}body.touch #game{height:calc(100dvh - 300px);min-height:340px}header{gap:10px}.brand>b{font-size:26px}}
+body.touch #interaction{bottom:auto;top:62px}body.touch .game-caption,body.touch .controls{display:none}body.touch #game{height:max(62vh,360px)}#game{touch-action:none}
+@media(max-width:700px){body.touch .heading>div:first-child,body.touch .context,body.touch footer{display:none}body.touch main{padding:10px 12px 12px}body.touch .heading{margin-bottom:10px}body.touch .board-row{margin-top:2px;font-size:10px}body.touch .scoreboard-head{margin-bottom:4px}body.touch .game-top{display:none}body.touch .world-label{display:none}body.touch #game{height:calc(100dvh - 300px);min-height:340px}header{gap:10px}.brand>b{font-size:26px}}
 .mission-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.mission-choices button{background:#1b3540;color:#d0e6e3;border:1px solid #4d7279;padding:15px 6px;cursor:pointer}.mission-choices button:disabled{opacity:.45;cursor:default}.mission-choices button.hit{background:#263934;color:#88d8ba}.identity-options{display:grid;gap:8px;margin:14px 0}.identity-options label{display:block;background:#1b3540;border:1px solid #4d7279;padding:12px;cursor:pointer}.identity-options input{accent-color:#8adcc6}#identity-swipe{width:100%;height:40px;accent-color:#8adcc6;touch-action:pan-y}#identity-progress{min-height:22px}
 
 .lesson-chip{padding:5px 10px;border:1px solid #5a6e3a;background:#1d2a14;color:#d6f0a8;font:13px monospace;font-weight:bold}.lesson-chip.lobby,.lesson-chip.paused{border-color:#8a7a3c;background:#2b2612;color:#f2dc9a}.lesson-chip.ended{border-color:#6a3a3a;background:#2b1414;color:#ffc9c2}
 
 .lesson-chip.alert{border-color:#b07ae8;background:#2a1440;color:#e5ccff;animation:alertPulse 1s infinite alternate}@keyframes alertPulse{to{box-shadow:0 0 12px #b07ae8aa}}@media(prefers-reduced-motion:reduce){.lesson-chip.alert{animation:none}}
-#use-trap{border-color:#3f6aa8;background:#13284a;color:#bcd8ff}
 .contam-card{margin:16px 0;padding:14px;border:1px solid #6b4a92;background:#1c1230;font-size:15px;line-height:1.7}.contam-card .fake{color:#e5ccff;text-decoration:line-through wavy #c77dff}.contam-card .unknown{color:#f2dc9a}.contam-card .tag{display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#4a2a6a;color:#e5ccff}
 .contam-card.truth{border-color:#4c9989;background:#12302b}.contam-card.truth b{color:#9ff0d6}
 #contam-options button{min-width:120px}#contam-options button.picked{outline:2px solid #e5ccff}
@@ -39,9 +35,6 @@ body.touch #interaction{bottom:auto;top:62px}body.touch .game-caption,body.touch
 .opening-wait strong{font-size:clamp(26px,5vw,44px)}.opening.blue .opening-wait strong{color:#8fc3ff}.opening.red .opening-wait strong{color:#ff9a8f}
 .opening-wait p{font-size:16px;color:#a6bcc6}.opening-wait span{font:20px monospace;color:#86d8c0}
 .opening-loading{position:absolute;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(420px,80vw)}.opening-loading strong{font-size:22px;color:#e6f2f0}.opening-track{width:100%;height:12px;background:#22323b;border:1px solid #42635f}.opening-track i{display:block;height:100%;width:0;background:#8adcc6;transition:width .2s}.opening-loading span{font:18px monospace;color:#86d8c0}
-/* HUD number-key hints; 2 must be pressed twice, so the raid button pulses while armed. */
-.hud-actions kbd{margin-left:7px;min-width:18px;height:18px;font-size:9px;vertical-align:1px}.touch .hud-actions kbd{display:none}
-#use-raid.armed{background:#5a3410;border-color:#ffb347;box-shadow:0 0 0 2px #ffb34755;animation:raidArm .5s steps(2) infinite}@keyframes raidArm{50%{box-shadow:0 0 0 4px #ffb34722}}@media(prefers-reduced-motion:reduce){#use-raid.armed{animation:none}}
 /* ───────────── 학생 화면 v2 (docs/design/v2/student-*) ─────────────
    위 44px 띠 · 게임 전체 · 아래 64px 띠. 배치는 진영 공통이고 바깥 틀만 바뀐다:
    보존관 = 밝은 HUMAN 공식 단말기, 러다이트 = 어두운 비인가 접속 단말기, 혼자 연습 = 어두운 기본. */
@@ -70,21 +63,6 @@ body:not([data-team=solo]) .s-solo-only{display:none}
 .s-game #game{height:100%;position:relative;overflow:hidden;outline:none}
 .s-chip{position:absolute;z-index:3;background:#0c1016e0;color:var(--text);border-radius:10px;backdrop-filter:blur(4px);font-size:14px}
 .s-room-chip{left:16px;top:14px;padding:8px 14px;pointer-events:none}
-.s-status{left:16px;bottom:16px;padding:7px 12px;font-size:12px;color:var(--muted);pointer-events:none;max-width:40%}
-/* 가운데 위 알림 칸 하나: 공격 배너가 우선, 없으면 오염 경보 */
-#raid-banner.s-event,.s-event{left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 16px;white-space:nowrap;border:0;font-size:14px}
-#raid-banner.s-event{background:#2d1213f0;box-shadow:inset 0 0 0 1.5px var(--red);color:#ffd2cc}
-#raid-banner.s-event strong{color:var(--red)}
-#raid-banner.s-event span{font-size:12px;opacity:.8}
-#raid-banner.s-event .raid-timer{font-size:13px;opacity:1}
-#raid-banner.s-event .raid-timer b{font-family:var(--sys);font-size:20px;margin-right:2px;color:#fff}
-.s-event.alert{background:#2b2408f0;box-shadow:inset 0 0 0 1.5px var(--alert);color:#f6e7b4;animation:s-alert-in .5s steps(3)}
-.s-event.alert strong{color:var(--alert)} .s-event.alert b{font-size:20px;color:#fff} .s-event.alert span{font-size:12px;opacity:.85}
-@keyframes s-alert-in{0%{filter:hue-rotate(40deg) blur(1px);transform:translateX(calc(-50% + 4px))}50%{transform:translateX(calc(-50% - 3px))}}
-@media(prefers-reduced-motion:reduce){.s-event.alert{animation:none}}
-#toasts{right:auto;left:50%;top:60px;bottom:auto;transform:translateX(-50%);align-items:center}
-.toast{background:#0c1016e0;border:0;border-radius:10px;color:var(--text);padding:8px 14px;font-size:13px;box-shadow:none}
-.toast.good{box-shadow:inset 0 0 0 1px #5ea8ff55}.toast.warn{box-shadow:inset 0 0 0 1px #f0c65d88;color:#f6e7b4}.toast.bad{background:#2d1213f0;box-shadow:inset 0 0 0 1px var(--red);color:#ffd2cc}
 .s-map{right:16px;top:14px;padding:10px 12px;pointer-events:none}
 .s-map-head{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:6px}
 .s-map-head b{font-family:var(--sys);font-weight:700}
@@ -100,47 +78,22 @@ body:not([data-team=solo]) .s-solo-only{display:none}
 #interaction kbd{margin:0;background:var(--side);color:#fff;border:0;box-shadow:none}
 body[data-team=solo] #interaction kbd{background:var(--text);color:var(--bg)}
 
-.s-hud{display:flex;align-items:center;gap:22px;padding:0 18px;background:var(--shell);color:var(--shell-text);position:relative;z-index:2}
-.s-missions{display:flex;align-items:center;gap:12px;min-width:0}
-.s-missions b{font-size:28px;line-height:1}
-.s-missions small{display:block;color:var(--shell-muted);font-size:12px;white-space:nowrap}
-.s-pips{display:flex;gap:4px;margin-top:5px}.s-pips span{width:18px;height:6px;border-radius:2px;background:var(--shell-line)}.s-pips span.on{background:var(--side)}
-.s-actions.hud-actions{margin-left:8px;display:flex;gap:8px;width:auto}
-.s-actions.hud-actions button{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:var(--r-sm);padding:8px 12px;background:var(--shell-raised);color:var(--shell-text);box-shadow:inset 0 0 0 1px var(--shell-line);display:inline-flex;align-items:center;gap:4px;flex:none}
-.s-actions.hud-actions button b{font-family:var(--sys);margin-left:2px}
-.s-actions.hud-actions kbd{background:var(--shell);color:var(--shell-muted);box-shadow:inset 0 0 0 1px var(--shell-line);border:0;margin-left:4px}
-.s-actions.hud-actions button:disabled{opacity:.42}
-.s-actions #use-raid.armed{background:#5a3410;color:#ffe3b8;box-shadow:0 0 0 2px #ffb347}
-.s-keys{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--shell-muted);font-size:12px;white-space:nowrap}
-.s-keys span{display:flex;align-items:center;gap:5px}
-.s-keys kbd{background:var(--shell-raised);color:var(--shell-text);border:0;box-shadow:inset 0 0 0 1px var(--shell-line)}
-.s-count{font-family:var(--sys);color:var(--shell-muted)}
 /* 러다이트: 주사선 · 어긋난 글자 · 각진 모서리 */
 body[data-team=red] .s-top,body[data-team=red] .s-hud{background-image:repeating-linear-gradient(0deg,#ff6f610a 0 1px,transparent 1px 3px)}
 body[data-team=red] .s-mark{color:var(--red);letter-spacing:.08em;text-shadow:1px 0 #5ea8ff66,-1px 0 #ff6f6188}
-body[data-team=red] .s-chip,body[data-team=red] .s-actions button,body[data-team=red] .s-join,body[data-team=red] kbd{border-radius:2px}
-body[data-team=blue] .s-actions.hud-actions button{box-shadow:0 1px 0 #cfdbe2,inset 0 0 0 1px #dde7ec}
+body[data-team=red] .s-chip,body[data-team=red] .s-join,body[data-team=red] kbd{border-radius:2px}
 /* 좁은 화면(휴대폰·작은 태블릿) */
-@media(max-width:1100px){.s-keys span:not(.s-count){display:none}}
 @media(max-width:760px){
   .s-app{grid-template-rows:auto minmax(0,1fr) auto}
   .s-top{grid-template-columns:1fr auto;padding:8px 12px;row-gap:6px}.s-terminal,.s-solo-only,.s-conn{display:none}.s-net{grid-column:1/-1;justify-self:stretch;justify-content:space-between}
   .s-clock{grid-row:1;grid-column:2}
-  .s-hud{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}.s-actions.hud-actions{margin-left:0;width:100%}.s-actions.hud-actions button{flex:1;justify-content:center}.s-keys{display:none}
-  .s-map{top:56px}.s-event,#raid-banner.s-event{white-space:normal;max-width:calc(100% - 24px)}
 }
 /* v2: neutralise legacy colours that use ID selectors */
 .s-net #open-join{margin:0;font-size:13px;padding:6px 12px;background:var(--shell-raised);color:var(--shell-text);border:0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--shell-line)}
 .s-net #connection-label{color:var(--shell-muted)}
-.s-actions #use-raid,.s-actions #use-sabotage,.s-actions #use-trap{background:var(--shell-raised);color:var(--shell-text);border:0;box-shadow:inset 0 0 0 1px var(--shell-line)}
-.s-actions #use-raid.armed{background:#5a3410;color:#ffe3b8;box-shadow:0 0 0 2px #ffb347;animation:raidArm .5s steps(2) infinite}
-body[data-team=blue] .s-actions #use-raid,body[data-team=blue] .s-actions #use-sabotage,body[data-team=blue] .s-actions #use-trap{box-shadow:0 1px 0 #cfdbe2,inset 0 0 0 1px #dde7ec}
 .s-badge.blue,.s-badge.red{border:0}
 @media(max-width:760px){
   .s-map{display:none}
-  .s-event,#raid-banner.s-event{top:56px;left:12px;right:12px;transform:none;justify-content:center;flex-wrap:wrap;gap:4px 10px}
-  @keyframes s-alert-in{0%{filter:hue-rotate(40deg) blur(1px)}}
-  #toasts{top:120px}
 }
 /* Full-screen gate: top-layer dialog so it also covers mini-game windows and the opening */
 #fs-gate.fs-gate{width:min(520px,calc(100% - 32px));padding:36px 32px 32px;border:0;border-radius:16px;background:var(--shell);color:var(--shell-text);text-align:center;box-shadow:0 30px 80px #000c}
@@ -169,14 +122,8 @@ body[data-team=solo] #fs-gate-enter{background:var(--text);color:var(--bg)}
   .s-app { grid-template-rows:auto minmax(0,1fr) auto; }
   .s-top { grid-template-columns:minmax(0,1fr) auto; padding:6px 10px; }
   .s-net { grid-column:1/-1; justify-self:stretch; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
-  .s-hud { flex-wrap:wrap; padding:6px 10px; gap:6px 10px; }
-  .s-keys { display:none; }
-  .s-actions.hud-actions { flex-wrap:wrap; margin:0; }
-  .s-missions small { white-space:normal; }
 }
 @media(max-width:480px) {
-  .s-actions.hud-actions button { padding:6px; font-size:12px; }
-  .s-actions.hud-actions kbd { display:none; }
   .s-map { top:8px; right:8px; }
 }
 /* 게임 종료: 학생 화면을 덮고 TV로 시선을 보낸다 */

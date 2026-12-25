@@ -2,7 +2,7 @@
 // keyboard: 1 sabotage, 2 live raid, 3 trap (guardians only). Each key clicks the existing
 // button, so the usual checks (rights, busy, raid in progress) still apply.
 // A raid spends a right immediately, so 2 must be pressed twice within ARM_MS.
-import { RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY } from '../../shared/rules.js';
+import { toNextRaid, toNextSabotage } from '../../shared/rules.js';
 export const ARM_MS = 2500;
 const KEYS = { 1: '#use-sabotage', 2: '#use-raid', 3: '#use-trap' };
 const typing = el => Boolean(el) && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -10,7 +10,7 @@ const typing = el => Boolean(el) && (el.isContentEditable || /^(INPUT|TEXTAREA|S
 export function bindShortcuts(state) {
   const $ = selector => document.querySelector(selector);
   let armedUntil = 0, armTimer = null;
-  const disarm = () => { armedUntil = 0; clearTimeout(armTimer); $('#use-raid').classList.remove('armed'); };
+  const disarm = () => { if (armedUntil) state.emit('slot', {}); armedUntil = 0; clearTimeout(armTimer); $('#use-raid').classList.remove('armed'); };
   // Never fire while the student is typing, a window is open, or the opening film plays.
   const blocked = () => typing(document.activeElement) || Boolean(document.querySelector('dialog[open]'))
     || state.snapshot.terminalOpen || !$('#opening').hidden || Boolean(state.gated);
@@ -24,16 +24,17 @@ export function bindShortcuts(state) {
     if (button.disabled) {
       // Solo practice or a raid in progress: the rights message would be misleading.
       if (!state.online || !state.connected || state.raid) { disarm(); return; }
-      if (event.key === '1') state.notice(`아직 방해 공작 권한이 없다. 미션 ${SABOTAGE_EVERY}개마다 생긴다.`, 'info');
-      if (event.key === '2') state.notice(`아직 실시간 공격권이 없다. 미션 ${RAID_FIRST}개에 처음 생기고, 그다음부터 ${RAID_EVERY}개마다 생긴다.`, 'info');
-      disarm(); return;
+      const missions = state.me?.missions ?? 0, left = { 1: toNextSabotage, 2: toNextRaid }[event.key]?.(missions);
+      disarm();
+      if (left) state.emit('slot', { slot: selector, text: `미션 ${left}개 뒤 획득` });
+      return;
     }
     if (event.key !== '2') { disarm(); button.click(); return; }
     if (performance.now() < armedUntil) { disarm(); button.click(); return; }
     armedUntil = performance.now() + ARM_MS;
     button.classList.add('armed');
     clearTimeout(armTimer); armTimer = setTimeout(disarm, ARM_MS);
-    state.notice('⚡ 실시간 공격 준비. 출발하려면 2를 한 번 더 눌러라.', 'warn');
+    state.emit('slot', { slot: selector, text: '2 한 번 더 · 출발', ms: ARM_MS });
   });
   // Rights can change (e.g. a raid starts) while armed; drop the pending confirmation.
   state.subscribeSession(() => { if (armedUntil && $('#use-raid').disabled) disarm(); });

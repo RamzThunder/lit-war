@@ -3,6 +3,8 @@ import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFo
 import { CHARACTER_SCALE, NAME_HEIGHT, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
 import { smoothText } from './characterLight.js';
+import { raidDials } from '../../shared/raidDials.js';
+import { createDial } from './dial.js';
 import { strike } from './strike.js';
 import { density } from './sharpCanvas.js';
 import { IdleMotions } from './idleMotions.js';
@@ -64,6 +66,7 @@ export class DataCenter extends Phaser.Scene {
       this.doorOutline = this.add.rectangle(0, 0, 22, 60).setStrokeStyle(1, red ? 0xff7a66 : 0x55adff).setDepth(5).setVisible(false);
     }
     this.opponent = null;
+    this.dials = { me: createDial(this), peer: createDial(this) };
     this.idle = new IdleMotions();
     this.nameLabel = smoothText(this.add.text(this.player.x, this.player.y - NAME_HEIGHT, '나', { ...NAME_STYLE, color: '#d7fff0', backgroundColor: '#10232ccc' }).setOrigin(.5).setDepth(20));
     this.lastSentAt = 0; this.lastSent = '';
@@ -239,7 +242,7 @@ export class DataCenter extends Phaser.Scene {
     if (peer && !this.opponent) {
       this.opponent = {
         sprite: sizeCharacter(this.add.sprite(peer.x ?? map.entry.x, peer.y ?? map.entry.y, peer.team === 'red' ? 'red' : 'blue')).setVisible(peer.x != null),
-        label: smoothText(this.add.text(0, 0, `${raid.role === 'attacker' ? '🎯' : '⚡'} ${peer.name}`, { ...NAME_STYLE, color: '#ffe0a8', backgroundColor: '#2a1d10cc' }).setOrigin(.5).setDepth(20).setVisible(peer.x != null)),
+        label: smoothText(this.add.text(0, 0, peer.name, { ...NAME_STYLE, color: '#ffe0a8', backgroundColor: '#2a1d10cc' }).setOrigin(.5).setDepth(20).setVisible(peer.x != null)),
       };
     }
     if (peer && this.opponent && peer.x != null) {
@@ -251,6 +254,8 @@ export class DataCenter extends Phaser.Scene {
       animateCharacter(sprite, peer.team, peer.direction ?? 'down', moving);
       label.setPosition(sprite.x, sprite.y - NAME_HEIGHT);
     }
+    const dials = raid ? raidDials(raid, performance.now()) : {};
+    this.dials.me.update(this.player, dials.me, this.opponent?.sprite); this.dials.peer.update(this.opponent?.sprite, dials.peer, this.player);
     const target = this.target();
     const inRange = raid?.role === 'attacker' && !protectedNow && peer?.x != null && Math.hypot(this.player.x - peer.x, this.player.y - peer.y) <= SHOCK_RANGE;
     const training = this.state.training;
@@ -271,7 +276,7 @@ export class DataCenter extends Phaser.Scene {
     }
     const recommend = this.recommender.update(this.state);
     this.drawRecommendation(recommend, time, open || modal);
-    const context = { open, target, raid, inRange, stunned, recovering, protectedNow, recommend };
+    const context = { open, target, raid, inRange, recommend };
     this.updateContext(context); this.touch?.update(context);
   }
 }

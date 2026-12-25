@@ -26,6 +26,7 @@ export function previewHits(state) {
     const raid = state.raid, now = performance.now();
     if (!raid || now < (raid.protectedUntil ?? 0)) return;
     raid.shocks = raid.shocks % RULES.maxShocks + 1;
+    Object.assign(raid, { stunMs: RULES.stunMs, invulnMs: RULES.invulnMs, recoveryMs: RULES.recoveryMs });
     raid.stunnedUntil = stopped = now + RULES.stunMs; raid.protectedUntil = raid.stunnedUntil + RULES.invulnMs; raid.recoveryUntil = now + RULES.recoveryMs;
     state.emit('shock', { ...RULES, shocks: raid.shocks });
   };

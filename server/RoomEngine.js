@@ -2,6 +2,7 @@ import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
+import { josa } from '../src/shared/josa.js';
 import { MAX_PLAYERS, BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
 import { judge, pickEras } from './quiz.js';
 import { buildResults, newStats, personalResult } from './results.js';
@@ -501,7 +502,7 @@ export class RoomEngine {
     else { target.game.sabotages = [...this.#activeFor(token, now), contam]; this.dirty.add(token); }
     this.scores[bait.era][s.profile.team] += RULES.baitPoints; this.scoresDirty = true;
     this.#stat(s.token, 'baits'); this.#stat(s.token, 'points', RULES.baitPoints);
-    this.#moment(30, 'bait', `${s.name}이(가) 「${truth.title}」에 가짜 기록을 심었다`, s.profile.team);
+    this.#moment(30, 'bait', `${josa(s.name, '이/가')} 「${truth.title}」에 가짜 기록을 심었다`, s.profile.team);
     const out = [
       ...reply({ type: 'bait-result', ok: true, name: target.name, truth, fake, message: `미끼 성공! ${target.name}의 방에 심었다 (+${RULES.baitPoints})` }),
       ...this.#scoresOut(),
@@ -523,12 +524,12 @@ export class RoomEngine {
     if (correct) {
       this.scores[contam.trueEra][s.profile.team] += RULES.cleansePoints; this.scoresDirty = true;
       this.#stat(s.token, 'cleansed'); this.#stat(s.token, 'points', RULES.cleansePoints);
-      this.#moment(30, 'cleanse', `${s.name}이(가) 가짜 기록을 찾아 「${truth.title}」을(를) 되살렸다`, s.profile.team);
+      this.#moment(30, 'cleanse', `${josa(s.name, '이/가')} 가짜 기록을 찾아 ${josa(`「${truth.title}」`, '을/를')} 되살렸다`, s.profile.team);
     }
     return [
       { to: s.id, data: { type: 'cleanse-result', correct, truth, field: contam.field, points: correct ? RULES.cleansePoints : 0, state: this.state(s.id, now) } },
       ...(correct ? this.#scoresOut() : []),
-      ...this.#feed(correct ? `✨ ${s.name}이(가) 「${truth.title}」 오염을 정화했다` : `${s.name}의 정화 실패 — 「${truth.title}」 정답 공개`, s.profile.team, now),
+      ...this.#feed(correct ? `✨ ${josa(s.name, '이/가')} 「${truth.title}」 오염을 정화했다` : `${s.name}의 정화 실패 — 「${truth.title}」 정답 공개`, s.profile.team, now),
       ...this.#updateContam(contam.id, correct ? 'fixed' : 'missed'),
     ];
   }
@@ -724,7 +725,7 @@ export class RoomEngine {
     if (sabotagesEarned(missions) > sabotagesEarned(missions - 1)) { s.profile.sabotageRights++; rights.push('sabotage'); }
     this.#persist(s);
     const out = [...this.#scoresOut(), ...this.teacherUpdate()];
-    if (rights.length) out.push({ to: s.id, data: { type: 'right', rights, me: this.me(s.id) } }, ...this.#feed(`${s.name} ${rights.map(right => (right === 'raid' ? '⚡ 공격권' : '🛠 방해 권한')).join(' · ')} 획득`, s.profile.team, now));
+    if (rights.length) out.push({ to: s.id, data: { type: 'right', rights, me: this.me(s.id) } }, ...this.#feed(`${s.name} ${rights.map(right => (right === 'raid' ? '⚡ 실시간 공격 권한' : '🛠 방해 공작 권한')).join(' · ')} 획득`, s.profile.team, now));
     return out;
   }
   // ---- live raid ---------------------------------------------------------------------------
@@ -737,9 +738,9 @@ export class RoomEngine {
   get #raidsHeld() { return this.lesson.quizDue && !this.lesson.event; }
   #startRaid(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.raidRights < 1) return error(`실시간 공격권이 없다. 미션 ${RULES.raidFirst}개를 깨면 처음 생기고, 그다음부터 ${RULES.raidEvery}개마다 생긴다.`);
+    if (s.profile.raidRights < 1) return error(`실시간 공격 권한이 없다. 미션 ${RULES.raidFirst}개를 깨면 처음 생기고, 그다음부터 ${RULES.raidEvery}개마다 생긴다.`);
     const targets = [...this.sessions.values()].filter(t => t.profile.team !== s.profile.team && !t.raid);
-    if (!targets.length) return error('지금 공격할 수 있는 상대 진영 학생이 없다. 공격권은 그대로 남아 있다.');
+    if (!targets.length) return error('지금 공격할 수 있는 상대 진영 학생이 없다. 권한은 그대로 남아 있다.');
     const target = targets[Math.floor(this.random() * targets.length)];
     s.profile.raidRights--; this.dirty.add(s.token);
     return this.#beginRaid(s, target, now);
@@ -806,7 +807,7 @@ export class RoomEngine {
     const track = this.raidTracks.get(raid.id);
     if (track) recordShock(track, now, stolen, defender.player);
     const data = { type: 'shock', shocks: raid.shocks, maxShocks: RULES.maxShocks, stunMs: RULES.stunMs, recoveryMs: RULES.recoveryMs, invulnMs: RULES.invulnMs, stolen, era, defender: { id: defender.id, ...defender.player } };
-    return [{ to: s.id, data }, { to: defender.id, data }, ...this.#toTeachers({ type: 'watch-shock', id: raid.id, shocks: raid.shocks, stolen, totalStolen: raid.stolen, era, stunMs: RULES.stunMs, defender: defender.player }), ...this.#scoresOut(), ...this.#feed(`⚡ ${s.name}이(가) ${defender.name} 감전${stolen ? ` · ${era}년대 ${stolen}점 탈취` : ''}`, att, now)];
+    return [{ to: s.id, data }, { to: defender.id, data }, ...this.#toTeachers({ type: 'watch-shock', id: raid.id, shocks: raid.shocks, stolen, totalStolen: raid.stolen, era, stunMs: RULES.stunMs, defender: defender.player }), ...this.#scoresOut(), ...this.#feed(`⚡ ${josa(s.name, '이/가')} ${defender.name} 감전${stolen ? ` · ${era}년대 ${stolen}점 탈취` : ''}`, att, now)];
   }
   #endRaid(raidId, now, reason) {
     const raid = this.raids.get(raidId);
@@ -817,11 +818,11 @@ export class RoomEngine {
     if (attacker && defender) {
       if (raid.shocks) {
         weight = 20 + raid.stolen * 2 + (raid.shocks >= RULES.maxShocks ? 15 : 0);
-        this.#moment(weight, 'raid', `${attacker.name}이(가) ${defender.name}을(를) ${raid.shocks}번 감전시켜 ${raid.stolen}점을 빼앗았다`, attacker.profile.team);
+        this.#moment(weight, 'raid', `${josa(attacker.name, '이/가')} ${josa(defender.name, '을/를')} ${raid.shocks}번 감전시켜 ${raid.stolen}점을 빼앗았다`, attacker.profile.team);
       } else if (!reason) {
         weight = 35;
         this.#stat(defender.token, 'escapes');
-        this.#moment(weight, 'escape', `${defender.name}이(가) ${attacker.name}의 15초 추격을 한 번도 안 맞고 따돌렸다`, defender.profile.team);
+        this.#moment(weight, 'escape', `${josa(defender.name, '이/가')} ${attacker.name}의 15초 추격을 한 번도 안 맞고 따돌렸다`, defender.profile.team);
       }
     }
     this.#keepReplay(raidId, Math.min(now, raid.endsAt), weight);
@@ -838,7 +839,7 @@ export class RoomEngine {
   // ---- sabotage (async) -------------------------------------------------------------------
   #sabotageStart(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.sabotageRights < 1) return error(`사보타주 권한이 없다. 미션 ${RULES.sabotageEvery}개마다 생긴다.`);
+    if (s.profile.sabotageRights < 1) return error(`방해 공작 권한이 없다. 미션 ${RULES.sabotageEvery}개마다 생긴다.`);
     const kind = s.profile.team === 'blue' ? 'barricade' : 'broken';
     const canTarget = token => this.#activeFor(token, now).filter(x => x.kind === kind).length < (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken);
     const pending = s.pending && this.profiles.get(s.pending);
@@ -872,7 +873,7 @@ export class RoomEngine {
     if (era !== null && era !== s.profile.trap) {
       const others = this.#traps().filter(([token]) => token !== s.token).map(([, p]) => p);
       const taken = others.find(p => p.trap === era);
-      if (taken) return error(`${taken.name}이(가) 이미 함정을 놓은 시대다. 다른 시대를 골라라.`);
+      if (taken) return error(`${josa(taken.name, '이/가')} 이미 함정을 놓은 시대다. 다른 시대를 골라라.`);
       if (new Set(others.map(p => p.trap)).size >= RULES.maxTrapEras) return error(`우리 팀 함정 ${RULES.maxTrapEras}곳이 모두 찼다. 하나가 터지면 다시 놓을 수 있다.`);
     }
     s.profile.trap = era; this.dirty.add(s.token);
@@ -887,14 +888,14 @@ export class RoomEngine {
     const out = [{ to: s.id, data: { type: 'sabotage-done', trapped: true, name: owner.name, kind: 'broken', era, me: this.me(s.id) } }, ...this.#trapsOut()];
     if (live) out.push({ to: live.id, data: { type: 'trap-sprung', by: s.name, era, me: this.me(live.id) } });
     if (saved) out.push({ to: saved.id, data: { type: 'trap-saved', by: s.name, owner: owner.name, era } });
-    if (live && !live.raid && !s.raid && !this.#raidsHeld) return [...out, ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸렸다!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
-    this.#moment(55, 'trap', `${owner.name}의 함정에 ${s.name}이(가) 걸려들었다`, owner.team);
+    if (live && !live.raid && !s.raid && !this.#raidsHeld) return [...out, ...this.#feed(`🪤 ${josa(s.name, '이/가')} ${owner.name}의 함정에 걸렸다!`, 'blue', now), ...this.#beginRaid(live, s, now, true)];
+    this.#moment(55, 'trap', `${owner.name}의 함정에 ${josa(s.name, '이/가')} 걸려들었다`, owner.team);
     const def = s.profile.team, att = owner.team;
     const best = ERAS.reduce((b, e) => (this.scores[e][def] > this.scores[b][def] ? e : b), ERAS[0]);
     const stolen = Math.min(RULES.trapSteal, this.scores[best][def]);
     this.scores[best][def] -= stolen; this.scores[best][att] += stolen; this.scoresDirty = true;
     this.#stat(token, 'stolen', stolen); this.#stat(s.token, 'lost', stolen);
-    return [...out, { to: s.id, data: { type: 'trap-penalty', stolen, era: best } }, ...this.#scoresOut(), ...this.#feed(`🪤 ${s.name}이(가) ${owner.name}의 함정에 걸려 ${stolen}점을 빼앗겼다`, 'blue', now)];
+    return [...out, { to: s.id, data: { type: 'trap-penalty', stolen, era: best } }, ...this.#scoresOut(), ...this.#feed(`🪤 ${josa(s.name, '이/가')} ${owner.name}의 함정에 걸려 ${stolen}점을 빼앗겼다`, 'blue', now)];
   }
   #liveSession(token) { return [...this.sessions.values()].find(x => x.token === token); }
   #activeFor(token, now) {
@@ -904,7 +905,7 @@ export class RoomEngine {
   #sabotage(s, message, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
     const { kind, era } = message;
-    if (!s.pending || s.profile.sabotageRights < 1) return error('먼저 사보타주 대상을 정하라.');
+    if (!s.pending || s.profile.sabotageRights < 1) return error('먼저 방해할 방을 정하라.');
     if (kind !== (s.profile.team === 'blue' ? 'barricade' : 'broken') || !ERAS.includes(era)) return error('진영 권한에 맞지 않는 방해 공작이다.');
     const active = this.#activeFor(s.pending, now);
     if (active.filter(x => x.kind === kind).length >= (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken)) return error('이 방에는 더 이상 방해 공작을 걸 수 없다.');

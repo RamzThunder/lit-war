@@ -162,12 +162,12 @@ export function startTraining(state) {
       }
       if (data.type === 'right' && phase === 'mission') {
         phase = 'sabotage';
-        say('④ 미션 5개 · 방해 공작', '보상이 두 개다! 먼저 방해 공작부터. 숫자 1 또는 아래 방해 버튼을 누르고, 상대 지도에서 방해할 위치를 골라라.');
+        say('④ 미션 5개 · 방해 공작', '보상이 두 개다! 먼저 방해 공작부터. 숫자 1 또는 아래 「' + TEAM_INFO[mine].tool + '」를 누르고, 상대 지도에서 방해할 위치를 골라라.');
       }
       if (data.type === 'sabotage-done' && phase === 'sabotage') {
         // The fifth mission also gave the first live-raid right.
         phase = 'raid';
-        say('⑤ 두 번째 보상 · 실시간 공격', `「실시간 공격」을 누르거나 숫자 2를 두 번 눌러 상대 방에 들어가라. 다음 공격권은 미션 ${RAID_FIRST + RAID_EVERY}개, ${RAID_FIRST + RAID_EVERY * 2}개에서 받는다.`);
+        say('⑤ 두 번째 보상 · 실시간 공격', `「실시간 공격」을 누르거나 숫자 2를 두 번 눌러 상대 방에 들어가라. 다음 공격 권한은 미션 ${RAID_FIRST + RAID_EVERY}개, ${RAID_FIRST + RAID_EVERY * 2}개에서 받는다.`);
       }
       if (data.type === 'state' && phase === 'repair' && data.result === 'repaired') {
         phase = 'repaired';
@@ -179,7 +179,7 @@ export function startTraining(state) {
         queueMicrotask(() => deliver(room.command('bot', { type: 'raid' })));
       }
       if (data.type === 'raid') {
-        say(data.role === 'attacker' ? '⑤ 상대에게 다가가라' : '⑥ 상대의 실시간 침입', data.role === 'attacker' ? '가까워지면 SPACE 또는 「감전」을 눌러라.' : '이번에는 상대가 공격권으로 들어왔다! 15초 동안 침입자에게서 멀리 달아나라.');
+        say(data.role === 'attacker' ? '⑤ 상대에게 다가가라' : '⑥ 상대의 실시간 침입', data.role === 'attacker' ? '가까워지면 SPACE 또는 「감전」을 눌러라.' : '이번에는 상대가 실시간 공격으로 들어왔다! 15초 동안 침입자에게서 멀리 달아나라.');
         if (data.role === 'defender') state.correction = { x: map.entry.x, y: map.entry.y - 90 };
       }
       if (data.type === 'raid-end') {

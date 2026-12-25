@@ -12,7 +12,9 @@ import { MISSION_LABEL } from '../minigames/missionTypes.js';
 import { bindWiringDrag } from './wiringDrag.js';
 import { roundRecords, eraLabel } from '../minigames/wiring.js';
 import { reviewLines } from '../minigames/review.js';
+import { iconNode } from '../../shared/icons.js';
 import { FLAWLESS_POINTS, MISSION_POINTS, rightsAt } from '../../shared/rules.js';
+import { TEAM_INFO } from '../teams.js';
 export function bindUI(state) {
   const $ = selector => document.querySelector(selector);
   const dialog = $('#terminal'), feedback = $('#terminal-feedback');
@@ -74,16 +76,16 @@ export function bindUI(state) {
   const node = (tag, className, ...children) => { const el = document.createElement(tag); el.className = className; el.append(...children); return el; };
   const keys = (...names) => names.map(name => node('kbd', '', name));
   const showEarned = () => {
-    const red = state.me?.team === 'red', { sabotage, raid } = rightsAt(state.me?.missions ?? 0);
+    const team = state.me?.team ?? 'blue', { tool, icon } = TEAM_INFO[team], { sabotage, raid } = rightsAt(state.me?.missions ?? 0);
     const earned = [
-      sabotage && { icon: '🛠', name: red ? '단말기 고장' : '바리케이드', use: red ? '상대 단말기 하나를 고장 낸다' : '상대 방 통로 하나를 막는다', press: [...keys('1'), ' 누르기'] },
-      raid && { icon: '⚡', name: '실시간 공격', use: '상대 방에 쳐들어가 점수를 빼앗는다', press: [...keys('2', '2'), ' 두 번 누르기'] },
+      sabotage && { icon, name: tool, use: team === 'red' ? '상대 단말기 하나 고장' : '상대 방 통로 하나 봉쇄', press: [...keys('1'), ' 누르기'] },
+      raid && { icon: 'bolt', name: '실시간 공격', use: '상대 방에 침입해 점수 탈취', press: [...keys('2', '2'), ' 두 번 누르기'] },
     ].filter(Boolean);
     $('#earned-rights').hidden = !earned.length;
     if (!earned.length) return false;
     $('#earned-rights').replaceChildren(
       node('strong', 'earned-title', `미션 ${state.me.missions}개 달성 · ${earned.length > 1 ? `권한 ${earned.length}개` : '새 권한'} 획득`),
-      node('div', 'earned-list', ...earned.map(({ icon, name, use, press }) => node('div', 'earned-right', node('b', '', `${icon} ${name}`), node('span', '', use), node('span', 'earned-key', ...press)))),
+      node('div', 'earned-list', ...earned.map(({ icon, name, use, press }) => node('div', 'earned-right', node('b', '', iconNode(icon, 26), name), node('span', '', use), node('span', 'earned-key', ...press)))),
       node('small', '', '기록실로 돌아가 키를 누르거나 아래쪽 버튼으로 쓴다.'),
     );
     return true;
@@ -167,25 +169,22 @@ export function bindUI(state) {
   let lastContext = '';
   return context => {
     hudTick(context); stripTick(); restTick();
-    const { open, target, raid, inRange, stunned, recommend } = context;
+    const { open, target, raid, inRange, recommend } = context;
     showNext(recommend);
-    const key = `${open}:${target?.action}:${target?.kind}:${target?.era}:${raid?.role}:${inRange}:${stunned}:${recommend?.era}:${recommend?.reason}`;
+    const key = `${open}:${target?.action}:${target?.kind}:${target?.era}:${raid?.role}:${inRange}:${recommend?.era}:${recommend?.reason}`;
     if (key === lastContext) return;
     lastContext = key;
-    let prompt = '', status;
-    if (raid?.role === 'attacker') {
-      prompt = inRange ? '<kbd>SPACE</kbd> 감전!' : '';
-      status = inRange ? '사정거리 안! 스페이스바를 눌러라' : '상대에게 다가가라';
-    } else if (raid?.role === 'defender') {
-      status = stunned ? '감전! 잠시 움직일 수 없다' : '침입자에게서 도망쳐라!';
-    } else if (open) status = '작업 중 · 이동 잠금';
-    else if (target?.action === 'open') { prompt = `<kbd>E</kbd> ${eraLabel(target.era)} 기록 열기`; status = '접속 가능 · E 키를 눌러라'; }
-    else if (target?.action === 'cleanse') { prompt = `<kbd>E</kbd> 🧪 오염된 기록 정화`; status = '가짜 기록 발견 · E 키로 정화 (기회 한 번)'; }
-    else if (target?.action === 'repair') { prompt = `<kbd>E</kbd> ${target.kind === 'broken' ? '고장 난 단말기 수리' : '바리케이드 치우기'}`; status = '방해 공작 발견 · E 키로 수리'; }
-    else status = recommend ? `➜ 추천 ${recommend.label} · ${recommend.reason}` : '단말기에 접근하라';
+    // The prompt says what a key does here; the line below it only why a terminal is recommended.
+    let prompt = '', status = '';
+    if (raid) { if (raid.role === 'attacker' && inRange) prompt = '<kbd>SPACE</kbd> 감전!'; }
+    else if (open) prompt = '';
+    else if (target?.action === 'open') prompt = `<kbd>E</kbd> ${eraLabel(target.era)} 기록 열기`;
+    else if (target?.action === 'cleanse') prompt = '<kbd>E</kbd> 오염된 기록 정화 · 기회 한 번';
+    else if (target?.action === 'repair') prompt = `<kbd>E</kbd> ${target.kind === 'broken' ? '고장 난 단말기 수리' : '바리케이드 치우기'}`;
+    else if (recommend) status = `추천 ${recommend.label} · ${recommend.reason}`;
     $('#interaction').classList.toggle('shock-prompt', raid?.role === 'attacker');
     $('#interaction').innerHTML = prompt;
     $('#interaction').hidden = !prompt;
-    $('#status').textContent = status;
+    $('#status').textContent = status; $('.s-status').hidden = !status;
   };
 }

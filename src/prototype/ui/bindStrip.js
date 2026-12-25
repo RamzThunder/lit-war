@@ -1,8 +1,10 @@
 // One-line strip on top of the mission and repair windows. Those windows cover the whole game,
 // so the strip carries what the student would otherwise miss: time, this era's score, the next
-// right, the contamination alert, and news that arrives meanwhile (#toasts is behind the window).
+// right, the contamination alert, and news that arrives meanwhile (the line in the room is behind the window).
 import { eraLabel } from '../minigames/wiring.js';
+import { icon } from '../../shared/icons.js';
 import { BAIT_POINTS, CLEANSE_POINTS, nextRights } from '../../shared/rules.js';
+import { TEAM_INFO } from '../teams.js';
 import { lessonClock } from './lessonClock.js';
 export const NOTICE_MS = 4000;
 const MAX_WAITING = 3;
@@ -27,12 +29,13 @@ export function stripView(state, view, notice = null, now = performance.now()) {
   const next = me && nextRights(me.missions);
   return {
     alert,
-    label: alert ? '⚠ 오염 경보' : seconds != null ? '남은 시간' : '',
+    label: alert ? '오염 경보' : seconds != null ? '남은 시간' : '',
     time: alert ? `${alertLeft}초` : seconds != null ? text : '',
     era: eraLabel(view.era),
     team,
-    score: sealed ? '🔒 점수 비공개' : teams ? [score[team], score[team === 'blue' ? 'red' : 'blue']] : `내 점수 ${score.blue}점`,
-    next: next ? `${next.sabotage ? '🛠' : ''}${next.raid ? '⚡' : ''} 다음 권한까지 미션 ${next.left}개` : '',
+    score: sealed ? '점수 비공개' : teams ? [score[team], score[team === 'blue' ? 'red' : 'blue']] : `내 점수 ${score.blue}점`,
+    next: next ? `다음 권한까지 미션 ${next.left}개` : '',
+    nextIcons: next ? [next.raid && 'bolt', next.sabotage && TEAM_INFO[team].icon].filter(Boolean) : [],
     say: notice?.message ?? (alert ? alertTask(state, view) : ''),
     tone: notice?.tone ?? '',
   };
@@ -61,7 +64,7 @@ export function bindStrip(state) {
       const part = (text, side) => { const b = document.createElement('b'); b.className = `c-${side}`; b.textContent = text; return b; };
       score.replaceChildren('우리 ', part(data.score[0], data.team), ' : ', part(data.score[1], data.team === 'blue' ? 'red' : 'blue'), ' 상대');
     } else score.textContent = data.score;
-    $('.strip-next').textContent = data.next;
+    $('.strip-next').innerHTML = data.nextIcons.map(name => icon(name, 15)).join('') + data.next;
     $('.strip-say').textContent = data.say;
   };
   // Runs every frame with the HUD: the clock counts down and scores arrive on their own.

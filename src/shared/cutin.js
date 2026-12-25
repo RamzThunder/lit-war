@@ -19,8 +19,8 @@ const PICTURES = {
 const GATHER_MS = 80;
 
 // A face and a few words on a slanted band across the screen for a moment. It never takes a key, a click or a
-// touch, and says nothing that is not also in a notice. `ms`: how long; `allowed`: asked when it is about to show.
-export function createCutIn(host, { ms = 1250, allowed = () => true } = {}) {
+// touch. `ms`: how long; `allowed`: asked when it is about to show, and `missed` is handed what could not be.
+export function createCutIn(host, { ms = 1250, allowed = () => true, missed = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'cutin'; root.hidden = true; root.setAttribute('aria-hidden', 'true');
   root.style.setProperty('--cut-ms', `${ms}ms`);
@@ -37,7 +37,8 @@ export function createCutIn(host, { ms = 1250, allowed = () => true } = {}) {
   const hide = () => { clearTimeout(end); root.hidden = true; root.classList.remove('on'); };
   const play = () => {
     const cut = next; next = null; gather = null;
-    if (!cut || !allowed()) return;
+    if (!cut) return;
+    if (!allowed()) return missed(cut);
     hide();
     root.className = `cutin ${cut.team} ${cut.face === 'hit' ? 'hit' : 'attack'}`; // Which way it comes in.
     root.dataset.face = cut.face;

@@ -1,5 +1,4 @@
 import './tutorial.css';
-import { raidsEarned, sabotagesEarned } from '../../shared/rules.js';
 export function bindTutorial(state) {
   const frame = document.createElement('iframe');
   frame.title = '기록실 조작 연습';
@@ -33,32 +32,6 @@ export function bindTutorial(state) {
   document.querySelector('.s-net').prepend(help);
   help.onclick = () => { if (!state.raid) start(); };
 
-  // In-game reminders never cover the controls or pause a live attack.
-  const tip = document.createElement('aside'); tip.className = 'tutorial-tip'; tip.hidden = true;
-  tip.innerHTML = '<span role="status"></span><button type="button" aria-label="도움말 닫기">×</button>';
-  document.querySelector('#game').append(tip);
-  let timer, previous = null, identity = '';
-  const hideTip = () => { tip.hidden = true; clearTimeout(timer); };
-  tip.querySelector('button').addEventListener('click', hideTip);
-  const showTip = text => { clearTimeout(timer); tip.querySelector('span').textContent = text; tip.hidden = false; timer = setTimeout(hideTip, 14000); };
-  state.subscribeSession(() => {
-    const key = state.online ? `${state.room}:${state.name}` : '';
-    if (key !== identity || !state.connected) { previous = null; identity = key; hideTip(); }
-    if (!state.me || !state.connected) return;
-    const count = state.me.missions;
-    if (previous != null && count > previous && !state.raid) {
-      const raid = raidsEarned(count) > raidsEarned(previous), sabotage = sabotagesEarned(count) > sabotagesEarned(previous);
-      const tool = state.me.team === 'red' ? '단말기 고장' : '바리케이드';
-      if (raid) showTip(`⚡ 미션 ${count}개 달성! 실시간 공격권 +1 · 아래 「실시간 공격」 또는 2를 두 번 눌러 출발하라.${sabotage ? ` ${tool} 권한도 +1!` : ''}`);
-      else if (sabotage) showTip(`🛠 미션 ${count}개 달성! ${tool} 권한 +1 · 아래 방해 버튼 또는 1을 누르고 상대 방의 위치를 골라라.`);
-    }
-    previous = count;
-  });
-  state.events.addEventListener('raid', ({ detail }) => {
-    close();
-    if (detail.role === 'defender') showTip('🏃 상대가 침입했다! WASD·방향키 또는 조이스틱으로 15초 동안 피하라. 감전이 풀리면 다시 움직여라!');
-    else showTip('⚡ 상대 가까이에서 SPACE 또는 「감전」! 15초 동안 최대 5번 감전시킬 수 있다.');
-  });
-  state.events.addEventListener('raid-end', hideTip);
+  state.events.addEventListener('raid', close);
   return { start, cancel: () => close(), get active() { return host.open; } };
 }
