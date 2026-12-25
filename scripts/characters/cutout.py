@@ -25,8 +25,6 @@ GAME = ROOT / 'src/shared/title'
 # The title of the game: at rest it is untouched, and TITLE, with noise on the line, is the first picture of the disturbance.
 # All the other pictures were drawn after TITLE, so that every one of them is laid onto its letters.
 TITLE, CLEAN = ROOT / 'assets/title/title-2c.png', ROOT / 'assets/title/title-2c-clean.png'
-if not CLEAN.exists():  # Until it is painted (docs/ART-ORDER-TITLE-CLEAN.md) its sketch takes its place.
-    CLEAN = GUIDE / 'cut-clean.png'
 # Side by side, this much of the height of the letters is left between the two words.
 SPACE = .1
 # Its first line is a board of lamps in the game: the letters of title-1b, this many lamps high.
@@ -244,17 +242,52 @@ def board():
     print(f'{path.relative_to(ROOT)}  {lamps.width} x {lamps.height} lamps  {path.stat().st_size} bytes')
 
 
+def face(cut):
+    """Where light can fall on the letters: their pale surface. The fine lines stay darker, so that they are seen in the light too."""
+    parts = cut.convert('RGB').split()
+    low = ImageChops.darker(ImageChops.darker(*parts[:2]), parts[2])
+    return ImageChops.multiply(low.point(lambda v: max(0, min(255, (v - 70) * 2))), cut.getchannel('A'))
+
+
+def tracks(cut):
+    """The dark teal tracks of the circuit on the letters, with a little light around them."""
+    red, green, blue = cut.convert('RGB').split()
+    teal = ImageChops.multiply(ImageChops.subtract(green, red).point(lambda v: 255 if v > 38 else 0), red.point(lambda v: 255 if v < 50 else 0))  # The fine lines are paler.
+    teal = ImageChops.multiply(ImageChops.multiply(teal, green.point(lambda v: 255 if v > 62 else 0)), cut.getchannel('A').point(lambda v: 255 if v > 250 else 0))
+    wide, tall = teal.size
+    dots, left = teal.load(), {(i % wide, i // wide) for i, v in enumerate(teal.tobytes()) if v}
+    while left:
+        piece = [left.pop()]
+        for x, y in piece:
+            for other in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1), (x + 1, y + 1), (x - 1, y - 1), (x + 1, y - 1), (x - 1, y + 1)):
+                if other in left:
+                    left.remove(other)
+                    piece.append(other)
+        long = max(max(p[i] for p in piece) - min(p[i] for p in piece) for i in (0, 1))
+        # Anything short or heavy is the edge of a letter.
+        if long < 40 or len(piece) > long * 14:
+            for spot in piece:
+                dots[spot] = 0
+    line = teal.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))
+    halo = teal.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(7)).point(lambda v: min(255, round(v * 1.7)))
+    return ImageChops.multiply(ImageChops.lighter(line, halo), cut.getchannel('A'))
+
+
 def build():
     GAME.mkdir(parents=True, exist_ok=True)
     board()
     _, clean, (first, second) = letters()
-    flat = beside(clean.crop(first), clean.crop(second), SPACE)
-    high = clean.crop((min(first[0], second[0]), first[1], max(first[2], second[2]), second[3]))
-    for name, look, height in (('title-wide', flat, 360), ('title-tall', high, 620)):
-        width = round(look.width * height / look.height)
-        path = GAME / f'{name}.webp'
-        look.resize((width, height), Image.LANCZOS).save(path, quality=90, alpha_quality=95, method=6)
-        print(f'{path.relative_to(ROOT)}  {width} x {height}  {path.stat().st_size // 1024} KB')
+    box = min(first[0], second[0]), first[1], max(first[2], second[2]), second[3]
+    # The title itself, and two masks of the same measure for the light that plays on it while it is at rest (entry.css).
+    layers = [('title', clean, 1, {'quality': 90, 'alpha_quality': 95})]
+    for name, mask in (('face', face(clean)), ('tracks', tracks(clean))):
+        layers.append((name, Image.merge('RGBA', [Image.new('L', mask.size, 255)] * 3 + [mask]), .6, {'quality': 60, 'alpha_quality': 70}))
+    for name, layer, scale, how in layers:
+        for form, look, height in (('wide', beside(layer.crop(first), layer.crop(second), SPACE), 360), ('tall', layer.crop(box), 620)):
+            size = round(look.width * height * scale / look.height), round(height * scale)
+            path = GAME / f'{name}-{form}.webp'
+            look.resize(size, Image.LANCZOS).save(path, method=6, **how)
+            print(f'{path.relative_to(ROOT)}  {size[0]} x {size[1]}  {path.stat().st_size // 1024} KB')
 
 
 def spans(cut):

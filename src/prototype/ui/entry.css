@@ -45,16 +45,39 @@
 #join-room .entry-fit input{position:absolute;inset:0;width:calc(100% + .3em);font:inherit;caret-color:var(--gold)}
 .entry-fit input::placeholder{color:#c3ced6;opacity:.8}
 
-.entry h2{position:absolute;left:0;right:0;top:2.6vh;margin:0;pointer-events:none;filter:drop-shadow(0 0 1.6vh #0f7d93aa) drop-shadow(0 3px 10px #000)}
+.entry h2{position:absolute;left:0;right:0;top:2.6vh;margin:0;pointer-events:none}
+.entry-still{display:block;position:relative;filter:drop-shadow(0 0 1.6vh #0f7d93aa) drop-shadow(0 3px 10px #000)}
 .entry h2:focus{outline:0}
 .entry h2{--letters:min(14.6vh,10.8vw)}.entry h2 img{display:block;height:var(--letters);margin:auto}.entry h2 .tall{display:none}
 /* Its first line: a board of lamps in a slanted steel frame (titleBoard.js) */
 .entry-board{display:block;width:max-content;margin:0 auto .9vh;padding:4px 7px;background:linear-gradient(180deg,#a9bac4,#44545e 30%,#1d282f);clip-path:polygon(15px 0,100% 0,calc(100% - 15px) 100%,0 100%)}
 .entry-board canvas{display:block;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
 /* The disturbance: five pictures below one another, a little larger than the letters (cutout.py --cuts, titleBoard.js) */
-.entry-cuts{position:absolute;left:50%;bottom:calc(var(--letters)*-.0892);height:calc(var(--letters)*1.1365);aspect-ratio:2336/433;translate:-50% 0;background:url(../../shared/title/cuts-wide.webp) 0 0/100% 500% no-repeat;visibility:hidden}
+.entry-cuts,.entry-anew{position:absolute;left:50%;bottom:calc(var(--letters)*-.0892);height:calc(var(--letters)*1.1365);aspect-ratio:2336/433;translate:-50% 0;visibility:hidden}
+.entry-cuts{background:url(../../shared/title/cuts-wide.webp) 0 0/100% 500% no-repeat}
+/* While the letters are laid anew (titleAnew.js) */
+.entry h2.drawing[data-cut="5"] .entry-anew{visibility:visible}.entry h2.drawing[data-cut="5"] .entry-cuts{visibility:hidden}
 .entry h2:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]) img{visibility:hidden}.entry h2:is([data-cut="1"],[data-cut="2"],[data-cut="3"],[data-cut="4"],[data-cut="5"]) .entry-cuts{visibility:visible}
 .entry h2[data-cut="2"] .entry-cuts{background-position-y:25%}.entry h2[data-cut="3"] .entry-cuts{background-position-y:50%}.entry h2[data-cut="4"] .entry-cuts{background-position-y:75%}.entry h2[data-cut="5"] .entry-cuts{background-position-y:100%}
+/* A leak: the noise comes through in one or two rows only, over the letters at rest */
+.entry h2:is([data-cut="6"],[data-cut="7"],[data-cut="8"]) .entry-cuts{visibility:visible}
+.entry h2[data-cut="6"] .entry-cuts{clip-path:inset(24% 0 63% 0)}.entry h2[data-cut="7"] .entry-cuts{clip-path:inset(61% 0 22% 0)}.entry h2[data-cut="8"] .entry-cuts{clip-path:polygon(0 27%,100% 27%,100% 43%,0 43%,0 57%,100% 57%,100% 81%,0 81%)}
+/* What moves while the title is at rest: a signal runs along the tracks of the circuit, and now and then a light passes over
+   the letters. Both are masks of the same measure as the title (cutout.py --build); behind them the glow breathes. */
+.entry-live{position:absolute;left:50%;bottom:0;height:var(--letters);aspect-ratio:1830/360;translate:-50% 0;display:none}
+@keyframes entry-wake{from{opacity:0}}
+.entry h2::before{content:'';position:absolute;left:50%;bottom:calc(var(--letters)*-.25);width:calc(var(--letters)*6);height:calc(var(--letters)*1.5);translate:-50% 0;background:radial-gradient(closest-side,#2fd3ea80,#1a9fb538 60%,transparent);opacity:.25}
+.entry-flow,.entry-sweep{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--mask) center/100% 100% no-repeat;mask:var(--mask) center/100% 100% no-repeat}
+.entry-flow{--mask:url(../../shared/title/tracks-wide.webp)}.entry-sweep{--mask:url(../../shared/title/face-wide.webp)}
+.entry-flow::before{content:'';position:absolute;inset:-200% 0 -100%;transform:skewY(-5deg);background:repeating-linear-gradient(180deg,transparent 0 9%,#00d5ff 19%,#5ff3ff 23%,transparent 25%)}
+.entry-sweep::before{content:'';position:absolute;top:0;bottom:0;left:0;width:26%;background:linear-gradient(105deg,transparent 8%,#19cdf0b8 38%,#fff 50%,#19cdf0b8 62%,transparent 92%);transform:translateX(-110%)}
+@media(prefers-reduced-motion:no-preference){
+  .entry[open] h2:is([data-cut="0"],[data-cut="6"],[data-cut="7"],[data-cut="8"]) .entry-live{display:block}
+  .entry-live{animation:entry-wake .9s ease-out}.entry[open] h2::before{animation:entry-aura 3.4s ease-in-out infinite}.entry-flow::before{animation:entry-flow 2.6s linear infinite}.entry-sweep::before{animation:entry-sweep 4.4s linear .5s infinite}
+}
+@keyframes entry-aura{50%{opacity:1}}
+@keyframes entry-flow{from{transform:skewY(-5deg)}to{transform:skewY(-5deg) translateY(25%)}}
+@keyframes entry-sweep{from{transform:translateX(-110%)}30%,to{transform:translateX(400%)}}
 
 .entry-foot{position:absolute;left:0;right:0;bottom:4.6vh;display:grid;justify-items:center;gap:1.7vh;pointer-events:none}.entry-foot>*{pointer-events:auto}
 #join-room #join-feedback{margin:0;color:#fff;background:#e5484d;text-align:center}
@@ -87,7 +110,8 @@
 
 /* Upright screens: the title in three lines, and the figures close together */
 @media(orientation:portrait){
-  .entry h2{top:max(7.4vh,52px)}.entry h2 .wide{display:none}.entry h2{--letters:min(19.6vh,50vw)}.entry h2 .tall{display:block}.entry-cuts{bottom:calc(var(--letters)*-.044);height:calc(var(--letters)*1.0674);aspect-ratio:1381/824;background-image:url(../../shared/title/cuts-tall.webp)}
+  .entry h2{top:max(7.4vh,52px)}.entry h2 .wide{display:none}.entry h2{--letters:min(19.6vh,50vw)}.entry h2 .tall{display:block}.entry-cuts,.entry-anew{bottom:calc(var(--letters)*-.044);height:calc(var(--letters)*1.0674);aspect-ratio:1381/824}.entry-cuts{background-image:url(../../shared/title/cuts-tall.webp)}
+  .entry h2::before{width:calc(var(--letters)*1.7)}.entry-live{aspect-ratio:771/620}.entry-flow{--mask:url(../../shared/title/tracks-tall.webp)}.entry-sweep{--mask:url(../../shared/title/face-tall.webp)}.entry-sweep::before{width:40%}
   #join-room.entry{--door:400;--name:534}.entry-who{--s:.72;--y:590}.entry-who.blue{--x:741}.entry-who.red{--x:937}
   .entry-foot{bottom:5vh}.entry-rules li:last-child{display:none}
   #join-room #leave-room:not([hidden])+#join-submit{min-width:0}#join-room #leave-room{padding:0 22px;white-space:nowrap}
