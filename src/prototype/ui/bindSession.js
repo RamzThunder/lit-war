@@ -50,13 +50,17 @@ export function bindSession(state) {
     plate.style.translate = `calc(-50% + ${x}px) calc(-50% + ${head.top - from.bottom + 4}px)`;
     steps = [setTimeout(() => dialog.classList.add('go'), 1500), setTimeout(close, 2480)];
   };
-  dialog.addEventListener('close', () => { steps.forEach(clearTimeout); steps = []; dialog.classList.remove('won', 'won-blue', 'won-red', 'go'); dialog.querySelector('.entry-name').style.translate = ''; dialog.querySelector('.entry-team').textContent = ''; });
-  let wasConnected = false;
+  const settle = () => { steps.forEach(clearTimeout); steps = []; dialog.classList.remove('won', 'won-blue', 'won-red', 'go'); dialog.querySelector('.entry-name').style.translate = ''; dialog.querySelector('.entry-team').textContent = ''; };
+  dialog.addEventListener('close', settle);
+  let wasConnected = false, wasRefused = false;
   state.subscribeSession(session => {
     const inside = session.online && Boolean(session.me);
     $('#leave-room').hidden = !inside; $('#join-submit').textContent = inside ? '다시 입장' : '입장';
     $('#join-side').textContent = inside ? TEAM[session.me.team] : '진영 자동 배정';
     say(session.online ? session.status : '', session.connected || /…$/.test(session.status));
+    // Sent out by the teacher, or by a new class list: back to the door, with the reason and the name to correct.
+    if (session.refused && !wasRefused && wasConnected) { settle(); if (!dialog.open) open(); nickname.select(); }
+    wasRefused = Boolean(session.refused);
     if (session.connected && !wasConnected && dialog.open) enter(session.me?.team);
     else if (steps.length && !(session.connected && waiting())) close();
     wasConnected = session.connected;

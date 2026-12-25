@@ -17,6 +17,7 @@
   <section id="join" class="join">
     <h1>교실 열기</h1>
     <p>학생은 선생님이 연 방에만 들어올 수 있어요. 교사 비밀번호를 정하고 아래 버튼을 누르면 입장 주소와 QR 코드가 나오는 TV 화면이 새 창으로 열려요. 이미 연 방으로 돌아가려면 그 방 코드와 비밀번호를 넣으세요.</p>
+    <p class="fixed-code"><b>반별 고정 코드</b> 3학년 1반은 <b class="sys">0301</b>처럼 직접 입력 · 명렬은 반마다 한 번만 등록</p>
     <form id="join-form">
       <label>방 코드 <span class="room-row"><input id="room" required minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="7392" autocomplete="off"><button id="new-room" type="button" class="btn ghost">새 코드</button></span></label>
       <label>교사 비밀번호 <input id="key" type="password" required minlength="4" maxlength="32" placeholder="4자 이상"></label>
@@ -71,7 +72,8 @@
           <div class="card quiznow"><div><b id="quiz-next-label"></b><p id="quiz-next"></p></div><button id="quiz-now" type="button" class="btn primary">지금 시작</button></div>
         </div>
       </section>
-      <div class="rhead"><span><b>학생</b> · 가나다순</span><span id="online-count"></span></div>
+      <div class="rhead"><span><b>학생</b> · 가나다순</span><button id="names-open" type="button" class="btn"></button><span id="online-count"></span></div>
+      <p id="absent" class="absent" hidden><b></b><span></span></p>
       <div class="roster"><div><h3 class="blue"><b class="team-name" data-team="blue"></b><em id="count-blue"></em></h3><ul id="roster-blue"></ul></div><div><h3 class="red"><b class="team-name" data-team="red"></b><em id="count-red"></em></h3><ul id="roster-red"></ul></div></div>
     </section>
 
@@ -100,6 +102,18 @@
 
   <div id="menu" class="menu" hidden><button type="button" id="menu-kick">이 학생 퇴장시키기</button></div>
   <dialog id="qr-dialog" class="qr-dialog"><div class="qr" id="qr-dialog-code"></div><div><p>QR을 찍거나 주소창에 입력하세요</p><p id="qr-dialog-host" class="host"></p><span class="sys" id="qr-dialog-room"></span><button type="button" class="btn" id="qr-close">닫기</button></div></dialog>
+  <dialog id="names-dialog" class="names-dialog">
+    <form id="names-form">
+      <h2>학생 명렬 <b class="sys" id="names-room"></b></h2>
+      <p>저장하면 명렬에 있는 이름만 입장 가능 · 이 방 코드에 계속 저장</p>
+      <div class="names-both">
+        <textarea id="names-text" aria-label="명렬 붙여넣기" spellcheck="false" autocomplete="off" placeholder="나이스·엑셀에서 복사해 붙여넣기&#10;번호, 학번, 성별은 자동으로 제외"></textarea>
+        <div><h3>입장 가능 <em id="names-count"></em></h3><ul id="names-list"></ul></div>
+      </div>
+      <p id="names-warn" class="names-warn" role="alert"></p>
+      <div class="names-foot"><button type="button" class="btn danger" id="names-clear">명렬 해제</button><button type="button" class="btn ghost" id="names-close">취소</button><button type="submit" class="btn primary" id="names-save">저장</button></div>
+    </form>
+  </dialog>
   <div id="toast" class="toast" role="alert" hidden></div>
   <script type="module" src="/src/teacher/teacher.js"></script>
 </body>

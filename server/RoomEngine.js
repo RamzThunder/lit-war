@@ -3,6 +3,7 @@ import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearD
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
 import { josa } from '../src/shared/josa.js';
+import { checkNames, findName, twinsOf } from '../src/shared/names.js';
 import { MAX_PLAYERS, BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, QUIZ_ASK_MS, QUIZ_HOLD_MS, QUIZ_NOTICE_MS, QUIZ_RESULT_MS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, quizFits, quizMarks, raidsEarned, sabotagesEarned } from '../src/shared/rules.js';
 import { judge, pickEras } from './quiz.js';
 import { buildResults, newStats, personalResult } from './results.js';
@@ -39,8 +40,9 @@ const UNSEALED = Object.freeze({ sealed: false, sealedScores: null, ending: null
 const noQuiz = () => ({ quiz: null, quizDue: false, quizMarks: [], quizAsked: [] });
 const QUIZ_STAGE_MS = { notice: QUIZ_NOTICE_MS, ask: QUIZ_ASK_MS, hold: QUIZ_HOLD_MS, result: QUIZ_RESULT_MS };
 const ANSWERING = new Set(['ask', 'hold']); // students cannot pick in `hold`, but an answer sent at the last moment still arrives
-// The teacher's settings stay with the room; `eras` null asks about every era.
-const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, takes: {}, flow: null, playedMs: null, sound: null, quizSet: { auto: true, eras: null }, ...noQuiz(), ...UNSEALED });
+// The teacher's settings stay with the room; `eras` null asks about every era. `names` is the class list: with one,
+// only its names get in. It goes to teachers alone, never to students.
+const newLesson = () => ({ phase: 'free', endsAt: null, remainMs: null, durationMs: null, keyHash: null, event: null, eventFired: false, opening: null, highlight: null, replay: null, takes: {}, flow: null, playedMs: null, sound: null, quizSet: { auto: true, eras: null }, names: null, ...noQuiz(), ...UNSEALED });
 const FLOW_STEP_S = 5;  // the graph takes a new point this often at most
 // The team holding more eras wins; an equal count (including 0:0) is the draw ending.
 export const endingFilm = scores => {
@@ -62,7 +64,7 @@ export class RoomEngine {
     this.profiles = new Map(profiles ?? []);
     this.sessions = new Map(); this.raids = new Map((raids ?? []).map(raid => [raid.id, raid]));
     this.raidTracks = new Map();
-    this.random = random; this.dirty = new Set(); this.scoresDirty = false; this.raidsDirty = false;
+    this.random = random; this.dirty = new Set(); this.gone = new Set(); this.scoresDirty = false; this.raidsDirty = false;
   }
   // ---- sessions ------------------------------------------------------------------------
   pickTeam() {
@@ -77,15 +79,42 @@ export class RoomEngine {
   assertOpen() { if (!this.open) throw new Error('아직 열리지 않은 방 · 코드 확인'); }
   join(id, name, token, now = Date.now()) {
     if (this.sessions.size >= MAX_PLAYERS) throw new Error(`정원 초과 · 최대 ${MAX_PLAYERS}명`);
-    if ([...this.sessions.values()].some(s => s.name === name && s.token !== token)) throw new Error('이미 쓰는 이름 · 다른 이름 입력');
+    const { names } = this.lesson, device = token;
+    if (names) name = this.#listed(name);
+    if ([...this.sessions.values()].some(s => s.name === name && s.device !== device)) throw new Error(names ? '이미 접속 중인 이름 · 선생님께 확인' : '이미 쓰는 이름 · 다른 이름 입력');
+    // On a class list the name says who it is: the record follows the student to another device.
+    if (names && this.profiles.get(token)?.name !== name) token = [...this.profiles].find(([, p]) => p.name === name)?.[0] ?? token;
     let profile = this.profiles.get(token);
     if (!profile) { profile = newProfile(name, this.pickTeam()); this.profiles.set(token, profile); }
     profile.name = name; this.dirty.add(token);
-    return this.#attach({ id, name, token, profile, game: new GameState(profile.game, this.random) }, now);
+    return this.#attach({ id, name, token, device, profile, game: new GameState(profile.game, this.random) }, now);
   }
+  #listed(name) {
+    const { names } = this.lesson, listed = findName(names, name), twins = listed ? [] : twinsOf(names, name);
+    if (!listed) throw new Error(twins.length > 1 ? `같은 이름 있음 · ${twins.join(' / ')}` : '명단에 없는 이름 · 본인 이름 입력');
+    return listed;
+  }
+  // Whoever is inside under a name that is not on the new list has to leave. The record of a game that has begun stays.
+  #setNames(names, now) {
+    this.lesson.names = names.length ? names : null; this.lessonDirty = true;
+    const out = [], taken = new Set(), begun = ['playing', 'paused', 'ended'].includes(this.lesson.phase);
+    if (names.length) for (const [token, p] of [...this.profiles].sort(([a], [b]) => Boolean(this.#liveSession(b)) - Boolean(this.#liveSession(a)))) {
+      const live = this.#liveSession(token), name = findName(names, p.name);
+      if (name && !taken.has(name)) {
+        taken.add(name);
+        if (p.name !== name) { p.name = name; this.dirty.add(token); if (live) live.name = name; }
+        continue;
+      }
+      if (live) out.push({ to: live.id, data: { type: 'error', fatal: true, message: '명단에 없는 이름 · 본인 이름 입력' }, close: 4004 });
+      if (!begun) this.#forget(token);
+    }
+    return [...out, ...this.#toTeachers({ type: 'names', names: this.lesson.names }), ...this.#feed(names.length ? `📋 명렬 저장 · ${names.length}명` : '📋 명렬 해제 · 자유 입장', 'info', now), ...this.teacherUpdate()];
+  }
+  #forget(token) { this.profiles.delete(token); this.dirty.delete(token); this.gone.add(token); }
   #attach(session, now, player = null) {
     // Live raids are stored, so a session woken from hibernation rejoins its raid.
     const raid = [...this.raids.values()].find(r => r.attacker === session.id || r.defender === session.id);
+    session.device ??= session.token;
     Object.assign(session, { away: null, player: raid ? player : null, raid: raid?.id ?? null, pending: null, lastMove: now, lastSeen: now, rateAt: now, rateCount: 0 });
     this.sessions.set(session.id, session); return session;
   }
@@ -137,7 +166,7 @@ export class RoomEngine {
     });
   }
   teacherWelcome(now = Date.now()) {
-    return { type: 'teacher-welcome', lesson: this.lessonView(now), sound: this.lesson.sound ?? null, quizPlan: this.quizPlan(), quizCount: this.#quizCount(), scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
+    return { type: 'teacher-welcome', lesson: this.lessonView(now), sound: this.lesson.sound ?? null, names: this.lesson.names, quizPlan: this.quizPlan(), quizCount: this.#quizCount(), scores: this.scores, ending: this.lesson.ending ?? null, results: this.#teacherResults(), roster: this.roster(), feed: this.feedLog, contam: this.contamLog, raids: [...this.raids.keys()].map(id => this.watchView(id, now)).filter(Boolean) };
   }
   // Spectator snapshot of a live raid for teachers: both players, the defender's room
   // sabotages (the map the raid happens in), timer and shocks.
@@ -261,6 +290,8 @@ export class RoomEngine {
     Object.assign(this.lesson, UNSEALED, { highlight: null, replay: null, takes: {}, flow: null, playedMs: null });
     this.raidTracks.clear();
     this.scores = emptyScores(); this.scoresDirty = true;
+    // A room with a class list is used lesson after lesson: whoever is not here is given a side anew next time.
+    if (this.lesson.names) for (const token of [...this.profiles.keys()]) if (!this.#liveSession(token)) this.#forget(token);
     for (const [token, p] of this.profiles) { Object.assign(p, { sabotageRights: 0, raidRights: 0, trap: null, awayCount: 0, stats: newStats(), game: newGame() }); this.dirty.add(token); }
     for (const s of this.sessions.values()) s.away = null;
     this.contamLog = []; out.push(...this.#toTeachers({ type: 'contam-log', log: this.contamLog }));
@@ -327,6 +358,10 @@ export class RoomEngine {
         const level = value => Math.min(100, Math.max(0, Math.round(value)));
         this.lesson.sound = { music: level(music), effects: level(effects), muted: muted === true }; this.lessonDirty = true;
         return this.#toTeachers({ type: 'sound', sound: this.lesson.sound });
+      }
+      case 'names': {
+        const names = checkNames(message.names);
+        return names ? this.#setNames(names, now) : error('명렬 확인 · 같은 이름, 12자 초과, 40명 초과는 저장 불가');
       }
       case 'quiz-now':
         if (phase !== 'playing') return error('게임이 진행 중일 때만 시작할 수 있어요.');
@@ -537,13 +572,13 @@ export class RoomEngine {
     if (data.teacher) { this.teachers.set(data.id, { id: data.id, lastSeen: now }); return true; }
     const profile = this.profiles.get(data.token);
     if (!profile) return false;
-    this.#attach({ id: data.id, name: data.name, token: data.token, profile, game: new GameState({ ...profile.game, ...data.game }, this.random) }, now, data.player ?? null);
+    this.#attach({ id: data.id, name: profile.name, token: data.token, device: data.device, profile, game: new GameState({ ...profile.game, ...data.game }, this.random) }, now, data.player ?? null);
     return true;
   }
   // Hibernation attachment: only the open round; persistent fields live in storage profiles.
   serialize(id) {
     const s = this.sessions.get(id); const { terminalOpen, terminal, round } = s.game.snapshot;
-    return { id, name: s.name, token: s.token, game: { terminalOpen, terminal, round }, player: s.player };
+    return { id, name: s.name, token: s.token, device: s.device, game: { terminalOpen, terminal, round }, player: s.player };
   }
   takeDirty() {
     const entries = {};
@@ -554,6 +589,8 @@ export class RoomEngine {
     this.dirty.clear(); this.scoresDirty = false; this.raidsDirty = false; this.lessonDirty = false;
     return Object.keys(entries).length ? entries : null;
   }
+  // Records that are to be deleted from the storage.
+  takeGone() { const keys = [...this.gone].map(token => `p:${token}`); this.gone.clear(); return keys; }
   #persist(s) {
     const { missions, sabotages, parked } = s.game.snapshot;
     s.profile.game = { missions, sabotages, parked }; this.dirty.add(s.token);

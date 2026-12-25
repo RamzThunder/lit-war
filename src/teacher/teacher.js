@@ -6,6 +6,7 @@ import { ERAS, eraLabel } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { quizFits, quizMarks } from '../shared/rules.js';
+import { MAX_NAMES, nameKey, readNames } from '../shared/names.js';
 import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinHost, newCode, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
@@ -158,7 +159,7 @@ function renderAway() {
   if (away.length) $('#away-names').textContent = `${away.length}명 · ${away.map(p => `${p.name} ${awayTime(p)}`).join(' · ')}`;
 }
 function renderRoster() {
-  renderAway();
+  renderAway(); renderNames();
   const online = view.roster.filter(p => p.online).length, off = view.roster.length - online, away = awayList(view).length;
   $('#online-count').innerHTML = `접속 <b>${online}</b> / ${view.roster.length}${away ? ` · <b class="c-danger">🚨 수업 이탈 ${away}명</b>` : ''}${off ? ` · <b>끊김 ${off}명</b>` : ''}`;
   for (const team of ['blue', 'red']) {
@@ -193,6 +194,34 @@ function openMenu(anchor, name) {
 }
 document.addEventListener('click', () => { $('#menu').hidden = true; });
 $('#menu-kick').addEventListener('click', () => { if (menuTarget && confirm(`${menuTarget} 학생의 접속을 끊을까요?`)) room.send({ type: 'kick', name: menuTarget }); });
+
+// ---- class list: with one, only its names get into this room -----------------------------
+const namesDialog = $('#names-dialog');
+function renderNames() {
+  const { names } = view, known = new Set(view.roster.map(p => p.name)), absent = (names ?? []).filter(name => !known.has(name));
+  $('#names-open').textContent = names ? `📋 명렬 ${names.length}명` : '📋 명렬 등록';
+  $('#absent').hidden = !absent.length;
+  $('#absent b').textContent = `미입장 ${absent.length}명`; $('#absent span').textContent = absent.join(' · ');
+}
+function previewNames() {
+  const { names, same, long } = readNames($('#names-text').value), keys = new Set(names.map(nameKey));
+  const out = view.roster.filter(p => p.online && !keys.has(nameKey(p.name))).map(p => p.name);
+  const wrong = same.length ? `같은 이름: ${same.join(', ')} → 뒤에 A, B 붙이기` : long.length ? `12자 초과: ${long.join(', ')} → 줄여 쓰기` : names.length > MAX_NAMES ? `최대 ${MAX_NAMES}명` : '';
+  $('#names-count').textContent = `${names.length}명`;
+  $('#names-list').replaceChildren(...names.map(name => { const li = document.createElement('li'); li.textContent = name; if (same.includes(name) || long.includes(name)) li.className = 'wrong'; return li; }));
+  $('#names-warn').textContent = wrong || (names.length && out.length ? `저장하면 퇴장 ${out.length}명: ${out.join(', ')}` : '');
+  $('#names-save').disabled = Boolean(wrong) || !names.length;
+  return names;
+}
+function saveNames(names) { if (!room.send({ type: 'names', names })) $('#names-warn').textContent = '서버 연결 끊김 · 잠시 후 다시 저장'; }
+$('#names-open').addEventListener('click', () => {
+  $('#names-room').textContent = view.room; $('#names-text').value = (view.names ?? []).join('\n'); $('#names-clear').hidden = !view.names;
+  previewNames(); namesDialog.showModal(); $('#names-text').focus();
+});
+$('#names-text').addEventListener('input', previewNames);
+$('#names-close').addEventListener('click', () => namesDialog.close());
+$('#names-clear').addEventListener('click', () => { if (confirm('명렬을 지우고 아무 이름이나 입장하게 할까요?')) saveNames([]); });
+$('#names-form').addEventListener('submit', event => { event.preventDefault(); saveNames(previewNames()); });
 
 // ---- feed + contamination ----------------------------------------------------------------
 function renderFeed() {
@@ -314,6 +343,7 @@ room.subscribe(async (type, detail) => {
     case 'lesson': renderLesson(); renderQuiz(); break;
     case 'quiz-plan': case 'quiz-count': renderQuiz(); break;
     case 'sound': receiveSound(); break;
+    case 'names': renderNames(); if (namesDialog.open) { namesDialog.close(); flash(view.names ? `명렬 저장 · ${view.names.length}명만 입장 가능` : '명렬 해제 · 자유 입장'); } break;
     case 'scores': renderScores(); break;
     case 'ending': renderLesson(); break;
     case 'roster': renderRoster(); renderScores(); if (view.lesson?.phase === 'opening') renderLesson(); break;
@@ -329,6 +359,7 @@ room.subscribe(async (type, detail) => {
     case 'error':
       if (detail.taken && tries++ < 5) { suggestCode(); openRoom(); break; }
       if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#open-tv').hidden = true; $('#sound').hidden = true; $('#join-error').textContent = detail.message; $('#conn').textContent = '접속 전'; $('#conn').className = 'conn'; }
+      else if (namesDialog.open) $('#names-warn').textContent = detail.message;
       else flash(detail.message);
       break;
   }
@@ -348,7 +379,7 @@ $('#end').addEventListener('click', () => { if (confirm('게임을 끝낼까요?
 $('#ending').addEventListener('click', () => { if (!room.send({ type: 'ending' })) flash('서버와 연결이 끊겨 있어요. 잠시 후 다시 눌러 주세요.'); });
 $('#reveal').addEventListener('click', () => { if (confirm('엔딩을 건너뛰고 TV와 학생에게 최종 결과를 공개할까요?')) room.send({ type: 'reveal' }); });
 $('#event').addEventListener('click', () => { if (confirm('지금 1분 오염 경보를 발동할까요?')) room.send({ type: 'event' }); });
-$('#reset').addEventListener('click', () => { if (confirm('모든 점수와 학생 미션 기록을 0으로 되돌릴까요? 팀 배정은 유지됩니다.')) room.send({ type: 'reset' }); });
+$('#reset').addEventListener('click', () => { if (confirm(`모든 점수와 학생 미션 기록을 0으로 되돌릴까요? ${view.names ? '접속 중인 학생의 진영만 유지되고, 나간 학생은 다시 배정됩니다.' : '팀 배정은 유지됩니다.'}`)) room.send({ type: 'reset' }); });
 $('#join-form').addEventListener('submit', event => {
   event.preventDefault();
   $('#join-error').textContent = ''; tries = 0;

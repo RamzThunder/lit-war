@@ -24,7 +24,7 @@ export const awayList = view => view.roster.filter(p => p.online && p.away).sort
 export function createRoom({ boardMs = 0 } = {}) {
   const listeners = new Set();
   const emit = (type, detail = {}) => { for (const fn of listeners) fn(type, detail); };
-  const view = { room: '', lesson: null, endsAt: null, eventEndsAt: null, scores: null, ending: null, results: null, roster: [], feed: [], contam: [], raids: new Map(), watching: null, result: null, sound: null, quiz: null, quizPlan: null, quizCount: null };
+  const view = { room: '', lesson: null, endsAt: null, eventEndsAt: null, scores: null, ending: null, results: null, roster: [], feed: [], contam: [], raids: new Map(), watching: null, result: null, sound: null, names: null, quiz: null, quizPlan: null, quizCount: null };
   let socket = null, key = '', fresh = false, retry = 0, fatal = false, heartbeat = null, turnTimer = null, boardUntil = 0;
 
   const send = data => { if (socket?.readyState !== WebSocket.OPEN) return false; socket.send(JSON.stringify(data)); return true; };
@@ -97,7 +97,7 @@ export function createRoom({ boardMs = 0 } = {}) {
     switch (event.type) {
       case 'teacher-welcome':
         retry = 0; fresh = false; store.set('teacher-room', view.room); store.set('teacher-key', key);
-        Object.assign(view, { scores: event.scores, ending: event.ending ?? null, results: event.results ?? null, roster: stampAway(event.roster), feed: event.feed ?? [], contam: event.contam ?? [], sound: event.sound ?? null, quizPlan: event.quizPlan ?? null, quizCount: event.quizCount ?? null });
+        Object.assign(view, { scores: event.scores, ending: event.ending ?? null, results: event.results ?? null, roster: stampAway(event.roster), feed: event.feed ?? [], contam: event.contam ?? [], sound: event.sound ?? null, names: event.names ?? null, quizPlan: event.quizPlan ?? null, quizCount: event.quizCount ?? null });
         setLesson(event.lesson);
         view.raids.clear(); view.watching = null; view.result = null; clearTimeout(turnTimer); boardUntil = 0;
         for (const raid of event.raids ?? []) addRaid(raid);
@@ -112,6 +112,7 @@ export function createRoom({ boardMs = 0 } = {}) {
       case 'results': view.results = event.results; emit('results', { live: true }); break;
       case 'roster': view.roster = stampAway(event.roster); emit('roster'); break;
       case 'feed': addFeed(event.item); break;
+      case 'names': view.names = event.names; emit('names'); break;
       case 'sound': view.sound = event.sound; emit('sound'); break;
       case 'quiz-plan': view.quizPlan = event.plan; emit('quiz-plan'); break;
       case 'quiz-count': view.quizCount = event.count; emit('quiz-count'); break;
@@ -150,10 +151,10 @@ export const feedTime = at => new Date(at).toLocaleTimeString('ko-KR', { hour: '
 // Four digits: quick to type on any keyboard, with no Korean/English switch and no look-alikes.
 export const newCode = () => String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000);
 // The QR goes straight to the game. By hand students type the shorter address: gugeo.party
-// forwards number codes to the game (dist/_redirects in the gugeo repo).
+// forwards number codes to the game, those of a class (0301) too (dist/_redirects in the gugeo repo).
 const GAME_HOST = '2030.gugeo.party', SHORT_HOST = 'gugeo.party';
 export const joinUrl = room => new URL(`/${room}`, location.href).href;
 export function joinHost(room, host = location.host) {
   if (/^(localhost|[\d.]+)(:\d+)?$/.test(host)) return host;
-  return /^[1-9]\d{3}$/.test(room) ? SHORT_HOST : GAME_HOST;
+  return /^\d{4}$/.test(room) ? SHORT_HOST : GAME_HOST;
 }

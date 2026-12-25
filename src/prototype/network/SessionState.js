@@ -87,7 +87,7 @@ export class SessionState {
     storage.set(tokenKey(room, name), this.token);
     this.room = room; this.name = name; this.players.clear(); this.raid = null; this.me = null; this.scores = null;
     this.remote = { ...this.local.snapshot, terminalOpen: false, terminal: null, round: null, sabotages: [] };
-    this.retry = 0; this.publish(); this.connectSocket();
+    this.retry = 0; this.refused = false; this.publish(); this.connectSocket();
   }
   connectSocket() {
     this.status = this.retry ? '재접속 중…' : '접속 중…'; this.sessionChanged();
@@ -121,7 +121,7 @@ export class SessionState {
           }, 15000);
           this.publish(); break;
         case 'error':
-          if (event.fatal) { this.status = event.message; fatal = true; }
+          if (event.fatal) { this.status = event.message; fatal = true; this.refused = true; }
           else this.notice(event.message, 'warn');
           break;
         default: this.applyGameEvent(event);

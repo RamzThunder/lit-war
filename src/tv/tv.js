@@ -88,9 +88,9 @@ function renderJoin() {
 // ---- lobby / opening ---------------------------------------------------------------------
 function renderLobby() {
   const opening = view.lesson?.phase === 'opening' ? view.lesson.opening : null;
-  const here = view.roster.filter(p => p.online).length, ready = Boolean(opening?.ready);
+  const here = view.roster.filter(p => p.online).length, all = view.names?.length, ready = Boolean(opening?.ready);
   $('#lobby-title').textContent = opening ? (ready ? '전원 준비 완료' : '영상 · 튜토리얼') : '입장 대기';
-  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : `${here}명 입장 · 전원 입장 후 오프닝 시작`;
+  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : all && here >= all ? `${here} / ${all}명 입장 · 곧 오프닝 시작` : `${here}${all ? ` / ${all}` : ''}명 입장 · 입장 마감 후 오프닝 시작`;
   $('#lobby-state').classList.toggle('ready', ready);
   $('#lobby-state').style.setProperty('--done', opening?.total && !ready ? `${opening.done / opening.total * 100}%` : '0%');
   const names = new Set();
@@ -275,6 +275,7 @@ room.subscribe(async (type, detail) => {
     case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;
+    case 'names': renderLobby(); break;
     case 'quiz-count': renderQuiz(); break;
     case 'feed': renderFeed(); break;
     case 'raids': renderRaidSide(); renderClock(); break;

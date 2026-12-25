@@ -65,7 +65,10 @@ export class Classroom extends DurableObject {
   attach(ids) {
     for (const id of ids) if (this.room.sessions.has(id) && this.sockets.has(id)) this.sockets.get(id).serializeAttachment(this.room.serialize(id));
   }
-  async flush() { const entries = this.room.takeDirty(); if (entries) await this.ctx.storage.put(entries); }
+  async flush() {
+    const gone = this.room.takeGone(); if (gone.length) await this.ctx.storage.delete(gone);
+    const entries = this.room.takeDirty(); if (entries) await this.ctx.storage.put(entries);
+  }
   async ensureAlarm(at) {
     const current = await this.ctx.storage.getAlarm();
     if (!current || current > at) await this.ctx.storage.setAlarm(at);
@@ -91,12 +94,12 @@ export class Classroom extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.searchParams.get('role') === 'teacher') return this.fetchTeacher(url);
-    const name = (url.searchParams.get('name') ?? '').trim();
+    const name = (url.searchParams.get('name') ?? '').normalize('NFC').trim();
     const token = url.searchParams.get('token') ?? '';
     if (!/^[\p{L}\p{N}_ -]{1,12}$/u.test(name) || !/^[a-f0-9-]{36}$/.test(token)) return new Response('Invalid nickname or session', { status: 400 });
     const pair = new WebSocketPair(); const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    for (const [id, s] of this.room.sessions) if (s.token === token) this.remove(id, 4000, 'Reconnected');
+    for (const [id, s] of this.room.sessions) if (s.device === token) this.remove(id, 4000, 'Reconnected');
     const id = crypto.randomUUID();
     try { this.room.assertOpen(); this.room.join(id, name, token); }
     catch (error) { this.send(server, { type: 'error', fatal: true, message: error.message }); server.close(4001, 'Join rejected'); return new Response(null, { status: 101, webSocket: client }); }

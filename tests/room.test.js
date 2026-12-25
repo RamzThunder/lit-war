@@ -644,7 +644,8 @@ test('students type the short address for number codes, and codes are four digit
   assert.equal(joinHost('7392', '2030.gugeo.party'), 'gugeo.party');
   assert.equal(joinHost('7392', 'lit-war-multiplayer.gugeo.workers.dev'), 'gugeo.party');
   assert.equal(joinHost('CLASS301', '2030.gugeo.party'), '2030.gugeo.party');
-  assert.equal(joinHost('0123', '2030.gugeo.party'), '2030.gugeo.party');  // gugeo.party forwards 1–9 only
+  assert.equal(joinHost('0301', '2030.gugeo.party'), 'gugeo.party', 'the fixed code of a class');
+  assert.equal(joinHost('03011', '2030.gugeo.party'), '2030.gugeo.party');
   assert.equal(joinHost('7392', '127.0.0.1:5173'), '127.0.0.1:5173');
   for (let i = 0; i < 200; i++) assert.match(newCode(), /^[1-9]\d{3}$/);
 });

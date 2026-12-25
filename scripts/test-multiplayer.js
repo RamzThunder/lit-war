@@ -12,7 +12,7 @@ const near = era => { const t = terminalFor(era); return [-58, 50].map(dy => ({ 
 async function connect(name, code = room, token = crypto.randomUUID()) {
   const socket = new WebSocket(`${base}/api/rooms/${code}?name=${encodeURIComponent(name)}&token=${token}`);
   const messages = []; socket.addEventListener('message', e => messages.push(JSON.parse(e.data)));
-  const client = { socket, messages, token, name, send: data => socket.send(JSON.stringify(data)), async wait(type, predicate = () => true, ms = 8000) {
+  const client = { socket, messages, token, name, code, send: data => socket.send(JSON.stringify(data)), async wait(type, predicate = () => true, ms = 8000) {
     const end = Date.now() + ms;
     while (Date.now() < end) { const index = messages.findIndex(m => m.type === type && predicate(m)); if (index >= 0) return messages.splice(index, 1)[0]; await delay(15); }
     throw new Error(`Timeout: ${name} ${type}; received ${JSON.stringify(messages)}`);
@@ -52,6 +52,19 @@ async function quizRoom(code) {
   assert.deepEqual(rates, result.answer < 2 ? [0, 100] : [0, 0]);
   await two.wait('lesson', m => !m.lesson.quiz, 14000);
 }
+// A room with a class list: strangers leave and stay out, and the record waits for the name on any device.
+async function namesRoom(code) {
+  const teacher = await openRoom(code), stranger = await connect('장난', code), one = await connect('김 가나', code);
+  await stranger.wait('welcome'); const { me } = await one.wait('welcome');
+  teacher.send({ type: 'names', names: ['김가나', '박다라'] });
+  assert.match((await stranger.wait('error')).message, /명단에 없는 이름/);
+  assert.match((await (await connect('장난', code)).wait('error')).message, /명단에 없는 이름/);
+  assert.match((await (await connect('김가나', code)).wait('error')).message, /이미 접속 중/);
+  one.socket.close(); await delay(300);
+  const phone = await connect('30101 김가나', code), welcome = await phone.wait('welcome');
+  assert.equal(welcome.me.team, me.team, 'another device, the same student'); assert.equal(welcome.players.find(p => p.id === welcome.id).name, '김가나');
+  assert.equal(JSON.stringify([one.messages, phone.messages, welcome, stranger.messages]).includes('박다라'), false, 'students never see the list');
+}
 async function open(client, era) {
   client.send({ type: 'open', era, ...near(era) });
   return (await client.wait('state', m => m.state.terminal === era)).state;
@@ -67,6 +80,7 @@ try {
   assert.match((await early.wait('error', m => m.fatal)).message, /아직 열리지 않은 방/, 'students cannot create rooms');
   await openRoom(); await openRoom(`${room}X`);
   const quiz = quizRoom(`${room}Q`); quiz.catch(() => {});  // runs beside the rest; awaited at the end
+  const names = namesRoom(`${room}N`); names.catch(() => {});
   const a = await connect('학생A'); const wa = await a.wait('welcome');
   const b = await connect('학생B'); const wb = await b.wait('welcome');
   assert.notEqual(wa.me.team, wb.me.team, 'teams alternate');
@@ -108,7 +122,7 @@ try {
   const duplicate = await connect('학생B'); assert.equal((await duplicate.wait('error')).fatal, true);
   for (let i = 2; i < MAX_PLAYERS; i++) { const client = await connect(`학생${i}`); const welcome = await client.wait('welcome'); assert.equal(welcome.players.length, i + 1); }
   const extra = await connect('초과인원'); assert.equal((await extra.wait('error')).fatal, true);
-  const blues = clients.filter(c => c.name && !c.name.startsWith('퀴즈') && c.socket.readyState === WebSocket.OPEN && c !== other && c !== duplicate && c !== extra).length;
+  const blues = clients.filter(c => c.name && c.code === room && c.socket.readyState === WebSocket.OPEN && c !== other && c !== duplicate && c !== extra).length;
   assert.equal(blues, MAX_PLAYERS);
   assert.equal((await raidEnd).shocks, 1);
   console.log('  raid ended by server alarm after ~15s');
@@ -131,6 +145,6 @@ try {
   const kept = (await open(reloaded, '1910')).round;
   assert.deepEqual([kept.type, kept.resumed, kept.mistakes, kept.works], [state.round.type, true, 1, state.round.works]);
   assert.ok(doorFor('1920'));
-  await quiz;
-  console.log(`PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, ${MAX_PLAYERS} capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload, class quiz`);
+  await quiz; await names;
+  console.log(`PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, ${MAX_PLAYERS} capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload, class quiz, class list`);
 } finally { for (const client of clients) client.socket.close(); }
