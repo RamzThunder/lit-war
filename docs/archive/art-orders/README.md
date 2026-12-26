@@ -20,6 +20,7 @@
 | 수리 화면 | [REPAIR](ART-ORDER-REPAIR.md) | `assets/map/repair/` | |
 | 길 안내 마크 | [MARK](ART-ORDER-MARK.md) | `assets/map/mark-sheet-a.png` | |
 | 하단 권한 칸 | [SLOTS](ART-ORDER-SLOTS.md) | `assets/map/action-sheet-a.png` | |
+| 점수 비공개 자물쇠 | [LOCK](ART-ORDER-LOCK.md) | `assets/map/lock-a.png` | 모양만 따서 단색 아이콘으로 썼다 |
 | 미션의 기계 | [MACHINES](ART-ORDER-MACHINES.md) | `assets/minigames/15`~`24` | |
 | 데이터 업로드의 기억 장치와 투입구 | [CARTRIDGE](ART-ORDER-CARTRIDGE.md) | `assets/minigames/25`, `26` | ART-ORDER의 13번 |
 | 타이틀 | [TITLE-CYBER](ART-ORDER-TITLE-CYBER.md), [TITLE-CUTS](ART-ORDER-TITLE-CUTS.md), [TITLE-CLEAN](ART-ORDER-TITLE-CLEAN.md) | `assets/title/title-2c`, `cut1`~`4`, `clean` | SPANNER-TITLE의 2번부터 |

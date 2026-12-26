@@ -33,7 +33,7 @@ export function bindHud(state) {
     const versus = $('.versus'); versus.classList.toggle('solo', !teams); versus.classList.toggle('sealed', Boolean(sealed));
     for (const team of ['blue', 'red']) {
       const total = $(`#total-${team}`);
-      if (sealed) total.replaceChildren(iconNode('lock', 22)); else total.textContent = teamTotal(scores, ERAS, team);
+      if (sealed) total.replaceChildren(iconNode('lock', 26)); else total.textContent = teamTotal(scores, ERAS, team);
       total.title = sealed ? '점수 비공개 · 결과는 교실 TV에서 공개' : '';
     }
     $('.half.blue span').textContent = teams ? teamShort('blue') : '내 복원 점수';

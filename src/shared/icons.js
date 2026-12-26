@@ -12,7 +12,8 @@ const SHAPES = {
   // A pennant: the first time in an era.
   flag: '<path d="M5 1.5h2.2v21H5z" fill="#c9d5de"/><path d="M7.2 3 21 7.6 7.2 13z" fill="#ffd46b"/>',
   taint: '<path d="M12 2c4 5 6.5 8.3 6.5 12a6.5 6.5 0 0 1-13 0C5.5 10.3 8 7 12 2z" fill="#b98cf0"/><path d="M9 14.5a3 3 0 0 0 3 3" fill="none" stroke="#2a1440" stroke-width="1.8"/>',
-  lock: '<path d="M7 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#9fb0bf" stroke-width="2.2"/><path d="M4.5 10.5h15V21h-15z" fill="#f0c65d"/><path d="M11 14h2v4h-2z" fill="#2b2205"/>',
+  // Over scores that are kept secret. One colour, like the emblems beside it.
+  lock: '<path d="M5.7 10V8.7a6.3 6.3 0 0 1 12.6 0V10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4 8.7h16l3.2 3v8.9l-3.2 3H4l-3.2-3v-8.9zm8 2.5a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8z" fill="currentColor" fill-rule="evenodd"/><path d="M12 12.15a3.95 3.95 0 1 1 0 7.9 3.95 3.95 0 0 1 0-7.9zm0 1.4a1.6 1.6 0 0 0-.85 2.95l-.45 2.25h2.6l-.45-2.25a1.6 1.6 0 0 0-.85-2.95z" fill="currentColor" fill-rule="evenodd"/>',
   // Buttons: one line in the colour of the text.
   full: line('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),
   menu: line('M4 6h16M4 12h16M4 18h16'),

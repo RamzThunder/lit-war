@@ -144,11 +144,11 @@ function renderSealed() {
   const online = team => view.roster.filter(p => p.team === team && p.online).length;
   $('#sub-blue').textContent = `${online('blue')}명 접속`; $('#sub-red').textContent = `${online('red')}명 접속`;
   for (const bar of [$('#tug'), $('#raid-tug')]) { bar.classList.add('empty'); bar.firstElementChild.style.width = '50%'; }
-  $('#lead').className = 'lead'; $('#lead').replaceChildren(iconNode('lock', 30), '점수 비공개');
+  $('#lead').className = 'lead'; $('#lead').replaceChildren(iconNode('lock', 38), '점수 비공개');
   $('#eras').replaceChildren(...ERAS.map(era => {
     if (isShut(era)) return shutTile(era);
     const tile = document.createElement('div'); tile.className = 'era-tile sealed';
-    tile.innerHTML = `<b class="yr">${era}</b><span class="owner">집계 중</span>`; tile.append(iconNode('lock', 92));
+    tile.innerHTML = `<b class="yr">${era}</b><span class="owner">집계 중</span>`; tile.append(iconNode('lock', 168));
     return tile;
   }));
   $('#paused').hidden = view.lesson.phase !== 'paused';
