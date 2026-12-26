@@ -3,6 +3,8 @@ import '../shared/system.css';
 import './style.css';
 import './ui/hud.css';
 import './ui/aim.css';
+import './ui/contam.css';
+import './ui/gate.css';
 import '../shared/plain.css';
 import './ui/entry.css';
 import { SessionState } from './network/SessionState.js';

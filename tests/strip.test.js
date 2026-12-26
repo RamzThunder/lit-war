@@ -35,12 +35,12 @@ test('strip turns into a countdown with a task for each team during the alert', 
   const red = online('red', { event: 47000 });
   const now = stripView(red, mission, null, NOW);
   assert.deepEqual([now.alert, now.time], [true, '47초']);
-  assert.match(now.say, new RegExp(`^이 미션을 깨면 미끼를.*\\+${BAIT_POINTS}$`));
-  assert.match(stripView(red, { ...mission, complete: true }, null, NOW).say, /^다음 미션을/);
-  assert.match(stripView(red, { ...mission, repair: true }, null, NOW).say, /^수리를 끝내고/);
-  assert.match(stripView(online('blue', { event: 47000 }), mission, null, NOW).say, /^미션을 계속하라/);
+  assert.match(now.say, new RegExp(`^이 미션 완료 시 미끼.*\\+${BAIT_POINTS}$`));
+  assert.match(stripView(red, { ...mission, complete: true }, null, NOW).say, /^다음 미션 완료/);
+  assert.match(stripView(red, { ...mission, repair: true }, null, NOW).say, /^수리 후 미션 완료/);
+  assert.match(stripView(online('blue', { event: 47000 }), mission, null, NOW).say, /^미션 계속/);
   const hit = online('blue', { event: 47000, sabotages: [{ kind: 'contam', era: '1980' }, { kind: 'contam', era: '1950' }, { kind: 'broken', era: '1910' }] });
-  assert.equal(stripView(hit, mission, null, NOW).say, `내 1950·1980년대 단말기가 오염됐다 · 나가서 정화하면 +${CLEANSE_POINTS}`);
+  assert.equal(stripView(hit, mission, null, NOW).say, `내 1950·1980년대 단말기 오염 · 나가서 정화 시 +${CLEANSE_POINTS}`);
 });
 
 test('strip shows news in place of the score, but the clock stays', () => {

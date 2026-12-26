@@ -173,7 +173,7 @@ test('missions wait under the quiz and go on where they were; memory words are s
   s.game = new GameState({ terminalOpen: true, terminal: '1930', round: { ...createMissionRound('1930', 'memory', () => .4, 224000), stage: 1 } });
   const { order } = s.game.snapshot.round;
   room.tick(225000);
-  assert.match(data(room.command('a', { type: 'recall', word: order[1] }, 229000), 'error').message, /이어서/);
+  assert.match(data(room.command('a', { type: 'recall', word: order[1] }, 229000), 'error').message, /검증 종료 후 계속/);
   for (const message of [{ type: 'open', era: '1920', ...near('1920') }, { type: 'raid' }, { type: 'sabotage-start' }, { type: 'trap', era: '1920' }]) assert.ok(data(room.command('c', message, 229000), 'error'), message.type);
   room.tick(ASK); room.tick(HOLD); room.tick(RESULT);
   const over = RESULT + QUIZ_RESULT_MS, { round } = data(room.tick(over), 'state', 'a').state;
@@ -187,7 +187,7 @@ test('a quiz waits for the raid going on and holds back new ones', () => {
   assert.ok(data(room.command('a', { type: 'raid' }, 220000), 'raid'));
   assert.match(last(room.tick(225000), 'feed').item.text, /공격이 끝나면/);
   assert.equal(room.quizPlan().due, true);
-  assert.match(data(room.command('c', { type: 'raid' }, 226000), 'error').message, /곧 긴급 기록 검증/);
+  assert.match(data(room.command('c', { type: 'raid' }, 226000), 'error').message, /긴급 기록 검증 임박/);
   assert.equal(room.me('c').raidRights, 1);
   // Breaking a trapped terminal would start a counter raid; now it takes the points instead.
   const free = ['b', 'd'].find(id => !room.sessions.get(id).raid);

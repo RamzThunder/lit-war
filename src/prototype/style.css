@@ -10,11 +10,6 @@ body.touch .game-caption,body.touch .controls{display:none}body.touch #game{heig
 .mission-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.mission-choices button{background:#1b3540;color:#d0e6e3;border:1px solid #4d7279;padding:15px 6px;cursor:pointer}.mission-choices button:disabled{opacity:.45;cursor:default}.mission-choices button.hit{background:#263934;color:#88d8ba}.identity-options{display:grid;gap:8px;margin:14px 0}.identity-options label{display:block;background:#1b3540;border:1px solid #4d7279;padding:12px;cursor:pointer}.identity-options input{accent-color:#8adcc6}#identity-swipe{width:100%;height:40px;accent-color:#8adcc6;touch-action:pan-y}#identity-progress{min-height:22px}
 
 
-.contam-card{margin:16px 0;padding:14px;border:1px solid #6b4a92;background:#1c1230;font-size:15px;line-height:1.7}.contam-card .fake{color:#e5ccff;text-decoration:line-through wavy #c77dff}.contam-card .unknown{color:#f2dc9a}.contam-card .tag{display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;background:#4a2a6a;color:#e5ccff}
-.contam-card.truth{border-color:#4c9989;background:#12302b}.contam-card.truth b{color:#9ff0d6}
-#contam-options button{min-width:120px}#contam-options button.picked{outline:2px solid #e5ccff}
-#contam-done{width:100%;padding:12px;margin-top:12px;border:1px solid #54877b;background:#86d8c0;color:#16332e;font-weight:bold;cursor:pointer}
-#contam-options .contam-card{grid-column:1/-1;margin:0}
 /* ───────────── 학생 화면 v2 (docs/design/v2/student-*) ─────────────
    게임 그림이 화면 전체를 채우고 HUD(ui/hud.css)는 그 위에 뜬다. 배치는 진영 공통이고 색만 바뀐다:
    보존관 = 밝은 HUMAN 공식 단말기, 러다이트 = 어두운 비인가 접속 단말기, 혼자 연습 = 어두운 기본. */
@@ -26,16 +21,6 @@ body[data-team=red]{--side:var(--red);--side-dim:var(--red-dim)}
 .s-game{position:relative;height:100%;background:#101b25}
 .s-game #game,body.touch .s-game #game{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;outline:none}
 .s-game #game canvas{position:absolute;inset:0}
-/* Full-screen gate: top-layer dialog so it also covers mini-game windows and the opening */
-#fs-gate.fs-gate{width:min(520px,calc(100% - 32px));padding:36px 32px 32px;border:0;border-radius:16px;background:var(--shell);color:var(--shell-text);text-align:center;box-shadow:0 30px 80px #000c}
-#fs-gate::backdrop{background:#05080ce6;backdrop-filter:blur(6px)}
-.fs-gate-icon{font-family:var(--sys);font-size:56px;line-height:1;color:var(--side)}
-#fs-gate h2{font-size:22px;margin:16px 0 10px;color:var(--shell-text)}
-#fs-gate p{font-size:14px;line-height:1.7;color:var(--shell-muted)}
-#fs-gate p b{color:var(--shell-text)}
-#fs-gate kbd{background:var(--shell-raised);color:var(--shell-text);border:0;box-shadow:inset 0 0 0 1px var(--shell-line)}
-#fs-gate-enter{margin-top:24px;width:100%;padding:14px;font:inherit;font-weight:800;font-size:16px;border:0;border-radius:var(--r-sm);cursor:pointer;background:var(--side);color:#fff}
-body[data-team=solo] #fs-gate-enter{background:var(--text);color:var(--bg)}
 
 /* ───────────── 미션 창 · 수리 창 ─────────────
    맨 위 상태 띠: 창이 게임을 가리는 동안 시간·점수·경보·알림을 대신 보여 준다. 높이를 고정해

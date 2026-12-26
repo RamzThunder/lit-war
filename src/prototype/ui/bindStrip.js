@@ -12,10 +12,10 @@ const MAX_WAITING = 3;
 // What to do about the alert from inside a window. A Guardian can only cleanse their own room,
 // so name the contaminated eras there instead of sending everyone out to look.
 function alertTask(state, { repair, complete }) {
-  if (state.me?.team === 'red') return `${repair ? '수리를 끝내고 미션을' : complete ? '다음 미션을' : '이 미션을'} 깨면 미끼를 심을 수 있다 · 성공 +${BAIT_POINTS}`;
+  if (state.me?.team === 'red') return `${repair ? '수리 후 미션' : complete ? '다음 미션' : '이 미션'} 완료 시 미끼 심기 가능 · 성공 +${BAIT_POINTS}`;
   const eras = [...new Set(state.roomSabotages().filter(s => s.kind === 'contam').map(s => s.era))].sort();
-  if (!eras.length) return '미션을 계속하라 · 내 단말기가 오염되면 바로 알린다';
-  return `내 ${eras.join('·')}년대 단말기가 오염됐다 · 나가서 정화하면 +${CLEANSE_POINTS}`;
+  if (!eras.length) return '미션 계속 · 내 단말기 오염 시 바로 알림';
+  return `내 ${eras.join('·')}년대 단말기 오염 · 나가서 정화 시 +${CLEANSE_POINTS}`;
 }
 
 // Everything the strip shows, as plain data. It only reads what this student already receives,

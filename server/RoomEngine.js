@@ -49,7 +49,7 @@ export const endingFilm = scores => {
   const blue = heldCount(scores, ERAS, 'blue'), red = heldCount(scores, ERAS, 'red');
   return blue > red ? 'guardian' : red > blue ? 'luddite' : 'draw';
 };
-const PHASE_BLOCKED = { lobby: '선생님이 게임을 시작해야 할 수 있다.', opening: '영상과 튜토리얼이 끝나면 선생님이 게임을 시작한다.', paused: '선생님이 게임을 잠시 멈췄다.', ended: '게임이 끝났다.' };
+const PHASE_BLOCKED = { lobby: '게임 시작 전', opening: '영상·튜토리얼 종료 후 게임 시작', paused: '게임 일시 정지', ended: '게임 종료' };
 // Room authority. Students roam their own copy of the map without sending positions; the
 // server judges missions, awards team points and attack rights, and relays movement only
 // between the two players of a live raid. command() returns messages as { to, data } where
@@ -513,17 +513,17 @@ export class RoomEngine {
   #plantBait(s, message, now) {
     const reply = data => [{ to: s.id, data }];
     const bait = s.bait;
-    if (!bait || !this.lesson.event) return reply({ type: 'bait-result', ok: false, message: '오염 경보가 끝나 미끼를 심을 수 없다.' });
+    if (!bait || !this.lesson.event) return reply({ type: 'bait-result', ok: false, message: '오염 경보 종료 · 미끼 설치 불가' });
     s.bait = null;
     const record = recordOf(bait.era, bait.recordId);
     const truth = { title: record.title, author: record.author, era: bait.era };
-    if (!bait.options.includes(message.value)) return reply({ type: 'bait-result', ok: false, truth, message: '선택지에 없는 값이다.' });
-    if (message.value === bait.truth) return [...reply({ type: 'bait-result', ok: false, truth, message: '진짜 정보를 골랐다. 미끼 실패 — 기회가 사라졌다.' }), ...this.#feed(`🧪 ${s.name}의 미끼 실패 (진짜 정보를 고름)`, 'red', now)];
+    if (!bait.options.includes(message.value)) return reply({ type: 'bait-result', ok: false, truth, message: '선택지에 없는 값' });
+    if (message.value === bait.truth) return [...reply({ type: 'bait-result', ok: false, truth, message: '진짜 정보 선택 · 기회 소멸' }), ...this.#feed(`🧪 ${s.name}의 미끼 실패 (진짜 정보를 고름)`, 'red', now)];
     const canHold = token => (this.#activeFor(token, now).filter(x => x.kind === 'contam').length < RULES.maxContam);
     const guardians = [...this.profiles.entries()].filter(([t, p]) => p.team !== s.profile.team && canHold(t));
     const online = guardians.filter(([t]) => this.#liveSession(t));
     const pool = online.length ? online : guardians;
-    if (!pool.length) return reply({ type: 'bait-result', ok: false, truth, message: '미끼를 심을 상대 방이 없다.' });
+    if (!pool.length) return reply({ type: 'bait-result', ok: false, truth, message: '미끼를 심을 상대 방 없음' });
     const [token, target] = pool[Math.floor(this.random() * pool.length)];
     const fake = { ...truth, [bait.field]: message.value };
     const terminalEra = bait.field === 'era' ? message.value : bait.era;
@@ -539,7 +539,7 @@ export class RoomEngine {
     this.#stat(s.token, 'baits'); this.#stat(s.token, 'points', RULES.baitPoints);
     this.#moment(30, 'bait', `${josa(s.name, '이/가')} 「${truth.title}」에 가짜 기록을 심었다`, s.profile.team);
     const out = [
-      ...reply({ type: 'bait-result', ok: true, name: target.name, truth, fake, message: `미끼 성공! ${target.name}의 방에 심었다 (+${RULES.baitPoints})` }),
+      ...reply({ type: 'bait-result', ok: true, name: target.name, truth, fake, message: `미끼 성공 · ${target.name}의 기록실에 설치 (+${RULES.baitPoints})` }),
       ...this.#scoresOut(),
       ...this.#feed(`🧪 ${s.name} → ${target.name}의 방에 미끼 (「${truth.title}」 ${bait.field === 'era' ? '시대' : '작가'} 변조)`, 'red', now),
       ...this.#logContam({ id, era: bait.era, by: s.name, target: target.name, title: truth.title, field: bait.field, fake: message.value, truth: bait.truth, status: 'planted' }),
@@ -550,8 +550,8 @@ export class RoomEngine {
   #cleanse(s, message, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
     const contam = s.game.activeSabotages(now).find(x => x.kind === 'contam' && x.id === message.id);
-    if (!contam) return error('이미 정리된 기록이다.');
-    if (!isNearTerminal({ x: message.x, y: message.y }, terminalFor(contam.era))) return error('오염된 단말기 가까이에서 정화하라.');
+    if (!contam) return error('이미 정리된 기록');
+    if (!isNearTerminal({ x: message.x, y: message.y }, terminalFor(contam.era))) return error('오염된 단말기 가까이에서 정화 가능');
     s.game.removeSabotage(x => x.kind === 'contam' && x.id === contam.id); this.#persist(s);
     const correct = message.value === contam.truth;
     const record = wiringRecords[contam.trueEra].find(r => r.title === contam.card.title);
@@ -701,16 +701,16 @@ export class RoomEngine {
     if (message.type === 'focus') return this.#focus(s, message, now);
     if (!this.active && message.type !== 'close') return error(PHASE_BLOCKED[this.lesson.phase]);
     if (message.type === 'quiz') return this.#quizAnswer(s, message, now);
-    if (this.lesson.quiz && message.type !== 'close') return error('긴급 기록 검증이 끝나야 이어서 할 수 있다.');
-    if (message.type === 'raid' && this.#raidsHeld) return error('곧 긴급 기록 검증이 시작된다. 공격은 검증이 끝난 뒤에 할 수 있다.');
-    if (s.raid && ['open', 'repair', 'raid', 'sabotage-start', 'sabotage', 'cleanse', 'bait'].includes(message.type)) return error('공격이 끝난 뒤에 할 수 있다.');
+    if (this.lesson.quiz && message.type !== 'close') return error('긴급 기록 검증 종료 후 계속 가능');
+    if (message.type === 'raid' && this.#raidsHeld) return error('긴급 기록 검증 임박 · 종료 후 공격 가능');
+    if (s.raid && ['open', 'repair', 'raid', 'sabotage-start', 'sabotage', 'cleanse', 'bait'].includes(message.type)) return error('공격 종료 후 가능');
     const at = { x: message.x, y: message.y };
     let result;
     switch (message.type) {
       case 'open': {
         const terminal = terminalFor(message.era);
-        if (!terminal || !validPosition(at.x, at.y) || !isNearTerminal(at, terminal)) return error('단말기 가까이에서 접속하라.');
-        if (s.game.hasSabotage('broken', terminal.era, now)) return error('고장 난 단말기다. 먼저 수리하라.');
+        if (!terminal || !validPosition(at.x, at.y) || !isNearTerminal(at, terminal)) return error('단말기 가까이에서 접속 가능');
+        if (s.game.hasSabotage('broken', terminal.era, now)) return error('고장 난 단말기 · 수리 먼저');
         // A resumed mission no longer waits there; from here on the attachment holds it.
         if (s.game.openTerminal(terminal.era, now) && s.game.snapshot.round.resumed) this.#persist(s);
         break;
@@ -718,7 +718,7 @@ export class RoomEngine {
       case 'repair': {
         const kind = message.kind;
         const near = kind === 'broken' ? isNearTerminal(at, terminalFor(message.era)) : kind === 'barricade' && isNearDoor(at, doorFor(message.era));
-        if (!near || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return error('고장 난 곳 가까이에서 수리하라.');
+        if (!near || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return error('고장 난 곳 가까이에서 수리 가능');
         if (!s.game.openRepair(kind, message.era, now, this.random)) return [this.stateMessage(id, now)];
         break;
       }
@@ -775,9 +775,9 @@ export class RoomEngine {
   get #raidsHeld() { return this.lesson.quizDue && !this.lesson.event; }
   #startRaid(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.raidRights < 1) return error(`실시간 공격 권한이 없다. 미션 ${RULES.raidFirst}개를 깨면 처음 생기고, 그다음부터 ${RULES.raidEvery}개마다 생긴다.`);
+    if (s.profile.raidRights < 1) return error(`실시간 공격 권한 없음 · 미션 ${RULES.raidFirst}개에 첫 권한, 이후 ${RULES.raidEvery}개마다`);
     const targets = [...this.sessions.values()].filter(t => t.profile.team !== s.profile.team && !t.raid);
-    if (!targets.length) return error('지금 공격할 수 있는 상대 진영 학생이 없다. 권한은 그대로 남아 있다.');
+    if (!targets.length) return error('공격할 상대 없음 · 권한 유지');
     const target = targets[Math.floor(this.random() * targets.length)];
     s.profile.raidRights--; this.dirty.add(s.token);
     return this.#beginRaid(s, target, now);
@@ -876,14 +876,14 @@ export class RoomEngine {
   // ---- sabotage (async) -------------------------------------------------------------------
   #sabotageStart(s, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.sabotageRights < 1) return error(`방해 공작 권한이 없다. 미션 ${RULES.sabotageEvery}개마다 생긴다.`);
+    if (s.profile.sabotageRights < 1) return error(`방해 공작 권한 없음 · 미션 ${RULES.sabotageEvery}개마다 획득`);
     const kind = s.profile.team === 'blue' ? 'barricade' : 'broken';
     const canTarget = token => this.#activeFor(token, now).filter(x => x.kind === kind).length < (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken);
     const pending = s.pending && this.profiles.get(s.pending);
     let token = pending && canTarget(s.pending) ? s.pending : null;
     if (!token) {
       const pool = [...this.profiles.entries()].filter(([t, p]) => p.team !== s.profile.team && canTarget(t)).map(([t]) => t);
-      if (!pool.length) return error('방해할 수 있는 상대 진영 방이 없다. 권한은 그대로 남아 있다.');
+      if (!pool.length) return error('방해할 상대 방 없음 · 권한 유지');
       token = pool[Math.floor(this.random() * pool.length)];
     }
     s.pending = token;
@@ -904,14 +904,14 @@ export class RoomEngine {
   #trapsOut() { return [...this.sessions.values()].filter(x => x.profile.team === 'blue').map(x => ({ to: x.id, data: { type: 'me', me: this.me(x.id) } })); }
   #setTrap(s, message) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
-    if (s.profile.team !== 'blue') return error('함정은 보존관만 설치할 수 있다.');
+    if (s.profile.team !== 'blue') return error('함정 설치는 보존관 전용');
     const era = message.era ?? null;
     if (era !== null && !ERAS.includes(era)) return [];
     if (era !== null && era !== s.profile.trap) {
       const others = this.#traps().filter(([token]) => token !== s.token).map(([, p]) => p);
       const taken = others.find(p => p.trap === era);
-      if (taken) return error(`${josa(taken.name, '이/가')} 이미 함정을 놓은 시대다. 다른 시대를 골라라.`);
-      if (new Set(others.map(p => p.trap)).size >= RULES.maxTrapEras) return error(`우리 팀 함정 ${RULES.maxTrapEras}곳이 모두 찼다. 하나가 터지면 다시 놓을 수 있다.`);
+      if (taken) return error(`${taken.name}의 함정이 있는 시대 · 다른 시대 선택`);
+      if (new Set(others.map(p => p.trap)).size >= RULES.maxTrapEras) return error(`우리 팀 함정 ${RULES.maxTrapEras}곳 모두 사용 중 · 하나가 터지면 설치 가능`);
     }
     s.profile.trap = era; this.dirty.add(s.token);
     return this.#trapsOut();
@@ -942,13 +942,13 @@ export class RoomEngine {
   #sabotage(s, message, now) {
     const error = text => [{ to: s.id, data: { type: 'error', message: text } }];
     const { kind, era } = message;
-    if (!s.pending || s.profile.sabotageRights < 1) return error('먼저 방해할 방을 정하라.');
-    if (kind !== (s.profile.team === 'blue' ? 'barricade' : 'broken') || !ERAS.includes(era)) return error('진영 권한에 맞지 않는 방해 공작이다.');
+    if (!s.pending || s.profile.sabotageRights < 1) return error('방해할 방 선택 먼저');
+    if (kind !== (s.profile.team === 'blue' ? 'barricade' : 'broken') || !ERAS.includes(era)) return error('우리 진영이 쓸 수 없는 방해 공작');
     const active = this.#activeFor(s.pending, now);
-    if (active.filter(x => x.kind === kind).length >= (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken)) return error('이 방에는 더 이상 방해 공작을 걸 수 없다.');
-    if (active.some(x => x.kind === kind && x.era === era)) return error('이미 방해 공작이 걸린 곳이다.');
+    if (active.filter(x => x.kind === kind).length >= (kind === 'barricade' ? RULES.maxBarricades : RULES.maxBroken)) return error('이 방의 방해 공작 한도 도달');
+    if (active.some(x => x.kind === kind && x.era === era)) return error('이미 방해 공작이 걸린 곳');
     const blocked = new Set([...active.filter(x => BLOCKING.has(x.kind)), { era }].map(x => x.era));
-    if (blocked.size >= ERAS.length) return error('모든 단말기를 막을 수는 없다.');
+    if (blocked.size >= ERAS.length) return error('단말기 전체 봉쇄 불가');
     const sabotage = { kind, era, by: s.name, until: kind === 'barricade' ? now + RULES.barricadeMs : null };
     const token = s.pending; s.pending = null;
     s.profile.sabotageRights--; this.dirty.add(s.token);

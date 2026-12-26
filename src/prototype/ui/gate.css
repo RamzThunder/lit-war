@@ -1,0 +1,25 @@
+/* The full-screen gate (bindFocus.js) lies over everything, also over the other windows and the opening film.
+   The picture of the button for full screen, four corners, frames the whole window. */
+#fs-gate.fs-gate{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--act:#ffd46b;--gap:max(18px,3.4vmin);--arm:max(54px,13vmin);--thick:max(5px,1.1vmin);
+  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:none;font-family:var(--plain)}
+.fs-gate[open]{display:grid;place-items:center}
+#fs-gate::backdrop{background:linear-gradient(0deg,#04070bf2,#04070bd9);backdrop-filter:blur(7px)}
+.fs-corners{--l:linear-gradient(var(--act) 0 0);position:absolute;inset:var(--gap);pointer-events:none;background:
+  var(--l) 0 0/var(--arm) var(--thick),var(--l) 0 0/var(--thick) var(--arm),var(--l) 100% 0/var(--arm) var(--thick),var(--l) 100% 0/var(--thick) var(--arm),
+  var(--l) 0 100%/var(--arm) var(--thick),var(--l) 0 100%/var(--thick) var(--arm),var(--l) 100% 100%/var(--arm) var(--thick),var(--l) 100% 100%/var(--thick) var(--arm);background-repeat:no-repeat}
+.fs-gate[open] .fs-corners{animation:fs-spread 2.6s cubic-bezier(.3,0,.2,1) infinite alternate}
+@keyframes fs-spread{0%,20%{inset:calc(var(--gap) + 2.6vmin)}80%,100%{inset:var(--gap)}}
+.fs-main{position:relative;display:grid;justify-items:center;padding:0 calc(var(--gap) + 26px);text-align:center;font-size:clamp(15px,min(1.5vw,2.7vh),27px)}
+.fs-main .aim-tag{margin:0 0 1.1em;font-size:1.1em}
+#fs-gate h2{margin:0;font:800 5.2em/1.05 CutTitle,var(--face);letter-spacing:-.01em;color:#fff;white-space:nowrap;rotate:-1.7deg;text-shadow:0 .04em .14em #000}
+#fs-gate-enter{display:flex;align-items:center;gap:.5em;margin:1.35em 0 1.25em;padding:.72em 1.7em .78em;border:0;color:#231a05;font:800 1.55em/1.1 var(--face);white-space:nowrap;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(.6em 0,100% 0,calc(100% - .6em) 100%,0 100%);cursor:pointer}
+#fs-gate-enter:is(:hover,:focus-visible){outline:0;background:linear-gradient(180deg,#fff3c8,#ffd66a)}
+#fs-gate-enter:active{transform:translateY(2px)}
+#fs-gate-enter svg{width:1.15em;height:1.15em}
+.fs-notes{display:grid;gap:.5em;margin:0;padding:0;list-style:none;font-size:1em;font-weight:700;line-height:1.4;color:#c3d1db;word-break:keep-all}
+.fs-notes b{color:#fff}
+.fs-notes kbd{height:auto;margin:0 .15em;padding:.18em .5em;border:0;border-radius:3px;font:800 .85em/1.2 var(--face);background:#e9f0f6;color:#142433;box-shadow:none}
+@media(pointer:coarse){.fs-keys{display:none}}
+@media(max-width:640px){#fs-gate h2{font-size:3.3em}.fs-main{padding-inline:calc(var(--gap) + 12px)}#fs-gate-enter{font-size:1.3em}}
+@media(max-height:480px){#fs-gate h2{font-size:3.4em}.fs-main .aim-tag{margin-bottom:.7em}#fs-gate-enter{margin:.9em 0 .8em;font-size:1.3em}}
+@media(prefers-reduced-motion:reduce){.fs-gate[open] .fs-corners{animation:none}}

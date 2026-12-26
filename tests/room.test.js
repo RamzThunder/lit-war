@@ -233,7 +233,7 @@ test('opening video: no timer, students report finishing, start waits for everyo
   assert.deepEqual(progress(opening.opening), { done: 0, total: 2, ready: false });
   assert.equal(opening.left, null, 'timer does not run');
   assert.equal(room.nextDeadline(), Infinity);
-  assert.equal(data(room.command('a', { type: 'open', era: '1920', ...near('1920') }, 20), 'error').message, '영상과 튜토리얼이 끝나면 선생님이 게임을 시작한다.');
+  assert.equal(data(room.command('a', { type: 'open', era: '1920', ...near('1920') }, 20), 'error').message, '영상·튜토리얼 종료 후 게임 시작');
   assert.deepEqual(progress(data(room.command('a', { type: 'opening-done' }, 30), 'lesson', '*').lesson.opening), { done: 1, total: 2, ready: false });
   assert.deepEqual(room.command('a', { type: 'opening-done' }, 31), [], 'reported once');
   assert.match(data(room.command('t', { type: 'start', minutes: 30 }, 40), 'error').message, /1\/2명 완료/);
@@ -319,8 +319,8 @@ test('teacher claims room: lobby blocks missions, start/pause/resume/end timer, 
   assert.equal(welcome.roster[0].name, 'A');
   assert.throws(() => room.joinTeacher('t2', 'other', 0));
   assert.doesNotThrow(() => room.joinTeacher('t3', 'hash', 0));
-  assert.equal(data(room.command('a', { type: 'open', era: '1920', ...near('1920') }, 10), 'error').message, '선생님이 게임을 시작해야 할 수 있다.');
-  assert.equal(data(room.command('a', { type: 'start' }, 10), 'error').message, '선생님이 게임을 시작해야 할 수 있다.', 'students cannot send teacher commands');
+  assert.equal(data(room.command('a', { type: 'open', era: '1920', ...near('1920') }, 10), 'error').message, '게임 시작 전');
+  assert.equal(data(room.command('a', { type: 'start' }, 10), 'error').message, '게임 시작 전', 'students cannot send teacher commands');
   assert.equal(data(room.command('t', { type: 'start', minutes: 0 }, 10), 'error').message, '수업 시간은 1~90분');
   const start = room.command('t', { type: 'start', minutes: 5 }, 1000);
   assert.deepEqual(data(start, 'lesson', '*').lesson, { phase: 'playing', durationMs: 300000, left: 300000, event: null, opening: null });
@@ -379,7 +379,7 @@ test('teachers spectate live raids: start snapshot, moves, shocks, end, and mid-
 test('guardian trap: breaking the decoy fails and triggers a counter raid, or auto-steal when the owner is away', () => {
   const room = setup();
   assert.equal(room.profiles.get('ta').team, 'blue'); assert.equal(room.profiles.get('tb').team, 'red');
-  assert.equal(data(room.command('b', { type: 'trap', era: '1930' }, 0), 'error').message, '함정은 보존관만 설치할 수 있다.');
+  assert.equal(data(room.command('b', { type: 'trap', era: '1930' }, 0), 'error').message, '함정 설치는 보존관 전용');
   assert.equal(data(room.command('a', { type: 'trap', era: '1930' }, 0), 'me').me.trap, '1930');
   for (let i = 0; i < 5; i++) mission(room, 'b', '1920', 1000);
   room.command('b', { type: 'sabotage-start' }, 1000); room.sessions.get('b').pending = 'ta';
@@ -424,11 +424,11 @@ test('the guardians hold at most three trapped eras, one owner each', () => {
   const [g1, g2, g3, g4, g5] = [...room.sessions.values()].filter(s => s.profile.team === 'blue').map(s => s.id);
   const set = (id, era) => { const out = room.command(id, { type: 'trap', era }, 0); return data(out, 'error', id)?.message ?? data(out, 'me', id).me.trap; };
   assert.equal(set(g1, '1910'), '1910'); assert.equal(set(g2, '1920'), '1920');
-  assert.match(set(g3, '1910'), /이미 함정을 놓은 시대/); assert.equal(set(g3, '1930'), '1930');
-  assert.match(set(g4, '1940'), /3곳이 모두 찼다/); assert.equal(room.me(g4).trap, null);
+  assert.match(set(g3, '1910'), /함정이 있는 시대/); assert.equal(set(g3, '1930'), '1930');
+  assert.match(set(g4, '1940'), /3곳 모두 사용 중/); assert.equal(room.me(g4).trap, null);
   assert.equal(set(g1, '1950'), '1950', 'moving my own trap is allowed when the places are full');
   assert.equal(set(g2, null), null); assert.equal(set(g4, '1940'), '1940', 'a freed place can be taken');
-  assert.match(set(g5, '1980'), /3곳이 모두 찼다/);
+  assert.match(set(g5, '1980'), /3곳 모두 사용 중/);
   assert.deepEqual(room.me(g5).traps.map(t => t.era).sort(), ['1930', '1940', '1950']);
 });
 test('contamination alert: luddite bait (one try) lands in a guardian room, guardian cleanses once for a bigger reward', () => {
