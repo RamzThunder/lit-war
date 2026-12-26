@@ -1,5 +1,5 @@
-// Dev only: /?film=load|click|error|wait|film shows the screens around the opening film (not in production builds).
-const SHOWS = { load: '불러오는 중', click: '눌러서 보기', error: '재생 불가', wait: '모두 기다리는 중', film: '영상 재생' };
+// Dev only: /?film=lobby|tv|load|click|error|wait|film shows the screens around the opening film (not in production builds).
+const SHOWS = { lobby: '입장 대기', tv: 'TV 주목', load: '불러오는 중', click: '눌러서 보기', error: '재생 불가', wait: '모두 기다리는 중', film: '영상 재생' };
 export function previewFilm(state, preview) {
   const show = preview.get('film') || 'load', team = preview.get('team') === 'red' ? 'red' : 'blue', total = 30;
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.body });
@@ -17,6 +17,12 @@ export function previewFilm(state, preview) {
   if (show === 'error') HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('', 'NotSupportedError'));
   const opening = { id: 1, done: Number(preview.get('done') ?? 11), total, ready: false };
   Object.assign(state, { online: true, connected: true, name: '기록원', room: '연습', me: { ...state.me, team }, openingWatched: show === 'wait', openingId: 1, send() {}, lesson: { phase: 'opening', left: null, opening } });
+  if (show === 'lobby' || show === 'tv') {
+    const seats = Number(preview.get('seats') ?? 28), come = () => state.players.set(state.players.size, {});
+    state.name = preview.get('name') ?? '김하늘'; state.lesson = { phase: 'lobby', left: null, opening: null, ...(seats ? { seats } : {}), ...(show === 'tv' ? { prologue: { at: 1, on: true } } : {}) };
+    for (let i = 0; i < Number(preview.get('here') ?? 12); i++) come();
+    setInterval(() => { if (state.players.size < (seats || 35)) { come(); state.sessionChanged(); } }, 1500);
+  }
   state.finishOpening = () => { state.openingWatched = true; state.sessionChanged(); };
   state.sessionChanged();
   if (show === 'wait') setInterval(() => { if (opening.done < total) opening.done++; opening.ready = opening.done === total; state.sessionChanged(); }, 1200);

@@ -91,10 +91,11 @@
     </div>
   </div>
   <div id="results" class="results" hidden></div>
-  <div id="ending-film" class="ending-film" hidden>
-    <video id="ending-video" playsinline preload="auto"></video>
-    <button id="ending-play" type="button" hidden>엔딩 재생</button>
-    <p id="ending-error" hidden>엔딩 영상 재생 불가 · 교사 화면의 「결과 바로 공개」로 진행</p>
+  <!-- 공통 오프닝 · 엔딩 -->
+  <div id="film" class="tv-film" hidden>
+    <video id="film-video" playsinline preload="auto"></video>
+    <button id="film-play" type="button" hidden></button>
+    <p id="film-error" hidden></p>
   </div>
   <p id="conn" class="conn" hidden></p>
   <script type="module" src="/src/tv/tv.js"></script>

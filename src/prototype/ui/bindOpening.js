@@ -5,7 +5,9 @@ import guardian from '../../shared/cutins/guardian-attack.webp';
 import guardianDone from '../../shared/cutins/guardian-win.webp';
 import luddite from '../../shared/cutins/luddite-attack.webp';
 import ludditeDone from '../../shared/cutins/luddite-win.webp';
-// Team opening video. When the teacher starts the opening, every student plays their own
+// The screen before the game. Whoever comes in waits here with the rest of the class; while the classroom TV plays the
+// film for everybody it only points there.
+// Then the team opening video. When the teacher starts the opening, every student plays their own
 // team's film full screen; when it ends the server is told, and the student waits until the
 // teacher starts the game. The lesson timer does not run during this phase.
 // The film is downloaded in the background as soon as the student is in a room, so the
@@ -66,8 +68,8 @@ export function bindOpening(state, tutorial) {
     if (key === reported || state.openingWatched) return;
     reported = key; state.send({ type: 'opening-status', status, ...(pct != null ? { pct } : {}) });
   };
-  // ---- what is seen (opening.css): card, load, click, error, wait; film, back; '' under the tutorial ----
-  const TAG = { card: '오프닝 영상', load: '오프닝 영상', click: '오프닝 영상', error: '영상 재생 불가' };
+  // ---- what is seen (opening.css): lobby, tv; card, load, click, error, wait; film, back; '' under the tutorial ----
+  const TAG = { tv: '공통 오프닝', card: '오프닝 영상', load: '오프닝 영상', click: '오프닝 영상', error: '영상 재생 불가' };
   const inside = what => what === 'film' || what === 'back';
   function show(what) {
     const shown = root.dataset.show;
@@ -78,8 +80,9 @@ export function bindOpening(state, tutorial) {
     if (inside(what) && !still.matches) { mirror = setInterval(reflect, MIRROR_MS); setTimeout(() => { if (root.dataset.show === what) clearInterval(mirror); }, 3000); }
     if (inside(what) || !what) return;
     const done = what === 'wait';
-    $('.film-tag').textContent = done ? teamName(team) : TAG[what];
-    $('.film-words h2').textContent = done ? '준비 완료' : teamName(team);
+    $('.film-tag').textContent = TAG[what] ?? teamName(team);
+    $('.film-words h2').textContent = { lobby: '입장 완료', tv: '교실 TV 주목', wait: '준비 완료' }[what] ?? teamName(team);
+    if (what === 'tv') note.textContent = 'TV에서 영상 재생 중';
     $('.film-who').src = WHO[team][done ? 1 : 0];
     if (what === 'click') { act.textContent = '영상 보기'; tellLength(); }
     if (what === 'error') { act.textContent = '건너뛰기'; note.textContent = '조작 연습으로 바로 이동'; }
@@ -108,9 +111,18 @@ export function bindOpening(state, tutorial) {
     if (still.matches) gone(); else { root.classList.add('gone'); leaving = setTimeout(gone, 350); }
   }
   function showClass({ done = 0, total = 0, ready = false } = {}) {
+    count(done, total, '명 준비', ready, ready ? '곧 게임 시작' : '전원 준비 후 게임 시작');
+  }
+  // Only a class list says how many are still to come.
+  function showEntry({ seats = 0, prologue }) {
+    const here = state.players.size, all = seats > 0 && here >= seats;
+    $('.film-tag').textContent = `${teamName(team)} · ${state.name}`;
+    count(here, seats, '명 입장', all, prologue ? '곧 영상 시작' : all ? '전원 입장' : '시작 대기');
+  }
+  function count(done, total, unit, ready, say) {
     root.toggleAttribute('data-ready', ready);
-    $('.film-class b').textContent = done; $('.film-of').textContent = `/ ${total}명 준비`;
-    $('.film-class .film-say').textContent = ready ? '곧 게임 시작' : '전원 준비 후 게임 시작';
+    $('.film-class b').textContent = done; $('.film-of').textContent = total ? `/ ${total}${unit}` : unit;
+    $('.film-class .film-say').textContent = say;
     const pips = $('.film-pips');
     if (pips.childElementCount !== total) pips.replaceChildren(...Array.from({ length: total }, () => document.createElement('span')));
     [...pips.children].forEach((pip, i) => pip.classList.toggle('on', i < done));
@@ -123,7 +135,7 @@ export function bindOpening(state, tutorial) {
     report('tutorial');
     tutorial.start(() => { learning = false; state.finishOpening(); });
   };
-  const watching = () => on && !learning && !state.openingWatched;
+  const watching = () => on && state.lesson?.phase === 'opening' && !learning && !state.openingWatched;
   async function play() {
     try { await video.play(); }
     catch (error) {
@@ -156,11 +168,13 @@ export function bindOpening(state, tutorial) {
       const next = download(fileFor(side));
       if (next !== job) { job?.listeners.delete(showProgress); job = next; job.listeners.add(showProgress); }
     }
-    const active = lesson?.phase === 'opening' && Boolean(VIDEO[side]);
+    const active = lesson?.phase === 'opening' && Boolean(VIDEO[side]), lobby = lesson?.phase === 'lobby' && Boolean(VIDEO[side]);
     if (learning && (!active || tutorialId !== lesson?.opening?.id)) { learning = false; source = ''; tutorial.cancel(); }
-    if (!active) { if (!video.paused) video.pause(); source = ''; reported = ''; leave(); return; }
+    if (!active) { if (!video.paused) video.pause(); source = ''; reported = ''; }
+    if (!active && !lobby) { leave(); return; }
     team = side; root.classList.toggle('blue', team === 'blue'); root.classList.toggle('red', team === 'red');
     enter();
+    if (lobby) { video.hidden = true; show(lesson.prologue?.on ? 'tv' : 'lobby'); if (!lesson.prologue?.on) showEntry(lesson); return; }
     if (learning) return;
     video.hidden = Boolean(state.openingWatched);
     if (!state.openingWatched) {
@@ -178,6 +192,8 @@ export function bindOpening(state, tutorial) {
   video.addEventListener('loadedmetadata', tellLength);
   video.addEventListener('ended', () => setTimeout(finish, root.dataset.show === 'back' && !still.matches ? Math.max(0, BACK_MS - (performance.now() - since)) : 0));
   video.addEventListener('error', () => { if (watching() && source) { show('error'); report('error'); } });
+  // A wrong name is corrected at the door.
+  $('#opening-door').addEventListener('click', () => $('#open-join').click());
   act.addEventListener('click', () => { if (root.dataset.show === 'error') finish(); else play(); });
   state.events.addEventListener('lesson', render);
   state.subscribeSession(render);

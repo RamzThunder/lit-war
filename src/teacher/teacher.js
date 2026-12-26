@@ -20,7 +20,7 @@ if (params.has('tv')) location.replace(`/tv.html${params.get('room') ? `?room=${
 const room = createRoom();
 const { view } = room;
 const minutes = () => Number($('#minutes').value);
-const PHASE_LABEL = { free: '자유 진행', lobby: '시작 대기', opening: '오프닝 상영', playing: '진행 중', paused: '일시 정지', ended: '게임 종료' };
+const PHASE_LABEL = { free: '자유 진행', lobby: '시작 대기', opening: '진영별 영상', playing: '진행 중', paused: '일시 정지', ended: '게임 종료' };
 const ENDING_NAME = { guardian: '보존관 승리', luddite: '러다이트 승리', draw: '접전' };
 let spectator = null, spectatorLoading = null, menuTarget = null;
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
@@ -67,7 +67,10 @@ function renderLesson() {
   $('#phase').textContent = PHASE_LABEL[phase]; $('#phase').className = `tag ${phase}`;
   const idle = phase === 'lobby' || phase === 'ended' || phase === 'free' || phase === 'opening';
   const opening = phase === 'opening' ? view.lesson.opening : null;
-  $('#opening').hidden = !idle; $('#opening').disabled = false; label('#opening', opening ? '오프닝 다시 재생' : '오프닝 재생');
+  $('#opening').hidden = !idle; $('#opening').disabled = false; label('#opening', opening ? '처음부터 다시' : '진영별 영상');
+  const { prologue } = view.lesson, before = phase === 'lobby' || phase === 'opening';
+  $('#prologue').hidden = !before; label('#prologue', prologue?.on ? '영상 건너뛰기' : prologue ? '공통 오프닝 다시' : '공통 오프닝');
+  renderPrologue();
   $('#minutes-row').hidden = !idle; $('#start').hidden = !idle;
   $('#start').disabled = Boolean(opening && !opening.ready);
   $('#force-start').hidden = !opening || opening.ready;
@@ -78,7 +81,9 @@ function renderLesson() {
   const awaiting = phase === 'ended' && view.lesson.sealed;
   $('#ending').hidden = !awaiting; $('#reveal').hidden = !awaiting;
   label('#ending', view.ending ? '엔딩 다시 재생' : '엔딩 재생');
-  $('#start').classList.toggle('primary', !awaiting);  // one thing to do next
+  // One thing to do next: the film for everybody, the two sides' own, the game.
+  const next = awaiting ? '#ending' : phase !== 'lobby' ? '#start' : !prologue ? '#prologue' : prologue.on ? null : '#opening';
+  for (const button of ['#prologue', '#opening', '#start']) $(button).classList.toggle('primary', button === next);
   const seal = $('#seal-chip');
   seal.hidden = !view.lesson.sealed;
   seal.textContent = view.ending ? `TV에서 ${ENDING_NAME[view.ending.film]} 엔딩 재생 중` : awaiting ? 'TV·학생 화면 결과 비공개' : '마지막 30초 · 점수는 교사에게만 공개';
@@ -93,6 +98,23 @@ function renderLesson() {
 setInterval(() => { renderTimer(); renderRaidTimer(); }, 250);
 // Away durations tick live while someone is off the game tab.
 setInterval(() => { if (awayList(view).length) renderRoster(); }, 1000);
+
+// The film for everybody runs on the TV page, which may be shut or may still need its first click: after a moment
+// without a picture the console says so.
+const TV_WAIT_MS = 5000;
+let prologueAt = null, tvLate = false;
+function renderPrologue() {
+  const { prologue } = view.lesson, chip = $('#prologue-chip');
+  chip.hidden = !prologue?.on;
+  if (chip.hidden) { prologueAt = null; return; }
+  if (prologueAt !== prologue.at) {
+    const at = prologueAt = prologue.at; tvLate = false;
+    setTimeout(() => { if (prologueAt === at) { tvLate = true; renderPrologue(); } }, TV_WAIT_MS);
+  }
+  const lost = !prologue.playing && tvLate;
+  chip.textContent = prologue.playing ? 'TV에서 공통 오프닝 재생 중\n총 2분 24초' : lost ? 'TV에서 재생 안 됨\nTV 화면을 열고 한 번 클릭' : 'TV에서 공통 오프닝 준비 중';
+  chip.classList.toggle('alert', lost);
+}
 
 // Per-student opening status reported by each student's browser.
 const OPENING_TAG = { waiting: ['대기'], click: ['재생 버튼 대기', 'check'], playing: ['시청 중'], tutorial: ['튜토리얼 중'], done: ['준비 완료', 'good'], error: ['재생 오류', 'bad'] };
@@ -404,8 +426,14 @@ room.subscribe(async (type, detail) => {
 
 // ---- controls ------------------------------------------------------------------------
 $('#start').addEventListener('click', () => tell({ type: 'start', minutes: minutes() }));
+$('#prologue').addEventListener('click', async () => {
+  if (view.lesson?.prologue?.on) { tell({ type: 'prologue-end' }); return; }
+  if (view.lesson?.phase === 'opening' && !await ask('공통 오프닝', '학생 화면의 진영별 영상을 멈추고 교실 TV에서 재생\n진영별 영상은 끝난 뒤 처음부터 다시', '재생')) return;
+  tell({ type: 'prologue' });
+});
 $('#opening').addEventListener('click', async () => {
-  if (view.lesson?.phase === 'opening' && !await ask('오프닝 다시 재생', '모든 학생의 영상을 처음부터 재생', '재생')) return;
+  const again = view.lesson?.phase === 'opening', cut = view.lesson?.prologue?.on ? '교실 TV의 공통 오프닝은 중단\n' : '';
+  if (!await ask(again ? '진영별 영상 다시' : '진영별 영상', `${cut}모든 학생 화면에서 ${again ? '처음부터 다시 재생' : '자기 진영 영상과 튜토리얼 시작'}`, '재생')) return;
   if (!tell({ type: 'opening' })) return;
   $('#opening').disabled = true; label('#opening', '보내는 중…');
 });

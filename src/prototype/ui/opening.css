@@ -1,5 +1,6 @@
 /* The team's opening film (bindOpening.js) plays on a screen that hangs in the hall of the archive.
-   data-show says what is seen. The student's own side in front of the hall, with: card (only the name), load, click,
+   data-show says what is seen. The student's own side in front of the hall, with: lobby (who has come in so far), tv
+   (look at the classroom TV), card (only the name), load, click,
    error, wait. film: the side goes, the screen lights up and the view moves into it. back: out of it again, and the
    screen goes dark. '': the hall alone (the tutorial lies over it).
    --u is a hundredth of the height, or less where the window is narrow. */
@@ -78,7 +79,10 @@
 #opening-act:is(:hover,:focus-visible){outline:0;background:linear-gradient(180deg,#fff3c8,#ffd66a)}#opening-act:active{transform:translateY(2px)}
 [data-show=click] #opening-act::before{content:'';width:.72em;height:.86em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 .film-note{margin:calc(1.9*var(--u)) 0 0;font-size:max(14px,calc(2.3*var(--u)));font-weight:700;color:#c3d1db;text-shadow:0 1px 4px #000}
-.opening:not([data-show=load]) .film-load,.opening:not([data-show=wait]) .film-class,.opening:not(:is([data-show=click],[data-show=error])) :is(#opening-act,.film-note){display:none}
+.opening:not([data-show=load]) .film-load,.opening:not(:is([data-show=wait],[data-show=lobby])) .film-class,.opening:not(:is([data-show=click],[data-show=error])) #opening-act,.opening:not(:is([data-show=click],[data-show=error],[data-show=tv])) .film-note{display:none}
+.film-pips:empty,.opening[data-show=tv] .film-tip,.opening:not([data-show=lobby]) #opening-door{display:none}
+#opening-door{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));padding:9px 20px 10px;border:0;color:#d5e0e8;background:#0d1924d9;font:700 max(14px,calc(2.1*var(--u)))/1.1 var(--plain);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
+#opening-door:is(:hover,:focus-visible){outline:0;color:#fff;background:#345672}
 
 .film-tip{position:absolute;left:51%;right:4%;bottom:calc(5.5*var(--u));display:flex;align-items:center;gap:.8em;margin:0;font-size:max(14px,calc(2.2*var(--u)));font-weight:700;line-height:1.45;text-wrap:balance;color:#dbe6ee;text-shadow:0 1px 4px #000;word-break:keep-all}
 .film-tip b{flex:none;padding:.2em .7em .25em;font:800 .95em/1.1 var(--face);color:#231a05;background:var(--gold);text-shadow:none;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
@@ -96,7 +100,7 @@
   .red .film-who{height:88%}
   .film-words{left:24px;right:24px;top:55%;translate:none;max-width:none}
   .film-words h2{font-size:min(6.8dvh,13.6dvw);margin:14px 0 calc(3.4*var(--u))}
-  #opening-act{width:100%;justify-content:center}.film-note{width:100%;text-align:center}
+  #opening-act{width:100%;justify-content:center}.opening:not([data-show=tv]) .film-note{width:100%;text-align:center}
   .film-tip{left:24px;right:24px;bottom:max(24px,3.4dvh)}
   .film-class .film-line{flex-wrap:wrap}.film-class .film-say{font-size:max(14px,calc(2.1*var(--u)));white-space:nowrap}
 }

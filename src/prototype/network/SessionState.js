@@ -42,7 +42,7 @@ export class SessionState {
   }
   get snapshot() { return this.online ? structuredClone(this.remote) : this.local.snapshot; }
   // `gated` = the full-screen gate covers the game (see bindFocus).
-  get inputBlocked() { return (this.online && !this.connected) || Boolean(this.gated) || (this.online && this.lesson?.phase === 'ended'); }
+  get inputBlocked() { return (this.online && !this.connected) || Boolean(this.gated) || (this.online && ['lobby', 'opening', 'ended'].includes(this.lesson?.phase)); }
   subscribe(fn) { this.listeners.add(fn); fn(this.snapshot); return () => this.listeners.delete(fn); }
   publish() { for (const fn of this.listeners) fn(this.snapshot); }
   subscribeSession(fn) { this.sessionListeners.add(fn); fn(this); return () => this.sessionListeners.delete(fn); }

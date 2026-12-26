@@ -156,12 +156,12 @@ h1,h2,p{margin:0}
 .lobby:not([hidden])~.sound-off{left:56px;bottom:auto;top:32px;transform:none;padding:8px 22px;font-size:24px}
 .stage:has(.away-bar:not([hidden])) .lobby-door{bottom:76px}.stage:has(.away-bar:not([hidden])) .lobby .qr{width:482px;height:482px}
 .lobby .team .names span.away{background:var(--danger);color:#fff}
-/* 엔딩 상영 */
-.ending-film{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000}
-.ending-film[hidden]{display:none}
-.ending-film video{width:100%;height:100%;object-fit:contain;background:#000}
-.ending-film button{position:absolute;padding:26px 74px 30px 64px;border:0;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);font:800 54px/1.1 CutNote,'Pretendard Variable',sans-serif;clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);cursor:pointer}
-.ending-film p{position:absolute;bottom:48px;margin:0;padding:16px 28px;background:#000c;color:#fff;font:700 26px/1.4 var(--plain)}
+/* 공통 오프닝 · 엔딩 */
+.tv-film{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000}
+.tv-film[hidden]{display:none}
+.tv-film video{width:100%;height:100%;object-fit:contain;background:#000}
+.tv-film button{position:absolute;padding:26px 74px 30px 64px;border:0;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);font:800 54px/1.1 CutNote,'Pretendard Variable',sans-serif;clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);cursor:pointer}
+.tv-film p{position:absolute;bottom:48px;margin:0;padding:16px 28px;background:#000c;color:#fff;font:700 26px/1.4 var(--plain)}
 
 /* The cut-in of a raid (shared/cutin.js) lies over the whole raid screen. */
 #raid .cutin{--cut-cap:620px}

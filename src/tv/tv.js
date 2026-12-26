@@ -93,7 +93,7 @@ function renderLobby() {
   const opening = view.lesson?.phase === 'opening' ? view.lesson.opening : null;
   const here = view.roster.filter(p => p.online).length, all = view.names?.length, ready = Boolean(opening?.ready);
   $('#lobby-title').textContent = opening ? (ready ? '전원 준비 완료' : '영상 · 튜토리얼') : '입장 대기';
-  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : all && here >= all ? `${here} / ${all}명 입장 · 곧 오프닝 시작` : `${here}${all ? ` / ${all}` : ''}명 입장 · 입장 마감 후 오프닝 시작`;
+  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : view.lesson?.prologue ? `${here}${all ? ` / ${all}` : ''}명 입장 · 곧 진영별 영상 시작` : all && here >= all ? `${here} / ${all}명 입장 · 곧 오프닝 시작` : `${here}${all ? ` / ${all}` : ''}명 입장 · 입장 마감 후 오프닝 시작`;
   $('#lobby-state').classList.toggle('ready', ready);
   $('#lobby-state').style.setProperty('--done', opening?.total && !ready ? `${opening.done / opening.total * 100}%` : '0%');
   const names = new Set();
@@ -251,27 +251,38 @@ function renderRaidSide() {
   $('#raid-queue').textContent = others.length ? `다른 공격 ${others.length}건 진행 중 · ${others.map(r => `${r.attacker.name} → ${r.defender.name}`).join(', ')}` : '';
 }
 
-// ---- ending film -------------------------------------------------------------------------
-// One film per teacher press (`at`). When it finishes the TV asks the server to reveal.
-const film = $('#ending-video');
+// ---- films: the opening for everybody and the ending ---------------------------------------
+// One film per teacher press (`at`). The server is told when it is over (`done`): the lobby comes back, or the results.
+const film = $('#film-video');
 let filmAt = null, finishedAt = null;
-function tryPlayFilm() {
-  $('#ending-play').hidden = true;
-  film.play().catch(error => { if (error.name === 'NotAllowedError') $('#ending-play').hidden = false; });
+function wanted() {
+  const { ending, lesson } = view;
+  if (ending) return { at: ending.at, src: `/endings/${ending.film}.mp4`, done: 'reveal', play: '엔딩 재생', error: '엔딩 영상 재생 불가 · 교사 화면의 「결과 바로 공개」로 진행' };
+  if (lesson?.prologue?.on) return { at: lesson.prologue.at, src: '/openings/common.mp4', done: 'prologue-end', play: '오프닝 재생', error: '오프닝 영상 재생 불가 · 교사 화면의 「영상 건너뛰기」로 진행' };
+  return null;
 }
-function renderEnding() {
-  const { ending } = view;
-  if (!ending) { filmAt = null; finishedAt = null; film.pause(); film.removeAttribute('src'); film.load(); $('#ending-film').hidden = true; return; }
-  if (finishedAt === ending.at) { room.send({ type: 'reveal', at: ending.at }); return; }
-  if (filmAt === ending.at) return;
-  filmAt = ending.at;
-  $('#ending-error').hidden = true; $('#ending-film').hidden = false;
-  film.src = `/endings/${ending.film}.mp4`; film.currentTime = 0;
+function tryPlayFilm() {
+  $('#film-play').hidden = true;
+  film.play().catch(error => { if (error.name === 'NotAllowedError') $('#film-play').hidden = false; });
+}
+function renderFilm() {
+  const next = wanted();
+  if (!next) {
+    if (filmAt == null) return;
+    filmAt = null; finishedAt = null; film.pause(); film.removeAttribute('src'); film.load(); $('#film').hidden = true; return;
+  }
+  if (finishedAt === next.at) { room.send({ type: next.done, at: next.at }); return; }
+  if (filmAt === next.at) return;
+  filmAt = next.at;
+  $('#film-play').textContent = next.play; $('#film-error').textContent = next.error;
+  $('#film-error').hidden = true; $('#film').hidden = false;
+  film.src = next.src; film.currentTime = 0;
   tryPlayFilm();
 }
-film.addEventListener('ended', () => { finishedAt = filmAt; room.send({ type: 'reveal', at: filmAt }); });
-film.addEventListener('error', () => { if (filmAt != null) { $('#ending-play').hidden = true; $('#ending-error').hidden = false; } });
-$('#ending-play').addEventListener('click', tryPlayFilm);
+film.addEventListener('playing', () => { const { prologue } = view.lesson; if (prologue?.on && filmAt === prologue.at) room.send({ type: 'prologue-playing', at: filmAt }); });
+film.addEventListener('ended', () => { finishedAt = filmAt; renderFilm(); });
+film.addEventListener('error', () => { if (filmAt != null) { $('#film-play').hidden = true; $('#film-error').hidden = false; } });
+$('#film-play').addEventListener('click', tryPlayFilm);
 
 // The large figures of the end are fetched while the scores are hidden, so nobody waits for them on the big screen.
 const endFigures = Object.values(import.meta.glob(['../shared/endings/*-{wait,win,draw,tv}.webp', '!../shared/endings/luddite-draw.webp'], { eager: true, query: '?url', import: 'default' }));
@@ -283,10 +294,10 @@ room.subscribe(async (type, detail) => {
   soundtrack.on(type, detail);
   switch (type) {
     case 'status': $('#conn').textContent = detail.ok ? '' : detail.text; break;
-    case 'welcome': fetchEndFigures(); lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderEnding(); renderSoundOff(); resultShow.render(view.results, { animate: false }); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
+    case 'welcome': fetchEndFigures(); lastOwners = {}; flashedAt = {}; knownNames = null; renderAll(); renderAway(); renderFilm(); renderSoundOff(); resultShow.render(view.results, { animate: false }); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
     case 'results': resultShow.render(view.results); break;
-    case 'ending': renderEnding(); break;
-    case 'lesson': fetchEndFigures(); screen(); renderLobby(); renderBoard(); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
+    case 'ending': renderFilm(); break;
+    case 'lesson': fetchEndFigures(); renderFilm(); screen(); renderLobby(); renderBoard(); if (view.lesson?.phase === 'playing') cutIn.load(tvFaces); break;
     case 'sound': renderSoundOff(); break;
     case 'scores': case 'contam': renderBoard(); break;
     case 'roster': renderLobby(); renderBoard(); renderAway(); break;

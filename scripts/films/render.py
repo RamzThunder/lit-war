@@ -21,13 +21,15 @@ PUBLISH = {
     'guardian': ('output/endings/original/guardian-v7.mp4', 'output/endings/guardian.mp4'),
     'luddite': ('output/endings/original/luddite-v5.mp4', 'output/endings/luddite.mp4'),
     'draw': ('output/endings/original/draw-v4.mp4', 'output/endings/draw.mp4'),
-    'common': ('output/openings/common-v4/common-v4-sound.mp4', None),
+    'common': ('output/openings/common-v4/common-v4-sound.mp4', 'public/openings/common.mp4'),
     'opening_guardian': ('output/openings/guardian-v2/guardian-v2-sound.mp4', None),
     'opening_luddite': ('output/openings/luddite-v14/luddite-v14-sound.mp4', None),
 }
 # film: file name (without extension) the students' screens play
 STUDENT = {'opening_guardian': 'public/openings/guardian', 'opening_luddite': 'public/openings/luddite'}
 TV_LIMIT = 25 * 1024 * 1024  # Cloudflare refuses larger static files
+# The common opening is long and full of small pixels: at the endings' setting it would be far over the limit.
+TV_CODEC = {'common': ['-preset', 'medium', '-tune', 'animation', '-crf', '33', '-c:a', 'aac', '-b:a', '160k']}
 
 
 def scenes(film):
@@ -123,8 +125,8 @@ def publish(film, source):
     print('바꿈:', original)
     if tv:
         small = WORK / f'{film}-tv.mp4'
-        run('ffmpeg', '-v', 'error', '-y', '-i', source, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25',
-            '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', small)
+        run('ffmpeg', '-v', 'error', '-y', '-i', source, '-c:v', 'libx264', *TV_CODEC.get(film, ['-preset', 'veryfast', '-crf', '25', '-c:a', 'copy']),
+            '-pix_fmt', 'yuv420p', '-movflags', '+faststart', small)
         if small.stat().st_size > TV_LIMIT:
             raise SystemExit(f'{small}가 25MB를 넘어 교실 TV용으로 쓸 수 없습니다.')
         shutil.copy(small, ROOT / tv)

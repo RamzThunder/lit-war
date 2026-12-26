@@ -84,7 +84,7 @@ export function sceneOf({ lesson, ending, results, slide, raiding, left }) {
   if (!lesson || ending) return 'silent';
   if (results) return slide && slide !== 'stats' ? 'show' : 'silent';
   switch (lesson.phase) {
-    case 'lobby': case 'free': return 'lobby';
+    case 'lobby': case 'free': return lesson.prologue?.on ? 'silent' : 'lobby';
     case 'opening': return lesson.opening?.ready && lesson.opening.total ? 'lobby' : 'silent';
     case 'playing':
       if (lesson.sealed) return left <= COUNTDOWN_MS ? 'countdown' : 'sealed';
