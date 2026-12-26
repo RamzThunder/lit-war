@@ -2,6 +2,7 @@
 """The mark over the terminal where the next mission helps most: six badges painted on one sheet.
 
     python3 scripts/map/marks.py assets/map/mark-sheet-a.png
+    python3 scripts/map/marks.py --build assets/map/mark-sheet-a.png    # writes src/prototype/assets/way-marks.webp
 
 Checks the sheet, and shows the badges on the floor of the game at the size they have there, beside the ones drawn
 by code (assets/map/guide/mark-sheet.png). Exit code 1 if anything is off. See docs/ART-ORDER-MARK.md. (needs Pillow)
@@ -18,6 +19,7 @@ from assemble import cut_green
 ROWS, COLUMNS = ('blue', 'red'), ('attack', 'take', 'defend')
 GUIDE, FLOOR = ROOT / 'assets/map/guide/mark-sheet.png', ROOT / 'src/prototype/assets/server-floor.webp'
 OUT = ROOT / 'output/work/map-look'
+CELL = (168, 184)   # One badge in the picture of the game (src/prototype/scenes/waypoint.js), in the order of the sheet.
 GAME = 58   # How high a badge is on a Chromebook, in pixels.
 
 
@@ -70,5 +72,19 @@ def check(path):
     return good
 
 
+def build(path):
+    strip = Image.new('RGBA', (CELL[0] * len(COLUMNS), CELL[1] * len(ROWS)))
+    for (team, act), (picture, _) in badges(path)[0].items():
+        high = CELL[1] - 4
+        small = picture.resize((round(picture.width * high / picture.height), high), Image.LANCZOS)
+        strip.alpha_composite(small, (COLUMNS.index(act) * CELL[0] + (CELL[0] - small.width) // 2, ROWS.index(team) * CELL[1] + 2))
+    out = ROOT / 'src/prototype/assets/way-marks.webp'
+    strip.save(out, quality=88, method=6)
+    print(f'{out.relative_to(ROOT)}: {strip.width} x {strip.height}, {out.stat().st_size // 1024} KB')
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--build']:
+        build(Path(sys.argv[2]).resolve())
+        sys.exit(0)
     sys.exit(0 if sys.argv[1:] and all([check(Path(p).resolve()) for p in sys.argv[1:]]) else 1)

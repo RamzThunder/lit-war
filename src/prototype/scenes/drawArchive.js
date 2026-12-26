@@ -15,6 +15,7 @@ import archiveWalls from '../assets/archive-walls.webp';
 import restorationConsole from '../assets/restoration-console.webp';
 import barricade from '../assets/barricade.webp';
 import trap from '../assets/trap.webp';
+import wayMarks from '../assets/way-marks.webp';
 
 export function preloadArchive(scene) {
   scene.load.image('server-floor', serverFloor);
@@ -26,6 +27,7 @@ export function preloadArchive(scene) {
   scene.load.image('drive-case', driveCase);
   scene.load.image('barricade', barricade);
   scene.load.image('trap', trap);
+  scene.load.image('way-marks', wayMarks);
 }
 
 // What a console throws on the floor: working, broken or holding a contaminated record.

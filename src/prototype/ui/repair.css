@@ -1,0 +1,133 @@
+/* The repair window (bindRepair.js): the blocked passage or the broken terminal over the whole screen.
+   The paintings are 1536 wide (scripts/map/repair.py). --u: one of their dots on this screen; --down: where their upper
+   edge lies. What stands on them is placed in the same dots, so a bar sits in its brackets and a fuse in its bay. */
+#repair.fix{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--gold:#ffd46b;--on:#7ff0cd;
+  --u:min(100vw/1536,100dvh/864);--spare:calc((100dvh - 864*var(--u))*.4);--k:min(100vw/1180,100dvh/864);--down:calc(34*var(--u) + var(--spare));
+  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;background:#05080b;font-family:var(--plain)}
+#repair.fix[data-kind=broken]{--down:calc(-34*var(--u) + var(--spare))}
+.fix[open]{animation:aim-in .16s ease-out}
+.fix :is(p,ol,h3){margin:0}
+.fix-picture{position:absolute;left:50%;top:var(--down);width:calc(1536*var(--u));height:calc(1024*var(--u));translate:-50%;-webkit-mask:linear-gradient(180deg,transparent 0,#000 6%,#000 90%,transparent),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent);mask:linear-gradient(180deg,transparent 0,#000 6%,#000 90%,transparent),linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.fix-picture img{position:absolute;inset:0;width:100%;height:100%}
+.fix-picture img+img{opacity:0;transition:opacity .5s .15s}.fix.done .fix-picture img+img{opacity:1}
+/* Words on top stay readable whatever the painting has there. */
+.fix::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:calc(170*var(--k) + var(--spare));background:linear-gradient(180deg,#05080bf2 40%,transparent);pointer-events:none}
+
+/* Time and score, as on the HUD */
+.fix .mission-strip{position:absolute;z-index:2;left:24px;top:16px;display:flex;flex-wrap:nowrap;align-items:center;gap:14px;width:auto;max-width:min(33vw,480px);height:42px;padding:0;overflow:visible;background:none;box-shadow:none;font-size:15px;font-weight:600;color:#c4d0da;white-space:nowrap}
+.fix .strip-clock .strip-label{display:none}
+.fix .strip-time{font:800 29px/1 var(--face);color:#fff}
+.fix .strip-line{display:flex;flex:none}
+.fix .strip-line>:first-child{flex:none;order:0}
+.fix .strip-score b{font:800 19px/1 var(--face)}
+.fix .strip-next{display:none}
+.fix .strip-say:not(:empty){flex:0 1 auto;padding:7px 14px;white-space:normal;line-height:1.3;color:#fff;background:#0b1119e6;border-left:3px solid #8fa3b5}
+.fix .mission-strip.alert .strip-clock{animation:none}.fix .mission-strip.alert .strip-time{color:var(--gold)}.fix .mission-strip.alert .strip-say{border-color:var(--gold)}
+.fix .mission-strip.good .strip-say{border-color:#6fd3ae}.fix .mission-strip.warn .strip-say{border-color:#f0c65d}.fix .mission-strip.bad .strip-say{border-color:#ff6f61}
+
+.fix-head{position:absolute;z-index:2;left:0;right:0;top:calc(18*var(--u) + var(--spare)*.8);display:grid;justify-items:center;gap:calc(9*var(--k));pointer-events:none}
+.fix .fix-tag{padding:calc(5*var(--k)) calc(17*var(--k)) calc(6*var(--k));font:800 max(14px,calc(19*var(--k)))/1.1 var(--face);color:#231a05;background:var(--gold);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.fix .mission-task{display:block;padding:0;border:0;background:none;text-align:center}
+.fix .mission-task[hidden]{display:block!important;visibility:hidden}   /* The picture below stays where it is. */
+.fix .task-say{font:800 max(24px,calc(45*var(--k)))/1.15 var(--face);color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000;outline:0}
+.fix .task-say em{font-style:normal;color:var(--gold)}
+.fix .task-steps{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ── The bars of the passage: only the plate in their middle is stretched ── */
+.fix-track{position:absolute;z-index:2;left:50%;translate:-50%;display:grid;padding:0;list-style:none}
+.fix-track li{position:relative;z-index:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:#aebbc6;font-weight:600;text-align:center;text-shadow:0 1px 4px #000}
+.fix-track b,.fix-track strong{font-family:var(--face);font-weight:800;line-height:1}
+.fix-track .next,.fix-track .next b{color:var(--gold)}
+.fix-track .on{color:#fff}.fix-track strong{color:var(--on)}
+[data-kind=barricade] .fix-track{--bar:calc(137*var(--u));--end:calc(var(--bar)*.847);top:calc(var(--down) + 185*var(--u));width:calc(1164*var(--u))}
+[data-kind=barricade] li{height:var(--bar);margin-bottom:calc(var(--bar)*-.058);padding-block:calc(var(--bar)*.09) 0;gap:.55em;padding-inline:var(--end);font-size:calc(30*var(--u))}
+[data-kind=barricade] li::before{content:'';position:absolute;z-index:-1;inset:0;border:0 solid transparent;border-width:0 var(--end);border-image:url('../assets/repair/bar-shut.webp') 0 232 fill/0 var(--end)}
+[data-kind=barricade] .on::before{border-image-source:url('../assets/repair/bar-open.webp')}
+[data-kind=barricade] li :is(b,strong){font-size:1.5em}
+[data-kind=barricade] .next::after{content:'';position:absolute;inset:31% calc(var(--end) + .5em) 22%;border:2px solid var(--gold);background:#ffd46b14}
+/* All of them open: they swing away and leave the way free. Only what was found out still stands there. */
+[data-kind=barricade].done li::before{animation:fix-away .4s calc(.55s + var(--i,0)*.09s) ease-in both}
+[data-kind=barricade] li:nth-child(2){--i:1}[data-kind=barricade] li:nth-child(3){--i:2}
+@keyframes fix-away{to{opacity:0;transform:translateY(calc(var(--bar)*.5)) scaleY(.7)}}
+
+/* ── The fuses of the terminal ── */
+[data-kind=broken] .fix-track{--fuse:calc(290*var(--u));top:calc(var(--down) + 529*var(--u));grid-template-columns:repeat(4,var(--fuse));gap:calc(12*var(--u))}
+[data-kind=broken] li{width:var(--fuse);height:calc(var(--fuse)*.45);flex-direction:column;gap:.2em;padding:calc(var(--fuse)*.05) calc(var(--fuse)*.2);background:url('../assets/repair/fuse-dead.webp') center/100% 100% no-repeat;font-size:calc(var(--fuse)*.066);line-height:1.2;word-break:keep-all}
+[data-kind=broken] .on{background-image:url('../assets/repair/fuse-live.webp')}
+[data-kind=broken] li :is(b,strong){font-size:2em}[data-kind=broken] li strong{color:#fff}
+[data-kind=broken] .long{font-size:.92em}
+[data-kind=broken] .next::after{content:'';position:absolute;inset:15% 19.5%;border:2px solid var(--gold);border-radius:calc(var(--fuse)*.025);background:#ffd46b12}
+.fix-track .just{animation:fix-just .3s ease-out}
+@keyframes fix-just{from{transform:translateY(calc(-8*var(--u)));filter:brightness(1.7)}}
+
+/* ── The cards, what is said about them, and the end ── */
+.fix-low{position:absolute;z-index:2;inset:calc(var(--down) + 590*var(--u)) 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14*var(--k));padding-bottom:calc(8*var(--k))}
+[data-kind=broken] .fix-low{top:calc(var(--down) + 686*var(--u))}
+.fix-cards{display:flex;justify-content:center;gap:calc(20*var(--k))}
+.fix-cards button{display:grid;place-content:center;gap:.25em;width:calc(248*var(--k));height:calc(136*var(--k));padding:0 calc(20*var(--k));border:0;color:#2c2318;background:url('../assets/instruments/manuscript-card.webp') center/100% 100%;filter:drop-shadow(0 calc(6*var(--k)) calc(10*var(--k)) #000c);font:700 calc(25*var(--k))/1.3 var(--plain);word-break:keep-all;text-wrap:balance;cursor:pointer;transition:translate .12s,filter .12s}
+.fix-cards small{font-size:.74em;font-weight:600;color:#6b5031}
+.fix-cards .long{font-size:.86em}
+.fix-cards button:enabled:is(:hover,:focus-visible){outline:0;translate:0 calc(-6*var(--k));filter:drop-shadow(0 0 calc(9*var(--k)) #ffc540)}
+.fix-cards button:disabled{visibility:hidden}
+.fix .fix-say{min-height:1.4em;font-size:max(15px,calc(22*var(--k)));font-weight:600;line-height:1.4;color:#d5e0e8;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000}
+.fix .fix-say.wrong{color:#ffb27a}
+.fix-end{display:grid;justify-items:center;gap:calc(20*var(--k))}
+.fix .fix-verdict{font:800 calc(92*var(--k))/1.05 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;color:var(--gold);text-shadow:0 .04em .14em #000,0 0 .3em #0009}
+#repair-done{height:max(46px,calc(62*var(--k)));padding:0 calc(46*var(--k));border:0;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);font:800 max(17px,calc(25*var(--k)))/1 var(--face);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);cursor:pointer}
+#repair-done:is(:hover,:focus-visible){outline:0;background:linear-gradient(180deg,#fff3c8,#ffd66a)}
+
+/* ── Upright phones and tablets: the painting is nearer, the fuses stand two by two, the cards too ── */
+@media(max-width:900px) and (orientation:portrait){
+  #repair.fix{--k:min(100vw/390,100dvh/700);--u:calc(100vw/960);--spare:0px;--down:calc(118*var(--k) - 154*var(--u))}
+  #repair.fix[data-kind=broken]{--u:calc(100vw/1330);--down:calc(118*var(--k) - 100*var(--u))}
+  .fix-picture{-webkit-mask:linear-gradient(180deg,transparent 0,#000 6%,#000 70%,transparent);mask:linear-gradient(180deg,transparent 0,#000 6%,#000 70%,transparent)}
+  .fix::before{height:calc(140*var(--k))}
+  .fix .mission-strip{left:calc(14*var(--k));top:10px;max-width:calc(100vw - 130px);gap:10px;font-size:max(13px,calc(11*var(--k)))}
+  .fix .strip-time{font-size:max(23px,calc(19*var(--k)))}.fix .strip-score b{font-size:1.25em}
+  .fix .strip-say:not(:empty){padding:5px 10px;font-size:12.5px;line-height:1.25}
+  .fix .aim-close{right:10px;top:12px;height:38px;padding:0 16px}
+  .fix-head{top:calc(16*var(--k) + 42px);gap:calc(5*var(--k))}
+  .fix .fix-tag{padding:calc(4*var(--k)) calc(12*var(--k)) calc(5*var(--k));font-size:calc(13*var(--k))}
+  .fix .task-say{font-size:calc(26*var(--k))}
+  /* The ends of the bars reach into the walls, so that the plate has room for a title. */
+  [data-kind=barricade] .fix-track{--bar:calc(82*var(--k));--end:calc(var(--bar)*.847);top:calc(134*var(--k));width:calc(100vw + var(--bar)*.62)}
+  [data-kind=barricade] li{flex-direction:column;gap:calc(2*var(--k));font-size:calc(14*var(--k));line-height:1.15}
+  [data-kind=barricade] li:not(.on){flex-direction:row;gap:.5em;font-size:calc(16*var(--k))}
+  [data-kind=barricade] li :is(b,strong){font-size:1.45em}
+  [data-kind=barricade].done li{font-size:calc(16*var(--k))}
+  [data-kind=broken] .fix-track{--fuse:calc(178*var(--k));top:calc(var(--down) + 505*var(--u));grid-template-columns:repeat(2,var(--fuse));gap:calc(4*var(--k)) calc(6*var(--k))}
+  [data-kind=broken] li{font-size:calc(var(--fuse)*.073)}[data-kind=broken] li :is(b,strong){font-size:1.75em}
+  .fix-low,[data-kind=broken] .fix-low{top:calc(384*var(--k));justify-content:flex-start;gap:calc(12*var(--k));padding:calc(14*var(--k)) 0 0}
+  [data-kind=broken] .fix-low{top:calc(var(--down) + 505*var(--u) + 164*var(--k))}
+  .fix-cards{display:grid;grid-template-columns:repeat(2,auto);gap:calc(8*var(--k)) calc(10*var(--k))}
+  .fix-cards button{width:calc(172*var(--k));height:calc(94*var(--k));padding:0 calc(12*var(--k));font-size:calc(17.5*var(--k))}
+  .fix .fix-say{padding-inline:16px;font-size:calc(15*var(--k))}
+  .fix-end{margin-top:calc(26*var(--k));gap:calc(18*var(--k))}
+  .fix .fix-verdict{font-size:calc(58*var(--k))}
+  #repair-done{height:calc(54*var(--k));padding:0 calc(36*var(--k));font-size:calc(19*var(--k))}
+}
+/* Phones on their side: the painting on the left, the cards beside it */
+@media(max-height:480px){
+  #repair.fix{--k:min(100vw/800,100dvh/372);--w:calc(496*var(--k));--u:calc(var(--w)/960);--spare:0px;--down:calc(72*var(--k) - 154*var(--u))}
+  #repair.fix[data-kind=broken]{--u:calc(var(--w)/1330);--down:calc(36*var(--k) - 100*var(--u))}
+  .fix-picture{left:calc(var(--w)/2);-webkit-mask:linear-gradient(90deg,#000 calc(50% + var(--w)*.4),transparent calc(50% + var(--w)*.56));mask:linear-gradient(90deg,#000 calc(50% + var(--w)*.4),transparent calc(50% + var(--w)*.56));-webkit-mask-composite:initial;mask-composite:initial}
+  .fix::before{height:calc(84*var(--k))}
+  .fix .mission-strip{left:auto;right:112px;top:8px;height:36px;max-width:calc(100vw - var(--w) - 118px);gap:9px;font-size:12px}
+  .fix .strip-time{font-size:20px}.fix .strip-score b{font-size:14px}.fix .strip-say:not(:empty){padding:3px 9px;font-size:11.5px;line-height:1.2}
+  .fix .aim-close{right:10px;top:8px;height:36px;padding:0 14px}
+  .fix-head{right:auto;left:14px;top:10px;display:flex;align-items:center;gap:10px}
+  .fix .fix-tag{padding:4px 11px 5px;font-size:13px}.fix .task-say{font-size:calc(22*var(--k));white-space:nowrap}
+  .fix-track{left:calc(var(--w)/2)}
+  [data-kind=barricade] .fix-track{--bar:calc(86*var(--k));--end:calc(var(--bar)*.847);top:calc(88*var(--k));width:calc(var(--w) + var(--bar)*.3)}
+  [data-kind=barricade] li{font-size:calc(15*var(--k))}
+  [data-kind=broken] .fix-track{--fuse:calc(188*var(--k));top:calc(var(--down) + 500*var(--u));grid-template-columns:repeat(2,var(--fuse));gap:calc(2*var(--k)) calc(8*var(--k))}
+  [data-kind=broken] li{font-size:calc(var(--fuse)*.07)}[data-kind=broken] li :is(b,strong){font-size:1.8em}
+  .fix-low,[data-kind=broken] .fix-low{inset:52px 10px 8px calc(var(--w) + 14*var(--k));gap:calc(10*var(--k));padding:0}
+  .fix-cards{display:grid;grid-template-columns:repeat(2,auto);gap:calc(8*var(--k))}
+  .fix-cards button{width:calc(136*var(--k));height:calc(92*var(--k));padding:0 calc(10*var(--k));font-size:calc(15.5*var(--k))}
+  .fix .fix-say{font-size:calc(14*var(--k))}
+  .fix .fix-verdict{font-size:calc(50*var(--k))}
+  #repair-done{height:calc(46*var(--k));padding:0 calc(26*var(--k));font-size:calc(17*var(--k))}
+}
+@media(hover:none){.fix-cards button:enabled:hover:not(:active,:focus-visible){translate:none;filter:drop-shadow(0 calc(6*var(--k)) calc(10*var(--k)) #000c)}}
+@media(prefers-reduced-motion:reduce){.fix[open],.fix-track .just{animation:none}[data-kind=barricade].done li::before{animation:none;opacity:0}.fix-picture img+img,.fix-cards button{transition:none}}

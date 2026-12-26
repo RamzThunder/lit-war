@@ -21,7 +21,7 @@ function list(current) {
 export function previewGames(state, params) {
   const local = state.local, asked = params.get('game') === 'all' ? Object.keys(MISSION_LABEL) : params.get('game').split(',');
   const era = params.get('era') ?? ERAS[Math.floor(Math.random() * ERAS.length)], types = asked.filter(type => MISSION_POOL.includes(type));
-  if (innerWidth > 1330) for (const dialog of document.querySelectorAll('#terminal, #repair')) dialog.append(list(asked[0]));
+  if (innerWidth > 1330) document.querySelector('#terminal').append(list(asked[0]));
   if (REPAIRS[asked[0]]) {
     local.addSabotage({ kind: asked[0], era, until: Infinity });
     state.pickRepair = id => { if (local.pickRepair(id) === 'incorrect') state.emit('wrong'); };

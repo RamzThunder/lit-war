@@ -2,7 +2,7 @@ import './voice.css';
 import { SPEAKERS, STEPS } from './lines.js';
 // The box somebody talks from: a face, who it is, what is said and, under it, what has to be done. The words come one
 // after the other, as they are spoken, but the box has its full size from the start and a reader gets them at once.
-// `small`: only the words, for the mission window.
+// `small`: only the words, for the mission window. `radio`: during a lesson (prototype/ui/bindRadio.js), with no steps.
 const LETTER_MS = 26, LINE_MS = 1500;   // A long line is spoken faster rather than longer.
 // How long the words stay where the box hides too much: in a chase, and on a small phone. The order stays.
 const CHASE_MS = 4500, SHORT_MS = 9000;
@@ -13,18 +13,18 @@ const withKeys = text => text.split(/(\[[^\]]+\]|「[^」]+」)/).filter(Boolean
   .map(part => part[0] === '[' ? el('kbd', '', part.slice(1, -1)) : part[0] === '「' ? el('b', '', part.slice(1, -1)) : part);
 const plainKeys = text => text.replace(/[[\]]/g, ' ').replace(/[「」]/g, "'").replace(/\s+/g, ' ').trim();
 
-export function createVoice(team, { small = false } = {}) {
+export function createVoice(team, { small = false, radio = false } = {}) {
   const { name, line, order } = SPEAKERS[team], still = matchMedia('(prefers-reduced-motion: reduce)'), short = matchMedia('(max-height: 480px), (max-width: 600px) and (max-height: 700px)');
   const said = el('span'), rest = el('span', 'voice-rest'), words = el('p', 'voice-words', said, rest);
   const wave = el('span', 'voice-wave', ...many(team === 'red' ? 22 : 5, i => { const bar = el('span'); bar.style.setProperty('--i', i); bar.style.setProperty('--h', .35 + i * 7 % 10 * .065); return bar; }));
   const face = el('span', 'voice-face', el('span', 'voice-mark'));
   const pips = el('span', 'voice-steps', ...many(STEPS, () => el('span')));
-  const who = el('p', 'voice-who', el('b', '', name), el('span', '', line), wave, ...(small ? [] : [pips]));
+  const who = el('p', 'voice-who', el('b', '', name), el('span', '', line), wave, ...(small || radio ? [] : [pips]));
   const card = el('div', 'voice-card', face, el('div', 'voice-body', who, words));
   const root = el(small ? 'div' : 'aside', `voice ${team}${small ? ' small' : ''}`, card);
   const task = el('p', 'voice-task'), read = el('p', 'voice-read');
   for (const part of small ? [who, face] : [who, face, words, task]) part.setAttribute('aria-hidden', 'true');
-  if (!small) { root.setAttribute('aria-label', '훈련 안내'); read.setAttribute('role', 'status'); root.append(task, read); }
+  if (!small) { root.setAttribute('aria-label', radio ? line : '훈련 안내'); read.setAttribute('role', 'status'); root.append(task, read); }
 
   let text = '', from = 0, frame = 0, quiet = 0;
   const show = count => { said.textContent = text.slice(0, count); rest.textContent = text.slice(count); };

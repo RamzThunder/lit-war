@@ -34,7 +34,7 @@ export class SessionState {
     this.openingId = lesson?.opening?.id;
     if (lesson?.phase !== 'ended') { this.results = null; this.mine = null; }
     this.emit('lesson', this.lesson);
-    if (announce && lesson && previous === 'playing' && lesson.phase === 'playing' && lesson.sealed && !wasSealed) this.notice('마지막 30초 · 점수 비공개, 미션 점수는 계속 반영', 'warn', { tag: '마감' });
+    if (announce && lesson && previous === 'playing' && lesson.phase === 'playing' && lesson.sealed && !wasSealed) this.notice('마지막 30초 · 점수 비공개, 미션 점수는 계속 반영', 'warn', { tag: '마감', cut: true });
     if (!announce || !lesson || previous === lesson.phase) return;
     const text = { playing: ['게임 시작', 'good'], paused: ['게임 일시 정지', 'warn'], lobby: ['시작 대기', 'info'] }[lesson.phase];
     if (lesson.phase !== 'playing' && this.remote.terminalOpen) { this.remote.terminalOpen = false; this.remote.round = null; this.publish(); }
@@ -50,10 +50,11 @@ export class SessionState {
   emit(type, detail = {}) { this.events.dispatchEvent(new CustomEvent(type, { detail })); }
   // Something to say in words. bindNews.js decides where, bindStrip.js while a mission window is open.
   //   strip: what the one-line strip of that window says instead, or false when the window shows the news itself.
-  //   tag: a word in front of the text.   cut: a cut-in tells the same, so the room needs no words for it.
+  //   tag: a word in front of the text.   cut: a cut-in tells the same, or somebody speaks of it (bindRadio.js), so the
+  //   room needs no words for it.
   notice(message, tone = 'info', { strip = message, tag, cut = false } = {}) { this.emit('notice', { message, tone, strip, tag, cut }); }
   // The same news twice over: `event` for a cut-in, `message` for everywhere the cut-in cannot go.
-  tell(type, event, message, tone, options) { this.emit(type, event); this.notice(message, tone, { ...options, cut: Boolean(cutFor(type, event, { team: this.me?.team })) }); }
+  tell(type, event, message, tone, options) { this.emit(type, event); this.notice(message, tone, { ...options, cut: Boolean(options?.cut || cutFor(type, event, { team: this.me?.team })) }); }
   send(message) { if (this.connected && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
   // Team points while online; personal progress in solo practice.
   get board() {
@@ -199,7 +200,7 @@ export class SessionState {
           this.raid = null;
           const won = event.role === 'attacker', points = event.stolen ? ` · ${event.stolen}점 ${won ? '획득' : '감점'}` : '';
           const [text, tone] = event.reason ? [event.reason, 'warn'] : event.shocks ? [`감전 ${event.shocks}회${points}`, won ? 'good' : 'bad'] : won ? ['감전 0회', 'info'] : ['회피 성공', 'good'];
-          this.tell('raid-end', event, text, tone, { tag: '침입 종료' });
+          this.tell('raid-end', event, text, tone, { tag: '침입 종료', cut: won && !event.reason && !event.shocks });
           break;
         }
         case 'sabotage-target': this.sabotageTarget = { ...event, sabotages: localize(event.sabotages) }; this.emit('sabotage-target', this.sabotageTarget); break;

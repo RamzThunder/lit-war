@@ -2,33 +2,17 @@ import Phaser from 'phaser';
 import { density } from './sharpCanvas.js';
 import { terminalFor, map } from '../map.js';
 import { TEAM, canvasArt, font, slanted } from './lettering.js';
+import { NAME_HEIGHT } from '../assets/createTextures.js';
 // The mark over the terminal where the next mission helps most: a pin with a sign for what to do there, and a plate
-// with that in a word and the era. Out of sight it waits at the edge of the screen, points there and says how far.
+// with that in a word. Out of sight it waits at the edge of the screen, points there and says which era and how far.
 const DOTS = 7;            // Dots of the painted pictures for one unit of the world.
 const UNITS_PER_METRE = 28; // A figure is 45 units high.
-const PIN = { width: 24, height: 30, middle: 13 }, PLATE = { width: 76, height: 16 }, BOX = { width: 84, height: 56 };
+const PIN = { width: 28, height: 35, middle: 15 }, PLATE = { width: 76, height: 16 }, BOX = { width: 84, height: 56 };
 
 const line = (ctx, colour, width, points) => { ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); };
-// The signs, in a box of 24 × 24. `ground` parts what crosses.
-const SIGNS = {
-  attack(ctx, ink, ground) {
-    for (const flip of [false, true]) {
-      ctx.save(); if (flip) { ctx.translate(24, 0); ctx.scale(-1, 1); }
-      ctx.lineCap = 'butt';
-      if (flip) line(ctx, ground, 5.4, [[3, 3], [16, 16]]);
-      line(ctx, ink, 2.9, [[5, 5], [15.6, 15.6]]);
-      ctx.fillStyle = ink; ctx.beginPath(); ctx.moveTo(2.4, 2.4); ctx.lineTo(7.2, 4.6); ctx.lineTo(4.6, 7.2); ctx.fill();
-      line(ctx, ink, 2.3, [[12, 18.4], [18.4, 12]]); line(ctx, ink, 2.9, [[16.4, 16.4], [20.6, 20.6]]);
-      ctx.restore();
-    }
-  },
-  defend(ctx, ink) {
-    ctx.fillStyle = ink; ctx.fill(new Path2D('M12 1.8 20.5 5v6.2c0 5.4-3.5 9-8.5 11-5-2-8.5-5.6-8.5-11V5z'));
-    ctx.globalAlpha = .28; ctx.fillStyle = '#000'; ctx.fill(new Path2D('M12 4.6 18 6.9v4.3c0 3.9-2.4 6.5-6 8.2z')); ctx.globalAlpha = 1;
-  },
-  take(ctx, ink) { ctx.fillStyle = ink; ctx.fill(new Path2D('M4.5 2h2.6v20H4.5zM8.3 3.2h12.2l-3.6 4.7 3.6 4.7H8.3z')); },
-};
-const hexagon = (cx, cy, r, tip = 0) => { const w = r * .9, p = new Path2D(); p.moveTo(cx, cy - r); p.lineTo(cx + w, cy - r * .5); p.lineTo(cx + w, cy + r * .5); p.lineTo(cx + (tip ? 4 : 0), cy + (tip ? r * .82 : r)); if (tip) { p.lineTo(cx, cy + r + tip); p.lineTo(cx - 4, cy + r * .82); } p.lineTo(cx - w, cy + r * .5); p.lineTo(cx - w, cy - r * .5); p.closePath(); return p; };
+// The painted badges: a picture of three by two (scripts/map/marks.py --build).
+const BADGE = { width: 168, height: 184, high: 26, acts: ['attack', 'take', 'defend'], teams: ['blue', 'red'] };
+const RIM = { blue: '#efe2c8', red: '#6d6a68' };   // Of the metal around them, for the point under a badge that stands over its place.
 
 export function createWaypoint(scene) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,7 +44,7 @@ export function createWaypoint(scene) {
   let taken = null, thumbs = null, measured = 0;
   const measure = time => {
     if (time - measured < 150) return taken; measured = time;
-    const boxes = [...news?.children ?? []].map(child => child.getBoundingClientRect()).filter(b => b.width && b.height), from = news?.parentElement.getBoundingClientRect();
+    const boxes = [...news?.children ?? []].map(child => child.getBoundingClientRect()).filter(b => b.width && b.height && b.top < innerHeight / 2), from = news?.parentElement.getBoundingClientRect(); // A voice may stand at the foot of the screen.
     thumbs = stick?.offsetParent ? { left: stick.getBoundingClientRect().right - from.left + 8, right: from.right - knob.getBoundingClientRect().left + 8, top: stick.getBoundingClientRect().top - from.top } : null;
     return taken = boxes.length ? { half: Math.max(...boxes.map(b => b.width)) / 2, bottom: Math.max(...boxes.map(b => b.bottom)) - from.top } : null;
   };
@@ -68,17 +52,13 @@ export function createWaypoint(scene) {
 
   const paintPin = (act, team, tip) => {
     const key = [act, team, tip].join(); if (key === pinKey) return; pinKey = key;
-    const c = TEAM[team], cx = PIN.width / 2, cy = PIN.middle;
+    const cx = PIN.width / 2, cy = PIN.middle, half = BADGE.high / 2, wide = BADGE.high * BADGE.width / BADGE.height;
     pinArt.paint(ctx => {
-      ctx.shadowColor = '#000b'; ctx.shadowBlur = 1.6 * DOTS; ctx.shadowOffsetY = .6 * DOTS;
-      ctx.fillStyle = '#0a1018'; ctx.fill(hexagon(cx, cy, 11.4, tip ? 4.6 : 0)); ctx.shadowColor = 'transparent';
-      ctx.fillStyle = '#fff'; ctx.fill(hexagon(cx, cy, 10.5, tip ? 3.6 : 0));
-      const fill = ctx.createLinearGradient(0, cy - 9.3, 0, cy + 9.3); fill.addColorStop(0, c.light); fill.addColorStop(1, c.deep);
-      ctx.fillStyle = fill; ctx.fill(hexagon(cx, cy, 9.3));
-      ctx.save(); ctx.clip(hexagon(cx, cy, 9.3)); ctx.fillStyle = '#ffffff30'; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 12); ctx.lineTo(cx + 5, cy - 12); ctx.lineTo(cx - 6, cy + 12); ctx.lineTo(cx - 12, cy + 12); ctx.fill(); ctx.restore();
-      ctx.save(); ctx.translate(cx - 6.1, cy - 6.1); ctx.scale(12.2 / 24, 12.2 / 24);
-      SIGNS[act](ctx, '#fff', c.deep);
-      ctx.restore();
+      ctx.imageSmoothingQuality = 'high'; ctx.shadowColor = '#000b'; ctx.shadowBlur = 1.6 * DOTS; ctx.shadowOffsetY = .6 * DOTS;
+      if (tip) for (const [colour, w, down] of [['#0a1018', 5.6, 5], [RIM[team], 4.2, 3.2]]) {
+        ctx.fillStyle = colour; ctx.beginPath(); ctx.moveTo(cx - w, cy + half * .7); ctx.lineTo(cx + w, cy + half * .7); ctx.lineTo(cx, cy + half + down); ctx.fill(); ctx.shadowColor = 'transparent';
+      }
+      ctx.drawImage(scene.textures.get('way-marks').getSourceImage(), BADGE.acts.indexOf(act) * BADGE.width, BADGE.teams.indexOf(team) * BADGE.height, BADGE.width, BADGE.height, cx - wide / 2, cy - half, wide, BADGE.high);
     });
   };
   const paintPlate = (team, word, name, far, side) => {
@@ -86,7 +66,7 @@ export function createWaypoint(scene) {
     const c = TEAM[team];
     plateArt.paint(ctx => {
       const wide = (text, size) => { ctx.font = font(size); return ctx.measureText(text).width; };
-      const tag = wide(word, 7.2) + 7, body = wide(name, 9.6) + (far ? wide(far, 6.4) + 3 : 0) + 9, room = 9; // `room`: what lies under the pin.
+      const tag = wide(word, 7.2) + 7, body = name ? wide(name, 9.6) + (far ? wide(far, 6.4) + 3 : 0) + 9 : 1.5, room = 10; // `room`: what lies under the pin.
       plateWidth = room + tag + body;
       const x0 = side > 0 ? 0 : PLATE.width - plateWidth, h = 13.5, y = 1.2;
       ctx.fillStyle = '#0a1018f0'; ctx.fill(slanted(x0, y, plateWidth, h)); ctx.fillStyle = c.light; ctx.fill(slanted(x0 + 1, y + h - 1.2, plateWidth - 2.2, 1.2, .3));
@@ -140,12 +120,13 @@ export function createWaypoint(scene) {
       const x = Phaser.Math.Linear(edge.x + slide.x, t.x, eased), y = Phaser.Math.Linear(edge.y + slide.y, over, eased);
       const pop = still ? 1 : Phaser.Math.Easing.Back.Out(Phaser.Math.Clamp((time - since) / 260, 0, 1)), full = size * pop / DOTS;
       const at = mix > .5, far = at || view.width / unit < 600 ? '' : `${Math.max(1, Math.round(Math.hypot(player.x - t.x, player.y - t.y) / UNITS_PER_METRE))}m`;
-      // Whoever has arrived needs no plate, and it would lie on their name.
-      paintPin(recommend.act, team, at); paintPlate(team, recommend.word, recommend.era, far, side);
+      // Whoever has arrived needs no plate, and nobody's name is to lie under one.
+      paintPin(recommend.act, team, at); paintPlate(team, recommend.word, at ? '' : recommend.era, far, side); // Over its place the sign on the wall names the era.
       pin.setVisible(true).setPosition(x, y).setScale(full);
-      plate.setVisible(!reach).setPosition(x, y - .4).setOrigin(side > 0 ? 0 : 1, .5).setScale(full);
+      const from = side > 0 ? x : x - plateWidth * size, named = from < player.x + 34 * size && from + plateWidth * size > player.x - 34 * size && Math.abs(y - player.y + NAME_HEIGHT) < 15 * size;
+      plate.setVisible(!reach && !named).setPosition(x, y - .4).setOrigin(side > 0 ? 0 : 1, .5).setScale(full);
       const angle = Math.atan2(goal.y - y, goal.x - x);
-      arrow.setVisible(!at).setPosition(x + Math.cos(angle) * 16.5 * size, y + Math.sin(angle) * 16.5 * size).setRotation(angle).setScale(full);
+      arrow.setVisible(!at).setPosition(x + Math.cos(angle) * 18.5 * size, y + Math.sin(angle) * 18.5 * size).setRotation(angle).setScale(full);
       const tint = TEAM[team].tint;
       box.setVisible(true).setPosition(t.x, t.y - 2).setTint(tint).setAlpha(.95);
       beam.setVisible(true).setPosition(t.x, t.y + 6).setTint(tint).setAlpha(.34);

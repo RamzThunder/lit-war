@@ -3,6 +3,7 @@
 //   plate, upper middle     rights just earned, once the student is back in the room
 //   points, lower right     what this student has just earned
 //   line, at the top        who took an era, and whatever else has to be said
+//   voice, under the line   HUMAN or the commander, now and then (bindRadio.js)
 // The raid's clock and the alert's (bindHud.js) stand above the line. While a mission window is open, its strip
 // (bindStrip.js) speaks instead.
 import { ERAS } from '../minigames/wiring.js';
@@ -41,7 +42,7 @@ export function addGain(gains, { icon, label, points }) {
 // `training`: the exercise explains everything itself and has no cut-ins.
 export function bindNews(state, { training = false } = {}) {
   const $ = selector => document.querySelector(selector);
-  const line = $('#news'), tag = line.querySelector('em'), words = line.querySelector('span'), plate = $('#plate'), gainsBox = $('#gains');
+  const line = $('#news'), tag = line.querySelector('em'), words = line.querySelector('span'), plate = $('#plate'), gainsBox = $('#gains'), radio = $('#radio');
   const now = () => performance.now();
   // Is the student looking at the room, with nothing to read or answer in front of it?
   let atTerminal = false;
@@ -82,7 +83,7 @@ export function bindNews(state, { training = false } = {}) {
     if (state.lesson?.sealed) return;
     for (const era of ERAS) if (eraOwner(state.scores[era]) === 'empty') told[era] = 'empty';
     const taken = takenEras(state.scores, told);
-    if (!taken.blue.length && !taken.red.length || current || waiting.length || now() < takenAt || !calm() || (crowded() && !plate.hidden)) return;
+    if (!taken.blue.length && !taken.red.length || current || waiting.length || now() < takenAt || !radio.hidden || !calm() || (crowded() && !plate.hidden)) return;
     for (const team of ['blue', 'red']) {
       const eras = taken[team].filter(era => now() >= (resting[era] ?? 0));
       if (!eras.length) continue;
@@ -161,6 +162,9 @@ export function bindNews(state, { training = false } = {}) {
 
   return {
     inRoom,
+    // Is there nothing to read, so that somebody may speak? The line about eras gives way to them.
+    free: () => calm() && !earned && plate.hidden && !waiting.length && (!current || current.quiet),
+    hush() { if (current?.quiet) { current = null; line.hidden = true; } },
     // A cut-in that could not be shown, in words.
     missed({ line: title, sub, face, team }) { say({ text: `${title} · ${sub}`, tone: face === 'hit' || team !== state.me?.team ? 'bad' : 'good', tag: '알림' }); },
     // Runs every frame with the HUD.
@@ -171,7 +175,7 @@ export function bindNews(state, { training = false } = {}) {
       if ((gains.length || earned) && calm()) {
         if (gains.length) showGains();
         if (training) earned = null;
-        if (earned && !(crowded() && current)) showPlate();
+        if (earned && radio.hidden && !(crowded() && current)) showPlate();
       }
     },
   };

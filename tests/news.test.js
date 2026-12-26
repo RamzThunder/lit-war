@@ -35,7 +35,7 @@ test('the same points earned twice before they are shown share a line', () => {
   assert.deepEqual(gains.map(({ label, points, times }) => [label, points, times]), [['1920년대 복원', 20, 2], ['실수 없음', 5, 1]]);
 });
 
-test('what a cut-in tells is marked, and what it leaves out is not', () => {
+test('what a cut-in or a voice tells is marked, and what they leave out is not', () => {
   const state = new SessionState(), seen = [];
   Object.assign(state, { online: true, connected: true, me: { team: 'blue', missions: 5 } });
   state.events.addEventListener('notice', ({ detail }) => seen.push([detail.message, detail.cut]));
@@ -44,7 +44,7 @@ test('what a cut-in tells is marked, and what it leaves out is not', () => {
   for (const event of [end, { ...end, shocks: 0, stolen: 0 }, { ...end, role: 'defender' }, { ...end, reason: '상대의 연결이 끊어졌다.' },
     { type: 'sabotaged', by: '바다', kind: 'broken', era: '1970', state: room }, { type: 'sabotage-done', name: '바다', kind: 'barricade', era: '1970' },
     { type: 'contaminated', by: '바다', era: '1930', state: room }]) state.applyGameEvent(event);
-  assert.deepEqual(seen, [['감전 2회 · 10점 획득', true], ['감전 0회', false], ['감전 2회 · 10점 감점', true], ['상대의 연결이 끊어졌다.', false],
+  assert.deepEqual(seen, [['감전 2회 · 10점 획득', true], ['감전 0회', true], ['감전 2회 · 10점 감점', true], ['상대의 연결이 끊어졌다.', false],
     ['내 1970년대 단말기 고장 · 범인 바다', true], ['통로 봉쇄 · 바다의 1970년대', true], ['내 1930년대 단말기 오염 · 범인 바다', false]]);
   // None of it may show both forms of a particle, or a picture that differs from device to device.
   assert.doesNotMatch(JSON.stringify(seen), /\([가를]\)|\p{Extended_Pictographic}/u);

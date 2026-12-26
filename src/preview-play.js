@@ -1,5 +1,6 @@
 import { RoomEngine } from '../server/RoomEngine.js';
 import { ERAS, doorFor, map, validPosition } from './prototype/map.js';
+import { KINDS } from './prototype/radio.js';
 // Dev only: /?play is a room of one's own with an opponent who runs, hunts and sabotages (not in production builds).
 // The rules are the server's, run in the page as in the tutorial. There is no clock, and rights are filled up again.
 const STEP = 12, TICK = 100;                  // World units between the points the opponent thinks in; milliseconds.
@@ -40,7 +41,9 @@ function stride(from, to, length, blocked) {
   return { x: from.x + dx * part, y: from.y + dy * part, moving: true, direction: Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down') };
 }
 
-export function previewPlay(state, preview) {
+const VOICES = { lead: '역전함', lost: '역전당함', behind: '큰 점수 차 · 뒤짐', ahead: '큰 점수 차 · 앞섬', sealed: '점수 비공개', dodge: '완벽 회피', perfect: '완벽 공격', miss: '빈손 공격', beaten: '감전 5회 당함', streak: '연속 무결점', alert: '정화·미끼 성공', sabotage: '1번 권한 방치', raid: '2번 권한 방치', trap: '함정 방치' };
+
+export function previewPlay(state, preview, radio) {
   const team = preview.get('play') === 'red' ? 'red' : 'blue';
   const room = new RoomEngine(), names = { student: '기록원', bot: '연습 상대' };
   for (const id of team === 'blue' ? ['student', 'bot'] : ['bot', 'student']) room.join(id, names[id], id);   // The first to come is blue.
@@ -109,8 +112,13 @@ export function previewPlay(state, preview) {
   };
   button('상대의 침입', raid); button(team === 'red' ? '상대의 통로 봉쇄' : '상대의 장비 파괴', sabotage);
   if (team === 'red') button('상대의 함정 설치', trap);
-  button(team === 'red' ? '보존관으로 바꾸기' : '러다이트로 바꾸기', () => location.replace(`?play=${team === 'red' ? 'blue' : 'red'}`));
+  button(team === 'red' ? '보존관으로 바꾸기' : '러다이트로 바꾸기', () => location.replace(`?play=${team === 'red' ? 'blue' : 'red'}${preview.has('voices') ? '&voices' : ''}`));
   document.querySelector('#game').append(panel);
+  // &voices: every line of the broadcasts at a click.
+  if (preview.has('voices')) {
+    const title = Object.assign(document.createElement('b'), { textContent: team === 'red' ? '지휘관 통신' : 'HUMAN 방송' }); title.style.cssText = 'padding:10px 2px 2px'; panel.append(title);
+    for (const kind of KINDS[team]) button(VOICES[kind], () => radio.say(kind, { sabotage: { n: 2 }, raid: { n: 1 }, streak: { n: 3 }, behind: { gap: 120 }, ahead: { gap: 120 }, lead: { mine: 5, theirs: 3 }, lost: { mine: 3, theirs: 5 }, sealed: { left: 30 } }[kind]));
+  }
 
   // No lesson is on, so nothing asks for the full screen; the pictures of the cut-ins wait for one, though.
   state.emit('lesson', { phase: 'playing' });

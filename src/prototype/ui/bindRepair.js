@@ -1,52 +1,82 @@
-import { recordById, eraLabel } from '../minigames/wiring.js';
+import doorway from '../assets/repair/doorway.webp';
+import terminalBroken from '../assets/repair/terminal-broken.webp';
+import terminalFixed from '../assets/repair/terminal-fixed.webp';
+import barShut from '../assets/repair/bar-shut.webp';
+import barOpen from '../assets/repair/bar-open.webp';
+import fuseDead from '../assets/repair/fuse-dead.webp';
+import fuseLive from '../assets/repair/fuse-live.webp';
+import { recordById } from '../minigames/wiring.js';
+import { SETTLE_MS } from './bindMistakes.js';
 import { showHint, showWrong } from './hintLine.js';
 import { showTask } from './missionFrame.js';
 import { node, plate } from './recordInstruments.js';
-// Repair dialog: click work cards oldest → newest. The server judges each pick.
+// The repair window: click work cards oldest → newest. The server judges each pick. Every right one opens a bar of the
+// blocked passage or lights a fuse of the broken terminal; a wrong one shuts them all again.
+const PLACES = {
+  barricade: { type: '바리케이드 해체', won: '통로 개방', pictures: [doorway], parts: [barShut, barOpen] },
+  broken: { type: '단말기 수리', won: '단말기 복구', pictures: [terminalBroken, terminalFixed], parts: [fuseDead, fuseLive] },
+};
+const LONG_TITLE = 9;
+const yearOf = record => record.year + (record.yearNote ? ` ${record.yearNote}` : '');
+const titleOf = record => node('span', record.title.length > LONG_TITLE ? 'long' : '', `「${record.title}」`);
+
 export function bindRepair(state) {
   const $ = selector => document.querySelector(selector);
-  const dialog = $('#repair');
+  const dialog = $('#repair'), done = $('#repair-done'), end = $('#repair-end'), say = $('#repair-feedback');
   const close = () => state.closeTerminal();
   $('#close-repair').addEventListener('click', close);
-  $('#repair-done').addEventListener('click', close);
+  done.addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-  let signature = null, lastPicked = 0;
+  // The paintings are large: they are fetched as soon as something in the room needs repair.
+  const fetched = new Set();
+  const fetchFor = kind => { for (const url of [...PLACES[kind].pictures, ...PLACES[kind].parts]) if (!fetched.has(url)) { fetched.add(url); new Image().src = url; } };
+  let signature = null, lastPicked = 0, settling = 0;
   state.events.addEventListener('wrong', () => {
-    if (signature !== null) showWrong($('#repair-feedback'), '순서가 다르다. 처음부터 다시 맞춰라.');
+    if (signature !== null) showWrong(say, '순서가 다르다. 처음부터 다시 맞춰라.');
   });
-  state.subscribe(({ terminalOpen, round }) => {
+  state.subscribe(({ terminalOpen, round, sabotages = [] }) => {
+    for (const { kind } of sabotages) if (kind in PLACES) fetchFor(kind);
     const repair = terminalOpen && round?.type === 'repair' ? round : null;
     if (!repair) {
-      signature = null;
+      signature = null; clearTimeout(settling);
       if (dialog.open) { dialog.close(); $('#game').focus({ preventScroll: true }); }
       return;
     }
-    $('#repair-title').textContent = eraLabel(repair.era);
-    $('#repair-type').textContent = repair.kind === 'broken' ? '단말기 수리' : '바리케이드 해체';
+    const place = PLACES[repair.kind], { complete, picked, order } = repair;
     showTask(dialog, repair);
-    const next = `${repair.kind}:${repair.era}:${repair.order.join(',')}`;
+    const next = `${repair.kind}:${repair.era}:${order.join(',')}`;
     if (next !== signature) {
       signature = next; lastPicked = 0;
-      $('#repair-cards').replaceChildren(...repair.order.map(id => {
+      dialog.dataset.kind = repair.kind;
+      $('#repair-type').textContent = place.type;
+      $('#repair-picture').replaceChildren(...place.pictures.map(url => Object.assign(new Image(), { src: url, alt: '' })));
+      $('#repair-cards').replaceChildren(...order.map(id => {
         const record = recordById(id), card = plate('', () => state.pickRepair(id));
         card.dataset.id = id;
-        card.append(node('span', '', record.author), node('strong', '', `「${record.title}」`));
+        card.append(node('small', '', record.author), titleOf(record));
         return card;
       }));
-      showHint($('#repair-feedback'));
+      showHint(say);
     }
-    if (repair.picked.length > lastPicked && !repair.complete) showHint($('#repair-feedback'), '정답 · 다음으로 먼저 나온 작품을 골라라.');
-    lastPicked = repair.picked.length;
-    for (const card of $('#repair-cards').children) card.disabled = repair.picked.includes(card.dataset.id) || repair.complete;
-    const last = repair.order.length - 1;
-    $('#repair-track').replaceChildren(...repair.order.map((_, i) => {
-      const record = i < repair.picked.length ? recordById(repair.picked[i]) : null;
-      return node('li', record ? 'filled' : i === repair.picked.length ? 'next' : '', node('b', '', String(i + 1)),
-        ...(record ? [node('strong', '', record.year + (record.yearNote ? ` ${record.yearNote}` : '')), node('span', '', `「${record.title}」`)] : [i === 0 ? '가장 먼저' : i === last ? '가장 나중' : '']));
+    if (picked.length > lastPicked && !complete) showHint(say, '정답 · 다음으로 먼저 나온 작품을 골라라.');
+    const opened = picked.length > lastPicked ? picked.length - 1 : -1;
+    lastPicked = picked.length;
+    for (const card of $('#repair-cards').children) card.disabled = picked.includes(card.dataset.id) || complete;
+    const last = order.length - 1;
+    $('#repair-track').replaceChildren(...order.map((_, i) => {
+      const record = i < picked.length ? recordById(picked[i]) : null;
+      return node('li', record ? `on${i === opened ? ' just' : ''}` : i === picked.length ? 'next' : '',
+        ...(record ? [node('strong', '', yearOf(record)), titleOf(record)]
+          : [node('b', '', String(i + 1)), ...(i === 0 ? ['가장 먼저'] : i === last ? ['가장 나중'] : [])]));
     }));
-    $('#repair-cards').hidden = repair.complete;
-    $('#repair-done').hidden = !repair.complete;
-    if (repair.complete) showHint($('#repair-feedback'), repair.kind === 'broken' ? '단말기 복구 완료' : '바리케이드 해체 완료');
+    if (complete && !dialog.classList.contains('done')) {
+      showHint(say);
+      $('#repair-verdict').textContent = place.won;
+      // A double press on the last card must not close the window unread.
+      done.disabled = true; settling = setTimeout(() => { done.disabled = false; done.focus({ preventScroll: true }); }, SETTLE_MS);
+    }
+    dialog.classList.toggle('done', complete);
+    $('#repair-cards').hidden = say.hidden = complete; end.hidden = !complete;
     if (!dialog.open) dialog.showModal();
   });
 }

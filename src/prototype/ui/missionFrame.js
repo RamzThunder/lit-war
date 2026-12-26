@@ -21,7 +21,7 @@ const TASKS = {
   puzzle: round => [`조각을 맞춰 *${recordById(round.work).author}의 작품 제목*을 복원하라`],
   wiring: () => ['작가와 *그 작가의 작품*을 연결하라'],
   frequency: () => ['*두 파형을 겹쳐* 신호를 복구하라', '점선은 목표, 실선은 내 신호 · 방향키로도 조정'],
-  repair: round => [`*먼저 나온 작품*부터 눌러 ${round.kind === 'broken' ? '단말기를 고쳐라' : '바리케이드를 치워라'}`],
+  repair: () => ['*먼저 나온 작품*부터 눌러라'],
 };
 export const missionTask = round => TASKS[round.type](round);
 export const plainTask = round => missionTask(round)[0].replaceAll('*', '');

@@ -4,6 +4,7 @@ import './style.css';
 import './ui/hud.css';
 import './ui/aim.css';
 import './ui/contam.css';
+import './ui/repair.css';
 import './ui/gate.css';
 import '../shared/plain.css';
 import './ui/entry.css';
@@ -21,6 +22,7 @@ import { bindFocus } from './ui/bindFocus.js';
 import { bindGameOver } from './ui/bindGameOver.js';
 import { bindQuiz } from './ui/bindQuiz.js';
 import { bindNews } from './ui/bindNews.js';
+import { bindRadio } from './ui/bindRadio.js';
 import { bindCutIn } from './ui/bindCutIn.js';
 import { bindHurt } from './ui/bindHurt.js';
 const training = new URLSearchParams(location.search).has('training');
@@ -32,7 +34,7 @@ if (training) {
 // Dev-only handle for automated browser checks; not included in production builds.
 if (import.meta.env.DEV) window.__litwar = state;
 const preview = new URLSearchParams(location.search);
-const updateContext = bindUI(state), news = bindNews(state, { training });
+const updateContext = bindUI(state), news = bindNews(state, { training }), radio = training ? null : bindRadio(state, news);
 const touch = bindTouch();
 if (!training) bindOpening(state, bindTutorial(state, bindMenu(state)));
 bindShortcuts(state);
@@ -46,11 +48,11 @@ if (import.meta.env.DEV && preview.has('cuts')) (await import('../preview-cuts.j
 if (import.meta.env.DEV && preview.has('film')) (await import('../preview-film.js')).previewFilm(state, preview);
 if (import.meta.env.DEV && preview.has('over')) (await import('../preview-over.js')).previewOver(state, preview);
 if (import.meta.env.DEV && preview.has('hit')) (await import('../preview-hits.js')).previewHits(state);
-if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.js')).previewPlay(state, preview);
+if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.js')).previewPlay(state, preview, radio);
 createSharpGame({
   parent: document.querySelector('#game'), backgroundColor: '#101b25',
   // The scene steps the physics itself, once a frame and as far as the frame is long: with fixed steps a figure
   // would move twice in one frame and not at all in the next.
   physics: { default: 'arcade', arcade: { debug: false, fixedStep: false, customUpdate: true } },
-  scene: [new DataCenter(state, context => { updateContext(context); news.tick(); }, touch)],
+  scene: [new DataCenter(state, context => { updateContext(context); news.tick(); radio?.tick(); }, touch)],
 });
