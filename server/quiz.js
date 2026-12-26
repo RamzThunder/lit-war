@@ -23,3 +23,14 @@ export function judge(votes, answer) {
     return [team, { rate: Math.round(100 * share), points: Math.round(QUIZ_POINTS * share) }];
   }));
 }
+
+// Three wrong options: from the work's own era first, then from the eras being taught, then any.
+export function fourOptions(right, pool, value, eras, random) {
+  const rank = record => (record.era === right.era ? 0 : eras.includes(record.era) ? 1 : 2);
+  const picked = [value(right)];
+  for (const record of shuffle(pool, random).sort((a, b) => rank(a) - rank(b))) {
+    if (picked.length === 4) break;
+    if (!picked.includes(value(record))) picked.push(value(record));
+  }
+  return shuffle(picked, random);
+}

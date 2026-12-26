@@ -1,8 +1,11 @@
 import { RoomEngine } from '../server/RoomEngine.js';
 import { GameState } from './prototype/state/GameState.js';
 import { map, doorFor, validPosition } from './prototype/map.js';
-import { wiringRecords } from './prototype/minigames/wiring.js';
+import { allRecords, wiringRecords } from './prototype/minigames/wiring.js';
 import { TEAM_INFO } from './prototype/teams.js';
+import { bindQuiz } from './prototype/ui/bindQuiz.js';
+import { stayMs } from './prototype/ui/bindRadio.js';
+import { SIDE, createClassCheck, eraCount, overtaken } from './tutorial/classCheck.js';
 import { linesFor } from './tutorial/lines.js';
 import { createVoice } from './tutorial/voice.js';
 import './tutorial-preview.css';
@@ -29,8 +32,9 @@ export function startTraining(state) {
     me: room.me('student'), scores: room.scores, players: room.sessions });
   state.setRemote(room.state('student'));
   state.correction = { x: 218, y: firstTerminal.y };
-  const lines = linesFor(mine, { who, era: firstTerminal.era, gap: 5 });
-  const voice = createVoice(mine), inMission = createVoice(mine, { small: true });
+  const lines = linesFor(mine, { who, era: firstTerminal.era, gap: 5, mates: SIDE - 1, ...eraCount(overtaken(room.scores, mine, firstTerminal.era), mine) });
+  const voice = createVoice(mine), inMission = createVoice(mine, { small: true }), inCheck = createVoice(mine, { small: true });
+  bindQuiz(state, { voice: inCheck.root });
   document.querySelector('.top-news').append(voice.root);   // One column with the news: neither can cover the other.
   document.querySelector('#terminal .dialog-body').prepend(inMission.root);
   const say = id => voice.scene(lines.scenes[id]);
@@ -107,10 +111,35 @@ export function startTraining(state) {
     deliver(room.command('bot', { type: 'bait', value: fake.author }));
   }
 
+  // The last step: the emergency record check, about the record whose truth the alert has just shown.
+  let check = null, behind = null, answered = false, opensAt = null;
+  function startCheck(truth) {
+    phase = 'check'; room.lesson.event = null; state.training.goal = null;
+    const record = allRecords.find(item => item.title === truth.title && item.author === truth.author);
+    behind = overtaken(room.scores, mine, firstTerminal.era); opensAt = null;
+    check = createClassCheck({ team: mine, record, scores: behind });
+  }
+  function follow(change) {
+    if (!change) return;
+    const { stage, lesson, choice, missed, right } = change, { check: words } = lines;
+    if (!stage && !answered) { follow(check.start()); return; } // Nobody answered: once more.
+    Object.assign(room.scores, structuredClone(change.scores)); answered = choice != null;
+    if (!stage) { state.setLesson(null, false); check = null; completeTraining(); state.sessionChanged(); return; }
+    if (stage === 'notice') state.quizPick = null;
+    inCheck.speak(stage === 'hold' ? answered ? words.sent : words.unsent : stage === 'result' ? missed ? words.missed : (right ? words.right : words.wrong)(change) : words[stage]);
+    state.setLesson(lesson, false); state.sessionChanged();
+  }
+  // It opens by itself, as in a lesson, but not before the record of the alert is read and closed and the voice was heard.
+  function runCheck() {
+    if (opensAt == null) {
+      if (document.querySelector('dialog[open]')) return;
+      Object.assign(room.scores, structuredClone(behind)); state.sessionChanged();
+      say('quiz'); opensAt = performance.now() + stayMs(lines.scenes.quiz);
+    } else if (performance.now() >= opensAt) follow(state.lesson ? check.tick() : check.start());
+  }
+
   function completeTraining() {
     phase = 'done';
-    room.lesson.event = null;
-    state.training.goal = null;
     say('done');
     if (parent !== window) voice.end('준비 완료', () => parent.postMessage('training-finished', location.origin));
     else voice.end('다시 연습', () => location.reload());
@@ -134,7 +163,7 @@ export function startTraining(state) {
         phase = 'bait';
       }
       if ((phase === 'bait' && data.type === 'bait-result') || (phase === 'cleanse' && data.type === 'cleanse-result')) {
-        if (data.ok || data.correct) completeTraining();
+        if (data.ok || data.correct) startCheck(data.truth);
         else startContamination('retry');
       }
       if (data.type === 'right' && phase === 'mission') {
@@ -184,6 +213,7 @@ export function startTraining(state) {
     state.sessionChanged();
   }
   state.send = message => {
+    if (message.type === 'quiz') { if (!check) return; const { pick, change } = check.answer(message); if (pick) state.quizPick = pick; follow(change); return; }
     if (message.type === 'raid' && phase !== 'raid') { if (phase === 'sabotage') voice.remark(lines.order); return; }
     if (message.type === 'next' || message.type === 'trap' || message.type === 'sabotage-start' && phase !== 'sabotage') return;
     if (message.type === 'open') {
@@ -201,7 +231,9 @@ export function startTraining(state) {
   };
   document.body.classList.add('guided-training');
   if (parent === window && params.get('step') === 'contamination') startContamination();
+  if (parent === window && params.get('step') === 'check') startCheck(wiringRecords[firstTerminal.era][0]);
   const timer = setInterval(() => {
+    if (check) runCheck();
     if (!state.raid) return;
     deliver(room.tick());
     if (!state.raid) return;

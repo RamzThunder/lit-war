@@ -3,7 +3,7 @@
 import { createQuizView } from '../../shared/quizView.js';
 import { SETTLE_MS } from './bindMistakes.js';
 
-export function bindQuiz(state) {
+export function bindQuiz(state, { voice } = {}) {
   const dialog = document.querySelector('#quiz'), gate = document.querySelector('#fs-gate');
   let shownAt = 0, stage = '', stageKey = '';
   const current = () => (state.online && state.connected && state.lesson?.phase === 'playing' ? state.lesson.quiz : null);
@@ -12,7 +12,7 @@ export function bindQuiz(state) {
     if (stage !== 'ask' || state.gated || performance.now() - shownAt < SETTLE_MS) return;
     state.answerQuiz(choice);
   };
-  const view = createQuizView(dialog, { onPick: pick });
+  const view = createQuizView(dialog, { onPick: pick, voice });
   // Dialogs stack in the order they open: the full-screen gate goes over the quiz, the quiz over the rest.
   const raise = () => {
     if (dialog.open) dialog.close();

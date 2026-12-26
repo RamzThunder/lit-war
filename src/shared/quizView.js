@@ -30,7 +30,8 @@ function rateRow(team, { rate, points }) {
   return node('div', `qz-rate ${team}`, node('span', '', teamShort(team)), bar, node('b', '', `${rate}%`), node('small', '', `시대마다 +${points}점`));
 }
 
-export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
+// `voice`: somebody who speaks along, right under the top line (the exercise).
+export function createQuizView(root, { tv = false, onPick = () => {}, voice = null } = {}) {
   let key = '', seconds = null, count = null;
   const draws = {
     notice: (quiz, { scores }) => [
@@ -63,7 +64,7 @@ export function createQuizView(root, { tv = false, onPick = () => {} } = {}) {
       if (next !== key) {
         key = next; seconds = node('b', 'qz-seconds'); count = node('p', 'qz-count');
         const top = node('div', 'qz-top', node('strong', '', '긴급 기록 검증'), node('span', '', subtitle(quiz, { tv, choice })), ['notice', 'hold'].includes(quiz.stage) ? null : seconds);
-        root.replaceChildren(top, ...draws[quiz.stage](quiz, { scores, choice }));
+        root.replaceChildren(top, ...(voice ? [voice] : []), ...draws[quiz.stage](quiz, { scores, choice }));
         root.dataset.stage = quiz.stage;
       }
       const left = String(secondsLeft(quiz)), total = answered ? `${answered.answered}/${answered.total}` : '';

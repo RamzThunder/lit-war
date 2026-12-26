@@ -8,3 +8,9 @@
 @media(max-width:900px),(max-height:480px) { .top-news .news-place { display:none !important; } }
 @media(max-width:900px) and (min-height:481px) { .s-game { --top:138px !important; } .keys { top:92px; right:8px; } .key-word { height:36px; padding:0 14px; font-size:13px; } #game:has(#raid-banner:not([hidden])) .keys { opacity:0; pointer-events:none; } }
 @media(max-height:480px) { .keys .key-word { height:34px; padding:0 10px; font-size:12px; } .training-team { gap:3px; } }
+/* The emergency record check with the voice under its top line */
+#quiz:has(>.voice) { grid-template-rows:auto auto minmax(0,1fr) auto; }
+#quiz>.voice { margin:-1em calc(var(--side-gap)*-1) 0; }
+#quiz>.voice .voice-who { height:auto; color:var(--soft); font-size:max(12px,.72em); }
+#quiz>.voice .voice-who b { font-size:1.2em; }
+#quiz>.voice .voice-words { font-size:max(14.5px,.98em); }
