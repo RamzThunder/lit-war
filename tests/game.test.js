@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { map, ERAS, movementVector, nearestTerminal, terminalFor, doorFor, validPosition, isNearDoor } from '../src/prototype/map.js';
+import { CAST, shadeCuts } from '../src/prototype/scenes/castShadow.js';
 import { wiringRecords, allRecords, drawWorks, recordById, samePeriod } from '../src/prototype/minigames/wiring.js';
 import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
 import { createMissionRound, MISSION_POOL } from '../src/prototype/minigames/missionTypes.js';
@@ -182,6 +183,28 @@ test('all eight directions have equal speed; opposing keys cancel', () => {
     const v = movementVector(...keys); assert.ok(Math.abs(Math.hypot(v.x, v.y) - 130) < 1e-9);
   }
   assert.deepEqual(movementVector(true,true,true,true), {x:0,y:0});
+});
+test('no gap is so narrow that one has to rub along its sides to get in, and one can walk around behind the cabinets', () => {
+  const spare = 2, roomy = new Set(), places = [];
+  const near = (x, y) => { const out = []; for (let dy = -spare; dy <= spare; dy++) for (let dx = -spare; dx <= spare; dx++) out.push([x + dx, y + dy]); return out; };
+  for (let y = 50; y < map.height; y++) for (let x = 20; x < map.width; x++) {
+    if (!validPosition(x, y)) continue;
+    places.push(`${x},${y}`);
+    if (near(x, y).every(([a, b]) => validPosition(a, b))) near(x, y).forEach(([a, b]) => roomy.add(`${a},${b}`));
+  }
+  assert.deepEqual(places.filter(place => !roomy.has(place)), []);
+  const open = reachable(map.spawn);
+  for (const { x, y, width } of map.racks) assert.ok(open.some(p => Math.abs(p.x - x - width / 2) < 4 && p.y < y), `behind the cabinet at ${x}`);
+});
+test('a shadow ends at the walls in its way, and only at those', () => {
+  const inside = (polygon, x, y) => polygon.reduce((odd, a, i) => { const b = polygon.at(i - 1); return (a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ? !odd : odd; }, false);
+  // The shadow of a point `high` above the feet, and whether it still shows.
+  const shows = (x, y, high, boxes) => !shadeCuts(x, y, boxes).some(cut => inside(cut, x + CAST.along * high, y + CAST.down * high));
+  const wall = { x: 100, y: 0, width: 18, height: 200 };
+  assert.equal(shows(90, 100, 5, [wall]), true, 'in front of the wall'); assert.equal(shows(90, 100, 50, [wall]), false, 'behind it');
+  assert.equal(shows(128, 100, 50, [wall]), true, 'the wall stands to the left'); assert.equal(shows(90, 220, 50, [wall]), true, 'past its end');
+  const partition = { x: 0, y: 100, width: 200, height: 16 };
+  assert.equal(shows(90, 95, 50, [partition]), false, 'the wall stands below'); assert.equal(shows(90, 130, 50, [partition]), true, 'the wall stands above');
 });
 test('every terminal is reachable from spawn; a barricade seals only its own room', () => {
   assert.ok(validPosition(map.spawn.x, map.spawn.y)); assert.ok(validPosition(map.entry.x, map.entry.y));

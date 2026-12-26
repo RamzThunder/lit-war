@@ -103,7 +103,7 @@ export function drawArchive(scene, solid = () => {}) {
   }
   for (const o of map.racks) {
     contactShadow(o.x + o.width / 2, o.y + o.height - 1, o.width);
-    prop(o, 'server-cabinet');
+    prop(o, 'server-cabinet').setDepth(archiveDepth(o.y + o.height));  // Whoever walks behind it disappears up to the hips.
   }
   for (const o of map.crates) {
     contactShadow(o.x + o.width / 2, o.y + o.height - 1, o.width);
@@ -158,6 +158,7 @@ export function drawArchive(scene, solid = () => {}) {
 // `onBarricade` receives each barricaded door rectangle.
 export function drawSabotages(scene, list, onBarricade = () => {}) {
   const labels = [];
+  scene.closedDoors = list.filter(s => s.kind === 'barricade').map(s => doorFor(s.era));  // For the shadows (characterLight.js).
   // Drawn at four pixels to a world unit; `y` is where the piece meets the floor.
   const piece = (key, x, y) => {
     const image = scene.add.image(x, y, key).setOrigin(.5, 1).setScale(1 / 4);

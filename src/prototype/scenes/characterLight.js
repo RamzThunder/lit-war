@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { solids } from '../map.js';
+import { CAST, shadeCuts } from './castShadow.js';
 
 // Everything that ties a figure to the ground: its shadows, the team light it stands in and the
 // scuff of a step (a shock is in strike.js). The lamp hangs to the upper left, so shadows
@@ -96,7 +98,6 @@ function touches(scene, key, frame) {
 // The shadow is the same pose laid on the floor: every point moves right and toward the viewer by
 // its height, so the feet stay where they are. A sprite cannot be sheared, but a turn, a stretch
 // and another turn add up to the same thing.
-const CAST = { along: .62, down: .3 };
 const SHEAR = (() => {
   const e = (1 + CAST.down) / 2, f = (1 - CAST.down) / 2, g = CAST.along / 2;
   const q = Math.hypot(e, g), r = Math.hypot(f, g), first = Math.atan2(g, f), second = Math.atan2(-g, e);
@@ -108,12 +109,14 @@ export function groundCharacter(sprite) {
   const { scene } = sprite;
   const soft = scene.add.image(0, 0, 'shade-pool');
   const feet = [0, 1].map(() => scene.add.image(0, 0, 'shade-pool'));
-  let cast = null, pose = null, pool = null;
+  let cast = null, pose = null, pool = null, cut = null, cutMask = null, cutKey = '';
   if (tints(scene)) {
     pool = scene.add.image(0, 0, 'light-pool').setDisplaySize(92, 52).setBlendMode(Phaser.BlendModes.ADD).setDepth(FLOOR_LIGHT);
     pose = scene.make.image({ key: sprite.texture.key, add: false }).setTintFill(0x04080c).setOrigin(.5, FRAME.soles / FRAME.height)
       .setScale(sprite.scaleX, -sprite.scaleY).setRotation(SHEAR.inner);
     cast = scene.add.container(0, 0, [pose]).setRotation(SHEAR.outer).setScale(SHEAR.x, SHEAR.y).setDepth(FLOOR_SHADOW);
+    cut = scene.make.graphics({}, false);
+    cutMask = cut.createGeometryMask().setInvertAlpha();
   }
   const parts = [soft, ...feet, ...(cast ? [pool, cast] : [])];
   const scuffs = calm() ? [] : Array.from({ length: 4 }, () => scene.add.image(0, 0, 'light-pool').setVisible(false));
@@ -126,6 +129,16 @@ export function groundCharacter(sprite) {
     scuff.setPosition(sprite.x, sprite.y + FEET).setDisplaySize(9, 4).setAlpha(.24).setDepth(sprite.depth - .0002).setVisible(true);
     scene.tweens.add({ targets: scuff, displayWidth: 26, displayHeight: 9, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => scuff.setVisible(false) });
   });
+  // The shadow ends at a wall instead of coming out on the other side.
+  const cutShadow = (x, y) => {
+    const closed = scene.closedDoors ?? [], key = `${x},${y},${closed.map(door => door.era)}`;
+    if (key === cutKey) return;
+    cutKey = key;
+    const cuts = shadeCuts(x, y, [...solids, ...closed]);
+    cut.clear().fillStyle(0xffffff);
+    for (const points of cuts) cut.fillPoints(points, true);
+    if (cuts.length) cast.setMask(cutMask); else cast.clearMask();
+  };
   const follow = () => {
     // `nudge`: pushed aside for a moment by a blow (strike.js), drawn there but not standing there.
     const scale = sprite.scaleX, x = sprite.x + (sprite.nudge?.x ?? 0), y = sprite.y + (sprite.nudge?.y ?? 0) + FEET - (FRAME.height - FRAME.soles) * scale;
@@ -143,11 +156,13 @@ export function groundCharacter(sprite) {
     pool?.setPosition(x, y - 6).setAlpha(.13 * sprite.alpha).setTint(TEAM_LIGHT[sprite.texture.key.startsWith('red') ? 'red' : 'blue']);
     pose?.setTexture(sprite.texture.key, sprite.frame.name).setFlipX(sprite.flipX);
     cast?.setPosition(x, y).setAlpha(.42 * sprite.alpha);
+    if (cast) cutShadow(x, y);
   };
   scene.events.on('postupdate', follow);
   sprite.once('destroy', () => {
     scene.events.off('postupdate', follow);
     for (const part of [...parts, ...scuffs]) { scene.tweens?.killTweensOf(part); part.destroy(); }
+    cutMask?.destroy(); cut?.destroy();
   });
   return sprite;
 }

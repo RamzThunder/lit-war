@@ -16,8 +16,9 @@ export const map={
  walls:[wall(0,0,WIDTH,64),wall(0,HEIGHT-24,WIDTH,24),wall(0,0,24,HEIGHT),wall(WIDTH-24,0,24,HEIGHT),
    ...[180,378].flatMap(x=>ROWS.flatMap(y=>[wall(x,y,18,54),wall(x,y+114,18,44)])),
    ...ROWS.slice(1).flatMap(y=>[wall(24,y-12,156,16),wall(396,y-12,156,16)])],
- racks:[wall(212,72,56,40),wall(308,72,56,40)],
- crates:[wall(201,656,32,29)],
+ // `solid`: the floor a thing takes up. One can walk around behind a cabinet, but not into the corner behind the crate.
+ racks:[212,308].map(x=>({...wall(x,72,56,40),solid:wall(x+4,92,48,20)})),
+ crates:[{...wall(201,656,32,29),solid:wall(198,656,35,40)}],
 };
 export const DOOR_RANGE=52;
 export const terminalFor=era=>map.terminals.find(t=>t.era===era);
@@ -25,7 +26,7 @@ export const doorFor=era=>map.doors.find(d=>d.era===era);
 // Walkable path from the central hall through the room's door to the spot below its terminal.
 export const terminalRoute=era=>{const t=terminalFor(era),d=doorFor(era),y=d.y+d.height/2,door=d.x+d.width/2,inside=door+(t.x<WIDTH/2?-26:26),stand={x:t.x,y:t.y+30};return[{x:WIDTH/2,y},{x:door,y},{x:inside,y},{x:inside,y:stand.y},stand];};
 export const terminalSolid=t=>({x:t.x-32,y:t.y-18,width:t.width,height:t.height});
-export const solids=[...map.walls,...map.racks,...map.crates,...map.terminals.map(terminalSolid)];
+export const solids=[...map.walls,...[...map.racks,...map.crates].map(o=>o.solid),...map.terminals.map(terminalSolid)];
 export function movementVector(left,right,up,down,speed=130){const x=Number(right)-Number(left),y=Number(down)-Number(up),length=Math.hypot(x,y)||1;return{x:x/length*speed,y:y/length*speed};}
 export function isNearTerminal(player,terminal){return Boolean(terminal)&&Math.hypot(player.x-terminal.x,player.y-terminal.y)<=terminal.range;}
 export function nearestTerminal(player){return map.terminals.find(t=>isNearTerminal(player,t))??null;}
