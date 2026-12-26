@@ -2,10 +2,11 @@
 """The slots at the bottom of the game (keys 1, 2, 3): five tiles painted on one sheet.
 
     python3 scripts/map/actions.py assets/map/action-sheet-a.png
+    python3 scripts/map/actions.py --build assets/map/action-sheet-a.png    # writes src/shared/tiles/*.webp
 
 Checks the sheet, and shows the tiles on the floor of the game at the size they have there, usable and used up,
 above the ones drawn by code (assets/map/guide/action-sheet.png). Exit code 1 if anything is off.
-See docs/ART-ORDER-SLOTS.md. (needs Pillow)
+See docs/archive/art-orders/ART-ORDER-SLOTS.md. (needs Pillow)
 """
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ SHEET = (('blue', 'barricade'), ('blue', 'bolt'), ('blue', 'trap'), ('red', 'bro
 GUIDE, FLOOR = ROOT / 'assets/map/guide/action-sheet.png', ROOT / 'src/prototype/assets/server-floor.webp'
 OUT = ROOT / 'output/work/map-look'
 GAME = 56   # How high a slot is, in pixels.
+SIZE = GAME * 3   # Sharp on the densest phones.
 
 
 def tiles(path):
@@ -77,5 +79,19 @@ def check(path):
     return good
 
 
+def build(path):
+    out = ROOT / 'src/shared/tiles'
+    out.mkdir(exist_ok=True)
+    for key, (tile, _) in tiles(path)[0].items():
+        if key:
+            team, sign = key
+            name = out / f"{f'bolt-{team}' if sign == 'bolt' else sign}.webp"
+            tile.resize((SIZE, SIZE), Image.LANCZOS).save(name, quality=90, method=6)
+            print(f'{name.relative_to(ROOT)}: {SIZE} x {SIZE}, {name.stat().st_size / 1024:.1f} KB')
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--build']:
+        build(Path(sys.argv[2]).resolve())
+        sys.exit(0)
     sys.exit(0 if sys.argv[1:] and all([check(Path(p).resolve()) for p in sys.argv[1:]]) else 1)

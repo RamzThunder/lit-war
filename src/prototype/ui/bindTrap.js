@@ -1,6 +1,6 @@
 import { eraLabel } from '../minigames/wiring.js';
 import { MAX_TRAP_ERAS } from '../../shared/rules.js';
-import { icon } from '../../shared/icons.js';
+import { tile } from '../../shared/tiles.js';
 import { pictureOf } from '../../shared/cutin.js';
 import { createRoomView, eraCall } from './roomView.js';
 // The Guardians' trap, set at one era's terminal in every room of the team. The server decides (another Guardian may
@@ -18,7 +18,7 @@ export function bindTrap(state) {
   dialog.addEventListener('close', () => $('#game').focus({ preventScroll: true }));
   const render = () => {
     const trap = state.me?.trap ?? null, traps = state.me?.traps ?? [], full = !trap && traps.length >= MAX_TRAP_ERAS;
-    $('#trap-stock').innerHTML = Array.from({ length: MAX_TRAP_ERAS }, (_, i) => `<i${i < traps.length ? ' class="on"' : ''}>${icon('trap', 28)}</i>`).join('');
+    $('#trap-stock').innerHTML = Array.from({ length: MAX_TRAP_ERAS }, (_, i) => `<i${i < traps.length ? ' class="on"' : ''}>${tile('trap', 'blue', 46)}</i>`).join('');
     $('#trap-count').textContent = `${traps.length} / ${MAX_TRAP_ERAS}`;
     $('#trap-clear').disabled = !trap;
     room.render('trap', era => {

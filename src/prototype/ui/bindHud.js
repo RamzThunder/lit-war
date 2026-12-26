@@ -2,6 +2,7 @@ import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { TEAM_INFO, teamShort } from '../teams.js';
 import { eraOwner, isClose, teamTotal } from '../../shared/eras.js';
 import { icon, iconNode } from '../../shared/icons.js';
+import { tile } from '../../shared/tiles.js';
 import { BAIT_POINTS, CLEANSE_POINTS, FIRST_VISIT_POINTS, MAX_TRAP_ERAS, SABOTAGE_EVERY, nextRights } from '../../shared/rules.js';
 import { lessonClock } from './lessonClock.js';
 // The HUD over the game: the student's plate, the state of the match, mission progress, the three slots, and the
@@ -11,8 +12,7 @@ export function bindHud(state) {
   const $ = selector => document.querySelector(selector);
   $('#use-raid').addEventListener('click', () => { state.startRaid(); $('#game').focus({ preventScroll: true }); });
   $('#use-sabotage').addEventListener('click', () => state.startSabotage());
-  $('#use-raid .slot-icon').innerHTML = icon('bolt', 32);
-  $('#use-trap .slot-icon').innerHTML = icon('trap', 32);
+  $('#use-trap .slot-icon').innerHTML = tile('trap', 'blue', 56);
   // A word above a slot about the slot itself: why it does nothing, or that it wants a second press.
   const saying = document.createElement('span');
   saying.className = 'slot-say'; saying.setAttribute('role', 'status');
@@ -64,10 +64,10 @@ export function bindHud(state) {
     $('#mission-pips').replaceChildren(...Array.from({ length: SABOTAGE_EVERY }, (_, i) => { const pip = document.createElement('i'); if (me && i < missions % SABOTAGE_EVERY) pip.className = 'on'; return pip; }));
     $('#next-right').textContent = me ? `다음 권한까지 ${next.left}개` : '교실에서는 미션 5개마다 권한 획득';
     const { tool, icon: toolIcon } = TEAM_INFO[me?.team] ?? { tool: '방해 공작', icon: 'barricade' };
-    const key = `${toolIcon}:${next?.sabotage}:${next?.raid}`;
+    const key = `${me?.team}:${next?.sabotage}:${next?.raid}`;
     if (key !== toolShown) {
       toolShown = key;
-      $('#use-sabotage .slot-icon').innerHTML = icon(toolIcon, 32); $('#use-sabotage small').textContent = tool;
+      $('#use-sabotage .slot-icon').innerHTML = tile(toolIcon, me?.team, 56); $('#use-raid .slot-icon').innerHTML = tile('bolt', me?.team, 56); $('#use-sabotage small').textContent = tool;
       $('#next-icons').innerHTML = `${next?.raid ? icon('bolt', 17) : ''}${next?.sabotage ? icon(toolIcon, 17) : ''}`;
     }
     const busy = !state.connected || Boolean(state.raid);

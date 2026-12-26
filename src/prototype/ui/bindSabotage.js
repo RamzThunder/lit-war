@@ -1,4 +1,4 @@
-import { icon } from '../../shared/icons.js';
+import { tile } from '../../shared/tiles.js';
 import { pictureOf } from '../../shared/cutin.js';
 import { createRoomView, eraCall, loadRoomView } from './roomView.js';
 // The target of a sabotage: the opponent's room from above. One click places it; the server judges, and its answer
@@ -21,7 +21,7 @@ export function bindSabotage(state) {
     const here = sabotages.filter(s => s.kind === kind), full = here.length >= max;
     $('#sabotage-title').textContent = TEXT[kind].title;
     $('#sabotage-target').textContent = `${name}의 기록실`;
-    $('#sabotage-stock').innerHTML = Array.from({ length: max }, (_, i) => `<i${i < here.length ? ' class="on"' : ''}>${icon(kind, 28)}</i>`).join('');
+    $('#sabotage-stock').innerHTML = Array.from({ length: max }, (_, i) => `<i${i < here.length ? ' class="on"' : ''}>${tile(kind, state.me?.team, 46)}</i>`).join('');
     $('#sabotage-count').textContent = `${here.length} / ${max}`;
     $('#sabotage-rules').replaceChildren(...TEXT[kind].rules.map(rule => Object.assign(document.createElement('li'), { textContent: rule })));
     say(full ? '이 방에는 더 걸 수 없음' : '');

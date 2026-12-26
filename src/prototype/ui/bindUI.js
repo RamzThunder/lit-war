@@ -14,7 +14,7 @@ import { bindWiringDrag } from './wiringDrag.js';
 import { switchboard } from './switchboard.js';
 import { roundRecords, eraLabel } from '../minigames/wiring.js';
 import { reviewLines } from '../minigames/review.js';
-import { iconNode } from '../../shared/icons.js';
+import { tile } from '../../shared/tiles.js';
 import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MISSION_POINTS, rightsAt } from '../../shared/rules.js';
 import { TEAM_INFO } from '../teams.js';
 export function bindUI(state) {
@@ -90,6 +90,7 @@ export function bindUI(state) {
   let finished = null, nextKey = '';
   const node = (tag, className, ...children) => { const el = document.createElement(tag); el.className = className; el.append(...children); return el; };
   const keys = (...names) => names.map(name => node('kbd', '', name));
+  const picture = name => { const holder = document.createElement('template'); holder.innerHTML = tile(name, state.me?.team, 34); return holder.content.firstChild; };
   const showEarned = () => {
     const team = state.me?.team ?? 'blue', { tool, icon } = TEAM_INFO[team], { sabotage, raid } = rightsAt(state.me?.missions ?? 0);
     const earned = [
@@ -100,7 +101,7 @@ export function bindUI(state) {
     if (!earned.length) return false;
     $('#earned-rights').replaceChildren(
       node('strong', 'earned-title', `미션 ${state.me.missions}개 달성 · ${earned.length > 1 ? `권한 ${earned.length}개` : '새 권한'} 획득`),
-      node('div', 'earned-list', ...earned.map(({ icon, name, use, press }) => node('div', 'earned-right', node('b', '', iconNode(icon, 26), name), node('span', '', use), node('span', 'earned-key', ...press)))),
+      node('div', 'earned-list', ...earned.map(({ icon, name, use, press }) => node('div', 'earned-right', node('b', '', picture(icon), name), node('span', '', use), node('span', 'earned-key', ...press)))),
       node('small', '', '기록실로 돌아가서 쓰자. 키나 아래쪽 버튼을 누르면 된다.'),
     );
     return true;

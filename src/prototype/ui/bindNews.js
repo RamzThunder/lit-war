@@ -10,6 +10,7 @@ import { ERAS } from '../minigames/wiring.js';
 import { TEAM_INFO, teamShort } from '../teams.js';
 import { eraOwner } from '../../shared/eras.js';
 import { icon } from '../../shared/icons.js';
+import { tile } from '../../shared/tiles.js';
 import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MISSION_POINTS } from '../../shared/rules.js';
 
 const LINE_MS = 3600, LINE_MIN_MS = 1500;     // One line stays this long, or only this long when another waits.
@@ -138,7 +139,7 @@ export function bindNews(state, { training = false } = {}) {
     const kinds = { raid: ['실시간 공격', 'bolt', ['2', '2']], sabotage: [tool, toolIcon, ['1']] };
     $('#plate .plate-body').innerHTML = ['raid', 'sabotage'].filter(right => left.includes(right)).map(right => {
       const [name, picture, keys] = kinds[right];
-      return `<div class="plate-right">${icon(picture, 38)}<div><b>${name}<em>+1</em></b><span>${keys.map(key => `<kbd>${key}</kbd>`).join('')}</span></div></div>`;
+      return `<div class="plate-right">${tile(picture, state.me?.team, 46)}<div><b>${name}<em>+1</em></b><span>${keys.map(key => `<kbd>${key}</kbd>`).join('')}</span></div></div>`;
     }).join('');
     restart(plate);
     clearTimeout(plateEnd); plateEnd = setTimeout(hidePlate, PLATE_MS);

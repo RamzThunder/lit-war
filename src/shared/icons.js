@@ -2,11 +2,11 @@
 // Flat, two or three colours, drawn to be read at 18 pixels on a dark ground.
 const line = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square"/>`;
 const SHAPES = {
-  bolt: '<path d="M13.5 1 4 13.6h6L8.2 23 20 9.4h-6.8z" fill="#ffb14a"/>',
-  barricade: '<path d="M5 13h2v8H5zm12 0h2v8h-2zM3 20h6v1.6H3zm12 0h6v1.6h-6z" fill="#9fb0bf"/><path d="M2 6h20v7H2z" fill="#f2b632"/><path d="M5 6h4l-4 7H2v-2zM13 6h4l-4 7H9zM21 6h1v5l-1 2h-4z" fill="#1c222b"/>',
-  broken: '<path d="M2.5 3h19v13h-19z" fill="#9fb0bf"/><path d="M4.5 5h15v9h-15z" fill="#17212c"/><path d="M9.5 16h5v3h3v2h-11v-2h3z" fill="#6f8496"/><path d="m13.5 3-3.7 5.6 3 1.2L8.8 16h2.1l5.1-6.9-3.2-1.3L16 3z" fill="#ff6a4a"/>',
-  // The disc of the room's picture (trap.webp) and of the Guardians' cut-in.
-  trap: '<circle cx="12" cy="12" r="10.5" fill="#8fa1b0"/><path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6 4.6 19.4" stroke="#3c4a57" stroke-width="1.3"/><circle cx="12" cy="12" r="7" fill="#14202b"/><circle cx="12" cy="12" r="4.8" fill="none" stroke="#5ccfff" stroke-width="1.7"/><circle cx="12" cy="12" r="1.7" fill="#5ccfff"/>',
+  // The four rights: the steel signs of the painted tiles (tiles.js), for places too small for a tile.
+  bolt: '<path d="M15 .9 4.8 13.2h5.7L8.7 23.1l10.5-12.6h-6z" fill="#dfe5ea"/><path d="M8.7 23.1l10.5-12.6h-3.4z" fill="#93a3b1"/>',
+  barricade: '<path d="M4.5 14h3.5v5H4.5zM16 14h3.5v5H16z" fill="#93a3b1"/><path d="M2.5 18h7.5v3H2.5zM14 18h7.5v3H14zM.8 3.5h22.4v11H.8zM5.2 5.6 2.6 12.4h3.2l2.6-6.8zm7 0-2.6 6.8h3.2l2.6-6.8zm7 0-2.6 6.8h3.2l1.4-3.7V5.6z" fill="#dfe5ea" fill-rule="evenodd"/>',
+  trap: '<path d="M.8 10.8v3.4c0 4.2 5 7 11.2 7s11.2-2.8 11.2-7v-3.4z" fill="#93a3b1"/><path d="M12 3.6c6.2 0 11.2 3.2 11.2 7.2S18.2 18 12 18 .8 14.8.8 10.8 5.8 3.6 12 3.6zm0 2.9c-4.5 0-7.8 1.9-7.8 4.3s3.3 4.3 7.8 4.3 7.8-1.9 7.8-4.3-3.3-4.3-7.8-4.3z" fill="#dfe5ea" fill-rule="evenodd"/><ellipse cx="12" cy="10.8" rx="4" ry="2.2" fill="#dfe5ea"/>',
+  broken: '<path d="M10 16h4v3h-4z" fill="#93a3b1"/><path d="M6 18.7h12v2.6H6zM1.2 2.5h21.6v14H1.2zM12.6 5l-1.4 2.7-5.4-.4 4 2.6-3.5 3 4.9-1.2 1.2 2.5 1.9-2.2 4 1.7-2-3.2 3.7-1.3-3.9-.9 1.6-2.9-3.7 1.7z" fill="#dfe5ea" fill-rule="evenodd"/>',
   record: '<path d="M5 2h10l4 4v16H5z" fill="#ffd46b"/><path d="M8 9h8v1.7H8zm0 4h8v1.7H8zm0 4h5v1.7H8z" fill="#4a3510"/>',
   flawless: '<path d="M12 1.5 21.5 11 12 22.5 2.5 11z" fill="#ffd46b"/><path d="m7.5 11 3.3 3.6 5.9-6.3" fill="none" stroke="#4a3510" stroke-width="2.2"/>',
   // A pennant: the first time in an era.

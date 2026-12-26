@@ -3,7 +3,7 @@
    where every kind has one place. Titles and numbers are in CutNote, the face of the cut-ins' notes (src/shared/cutnote.css).
    --top, --foot: the room the HUD takes there, for whatever has to stand clear of it. */
 .s-game{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--ink:#0b1119;--gold:#ffd46b;--top:98px;--foot:98px;--cut-cap:400px;--cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);color:#fff}
-.g-icon{display:block;flex:none}
+.g-icon,.g-tile{display:block;flex:none}
 .hud-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#05080ccc 0,#05080c00 108px),linear-gradient(0deg,#05080ce0 0,#05080c00 128px)}
 .me,.where,.versus,.keys{position:absolute;z-index:3}
 .me,.where,.versus,.s-missions,.tip{pointer-events:none}
@@ -105,10 +105,11 @@ body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
 .plate-right b{display:block;font:800 21px/1.15 var(--face);white-space:nowrap}
 .plate-right em{margin-left:7px;font-style:normal;color:#ffd46b}
 .plate-right span{display:flex;gap:4px;margin-top:6px}
-.plate kbd,.slot kbd{display:grid;place-items:center;min-width:20px;height:20px;margin:0;padding:0 5px;border:0;border-radius:4px;box-shadow:none;background:#e9f0f6;color:#142433;font:700 12px/1 var(--ui)}
+/* The key as it stands on the slot below, so that one finds the other. */
+.plate kbd,.slot kbd{display:grid;place-items:center;min-width:19px;height:19px;margin:0;padding:0 4px;border:0;border-radius:4px;background:#0b1119;box-shadow:0 0 0 1px #8397a8;color:#e9f0f6;font:800 12px/1 var(--face)}
 .plate.on{animation:plate 3.4s both}
 .plate.on .plate-body{animation:plate-open .28s ease-out}
-.plate.on .g-icon{animation:plate-icon .34s .12s cubic-bezier(.2,1.6,.4,1) both}
+.plate.on .g-tile{animation:plate-icon .34s .12s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes plate{0%{opacity:0}5%,92%{opacity:1}100%{opacity:0}}
 @keyframes plate-open{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
 @keyframes plate-icon{from{transform:scale(1.7);opacity:0}}
@@ -138,25 +139,22 @@ body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
 .s-pips i{flex:1;height:100%;box-shadow:none;background:#ffffff2b;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
 .s-pips .on{background:#4a9bf5}body[data-team=red] .s-pips .on{background:#ff5c42}
 .s-actions{position:absolute;z-index:3;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:16px}
-.slot{--edge:#6f93b4;--fill:linear-gradient(180deg,#1c2b3b,#0d1620);position:relative;display:grid;justify-items:center;gap:5px;min-width:62px;padding:0;border:0;background:none;color:#fff;cursor:pointer}
-body[data-team=red] .slot{--edge:#a4574c;--fill:linear-gradient(180deg,#351715,#170a0b)}
+.slot{position:relative;z-index:0;display:grid;justify-items:center;gap:6px;min-width:62px;padding:0;border:0;background:none;color:#fff;cursor:pointer}
 .slot small{font:700 12px/1.1 var(--ui);white-space:nowrap;text-shadow:0 1px 3px #000}
-/* The frame is the edge's colour seen around a smaller piece on top: a shadow would be cut away with the corners. */
-.slot-box{position:relative;display:grid;place-items:center;width:58px;height:54px}
-.slot-box::before,.slot-box::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--edge);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
-.slot-box::after{inset:2px;background:var(--fill);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-.slot{z-index:0}
-.slot kbd{position:absolute;left:-4px;top:-4px;min-width:19px;height:19px;padding:0 4px;font:800 12px/1 var(--face);box-shadow:0 0 0 1px #0b111988}
-.slot b{position:absolute;right:6px;bottom:4px;font:800 19px/1 var(--face);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
-.slot-icon{transform:translate(-3px,-3px)}
-#use-trap b{font-size:15px}#use-trap .slot-icon{transform:translateY(-6px)}
-.slot:disabled{--edge:#7f8c9966;cursor:default}
-.slot:disabled :is(.slot-icon,b){opacity:.42}.slot:disabled .slot-icon{filter:grayscale(1)}
-.slot:disabled small{opacity:.62}
-.slot:not(:disabled):hover{--edge:#fff}
-.slot:focus-visible{outline:0;--edge:#fff}
-.slot.new:not(:disabled){--edge:var(--gold)}.slot.new:not(:disabled) .slot-box{filter:drop-shadow(0 0 7px #ffbe3c);animation:slot-new .4s ease-out}
-.slot.armed:not(:disabled){--edge:#ff9a3c;--fill:linear-gradient(180deg,#7a3a08,#3a1a04)}.slot.armed:not(:disabled) .slot-box{filter:drop-shadow(0 0 8px #ff8a3c)}
+/* A painted tile (shared/tiles.js). The ring around it says what the slot wants: just earned, or a second press.
+   It is a larger piece behind the tile, because an outline would not follow the cut corners. */
+.slot-box{position:relative;display:block;width:56px;height:56px}
+.slot-box::before{content:'';position:absolute;inset:-3px;z-index:-1;background:var(--ring,transparent);clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px)}
+.slot-icon .g-tile{width:100%;height:100%}.slot-icon{position:absolute;inset:0}
+.slot kbd{position:absolute;left:-5px;top:-5px}
+.slot b{position:absolute;right:-5px;bottom:-5px;min-width:11px;padding:4px 6px 4px 7px;background:#0b1119;clip-path:polygon(5px 0,100% 0,100% 100%,0 100%,0 5px);font:800 16px/1 var(--face);text-align:center}
+#use-trap b{font-size:14px}
+.slot:disabled{cursor:default}
+.slot:disabled .slot-icon{filter:grayscale(1) brightness(.5)}.slot:disabled b{color:#8d9aa6}.slot:disabled small{opacity:.62}
+.slot:not(:disabled):hover .slot-icon{filter:brightness(1.18)}
+.slot:focus-visible{outline:0;--ring:#fff}
+.slot.new:not(:disabled){--ring:var(--gold)}.slot.new:not(:disabled) .slot-box{filter:drop-shadow(0 0 7px #ffbe3c);animation:slot-new .4s ease-out}
+.slot.armed:not(:disabled){--ring:#ff9a3c}.slot.armed:not(:disabled) .slot-box{filter:drop-shadow(0 0 8px #ff8a3c)}
 @keyframes slot-new{40%{transform:scale(1.14)}}
 .slot-say{position:absolute;z-index:1;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);padding:8px 14px;background:#0b1119f5;box-shadow:inset 0 -2px 0 var(--gold);color:#fff;font:800 14px/1 var(--face);white-space:nowrap;animation:gain-up .16s ease-out}
 @keyframes gain-up{from{opacity:0;transform:translate(-50%,6px)}}
@@ -228,7 +226,7 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .versus.solo{right:auto;left:54px}.versus.solo .points{width:270px}.versus.solo .versus-row{justify-content:flex-start}.versus.solo .half b{font-size:20px}.versus.solo .half span{font-size:13px}
   #solo-join{height:40px;padding:0 13px;font-size:14px}
   .s-missions{left:14px;bottom:15px;width:150px}.s-missions-line{gap:6px;font-size:13px}.s-missions b{font-size:27px}.next-icons{gap:2px}.s-pips{gap:3px;height:9px}
-  .s-actions{right:12px;bottom:9px;gap:8px}.slot{min-width:0;gap:3px}.slot small{font-size:11px}.slot-box{width:52px;height:46px}.slot b{font-size:17px}#use-trap b{font-size:13px}
+  .s-actions{right:12px;bottom:9px;gap:8px}.slot{min-width:0;gap:5px}.slot small{font-size:11px}.slot-box{width:50px;height:50px}
   /* The round button says it, and there is no room that is not in somebody's face. */
   body.touch .s-game #interaction:not(.shock-prompt){display:none}
   body.touch .gains{right:12px;bottom:calc(var(--foot) + 120px)}
@@ -240,7 +238,7 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .event-pips i{width:14px;height:20px}
   .news{padding:0 26px;gap:9px;font-size:14px}
   .plate-body{padding:22px 14px 13px}
-  .plate-right{gap:8px;padding:0 10px}.plate-right b{font-size:17px}.plate-right em{margin-left:5px}.plate-right .g-icon{width:28px;height:28px}
+  .plate-right{gap:8px;padding:0 10px}.plate-right b{font-size:17px}.plate-right em{margin-left:5px}.plate-right .g-tile{width:36px;height:36px}
 }
 /* Narrow phones: a team has thousands of points by the end of a lesson, and all four figures have to be seen. */
 @media(max-width:389px){
@@ -256,15 +254,15 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .me{top:6px}.me-mark{width:43px;height:46px}.s-game .me-mark i{width:25px;height:27px}.me-text{padding-block:4px 6px}.where{top:56px}
   .versus{top:6px}.versus-row{height:38px}.half{height:34px;margin-top:2px}.half b{font-size:23px}.clock b{font-size:25px}.points{margin-top:3px}.point{height:17px}.s-game .point i{font-size:11.5px}
   .s-game #interaction:not(.shock-prompt){bottom:calc(var(--foot) + 6px);padding-block:7px;font-size:15px}
-  .keys{top:8px}.s-missions{bottom:10px}.s-actions{bottom:8px}.slot small{display:none}.slot-box{width:52px;height:46px}
+  .keys{top:8px}.s-missions{bottom:10px}.s-actions{bottom:8px}.slot small{display:none}.slot-box{width:50px;height:50px}
   .top-news{gap:4px;width:min(620px,100% - 32px)}
   .event{padding:4px 24px}.event-clock{font-size:30px;min-width:42px}.event-name strong{font-size:15px}.event-name small{font-size:11px}
   .news-place,.news{height:28px}.news{font-size:13px}
   .plate{margin-top:0;flex-direction:row}
-  .plate-cap{margin:0 -14px 0 0;font-size:13px}.plate-body{padding:8px 26px}.plate-right{padding:0 12px;gap:8px}.plate-right b{font-size:16px}.plate-right .g-icon{width:24px;height:24px}
+  .plate-cap{margin:0 -14px 0 0;font-size:13px}.plate-body{padding:8px 26px}.plate-right{padding:0 12px;gap:8px}.plate-right b{font-size:16px}.plate-right .g-tile{width:32px;height:32px}
   body.touch #game .cutin .cutin-scene{top:32px}body.touch #game:has(.cutin.on) :is(.me,.where,.keys){opacity:0}
   .menu-item{height:46px}#menu h2{margin-bottom:14px}.menu-room{padding-top:10px;gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
-  .event,.news.on,.plate.on,.plate.on .plate-body,.plate.on .g-icon,.gains div,.slot.new:not(:disabled) .slot-box,.slot-say,#menu[open]{animation:none}
+  .event,.news.on,.plate.on,.plate.on .plate-body,.plate.on .g-tile,.gains div,.slot.new:not(:disabled) .slot-box,.slot-say,#menu[open]{animation:none}
 }
