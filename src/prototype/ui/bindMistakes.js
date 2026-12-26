@@ -36,6 +36,8 @@ export function bindMistakes(state) {
     const mission = terminalOpen && round && round.type !== 'repair' ? round : null, now = performance.now();
     const playing = Boolean(mission) && !mission.complete, reopened = playing && !shown;
     const next = playing ? questionOf(mission) : mission && 'complete';
+    // The face of the band comes before it is needed: a hidden band does not ask for it.
+    if (playing && !shown) document.fonts?.load('800 40px Paperlogy', '오답').catch(() => {});
     if (next !== shown) { shown = next; settledAt = next ? now + SETTLE_MS : 0; }
     badge.hidden = !mission;
     first.hidden = !mission?.first || Boolean(mission.practice);
