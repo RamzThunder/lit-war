@@ -22,9 +22,9 @@
 .rs-mark{position:absolute;left:40px;top:50px;width:700px;height:700px;background:#fff;opacity:.13;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
 .rs-figure{position:absolute;left:58px;bottom:0;width:690px;height:1035px;background:var(--who) 0 100%/auto 100% no-repeat;filter:drop-shadow(0 0 30px #0009)}
 .blue.win .rs-figure{--who:url('../shared/endings/guardian-win.webp')}.red.win .rs-figure{--who:url('../shared/endings/luddite-win.webp')}
-.blue.draw .rs-figure{--who:url('../shared/endings/guardian-draw.webp')}.red.draw .rs-figure{--who:url('../shared/endings/luddite-draw.webp');scale:-1 1}/* turned to the Guardian */
+.blue.draw .rs-figure{--who:url('../shared/endings/guardian-draw.webp')}.red.draw .rs-figure{--who:url('../shared/endings/luddite-draw-tv.webp')}
 .rs-winner.draw .rs-stand{width:720px}.rs-winner.draw .rs-figure{left:-24px;width:660px;height:990px}.rs-winner.draw .rs-stand::before{translate:8px}
-.rs-winner.draw .rs-stand.red{--cut:polygon(28% 0,100% 0,100% 100%,0 100%);left:auto;right:0;animation-name:rs-from-right}.rs-winner.draw .red .rs-figure{left:auto;right:14px;width:620px;height:930px}.rs-winner.draw .red .rs-mark{left:auto;right:10px}.rs-winner.draw .rs-stand.red::before{translate:-8px}
+.rs-winner.draw .rs-stand.red{--cut:polygon(28% 0,100% 0,100% 100%,0 100%);left:auto;right:0;animation-name:rs-from-right}.rs-winner.draw .red .rs-figure{left:auto;right:16px;width:580px;height:870px}.rs-winner.draw .red .rs-mark{left:auto;right:10px}.rs-winner.draw .rs-stand.red::before{translate:-8px}
 @keyframes rs-from-left{from{transform:translateX(-35%)}}@keyframes rs-from-right{from{transform:translateX(35%)}}
 .rs-winner .rs-words{left:1050px;right:60px;top:0;bottom:0;display:grid;align-content:center;justify-items:start}
 .rs-winner h1{margin:38px 0 40px;font-size:330px;transform-origin:0 50%;color:var(--gold);animation:rs-stamp .32s .3s cubic-bezier(.2,.8,.3,1) backwards}

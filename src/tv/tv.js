@@ -265,7 +265,7 @@ film.addEventListener('error', () => { if (filmAt != null) { $('#ending-play').h
 $('#ending-play').addEventListener('click', tryPlayFilm);
 
 // The large figures of the end are fetched while the scores are hidden, so nobody waits for them on the big screen.
-const endFigures = Object.values(import.meta.glob('../shared/endings/*-{wait,win,draw}.webp', { eager: true, query: '?url', import: 'default' }));
+const endFigures = Object.values(import.meta.glob(['../shared/endings/*-{wait,win,draw,tv}.webp', '!../shared/endings/luddite-draw.webp'], { eager: true, query: '?url', import: 'default' }));
 const fetched = [];
 function fetchEndFigures() { if (view.lesson?.sealed && !fetched.length) for (const src of endFigures) fetched.push(Object.assign(new Image(), { src })); }
 

@@ -121,7 +121,7 @@ h1,h2,p{margin:0}
 .paused h2{font:800 230px/1 var(--title);rotate:-1.7deg;text-shadow:0 6px 26px #000}.paused p{font-size:42px;color:#d5e0e8}
 
 /* ── 결과 발표 직전 ── */
-.end .rs-stand.blue .rs-figure{--who:url('../shared/endings/guardian-wait.webp')}.end .rs-stand.red .rs-figure{--who:url('../shared/endings/luddite-wait.webp');right:-4px;scale:none}
+.end .rs-stand.blue .rs-figure{--who:url('../shared/endings/guardian-wait.webp')}.end .rs-stand.red .rs-figure{--who:url('../shared/endings/luddite-wait.webp');right:-4px;width:620px;height:930px}
 .end .rs-winner.draw h1{margin:44px 0 48px;font-size:178px}.end .rs-under{margin:0;font-size:36px;color:#d5e0e8}
 
 /* ── 실시간 공격 중계 ── */

@@ -18,9 +18,10 @@ from cutin import MODEL, OUT, figure_mask, strays
 
 # The pictures the game shows, for example 'guardian-win': '34-guardian-end-win-a'.
 PICTURES = {
-    'guardian-win': '34-guardian-end-win-h', 'luddite-win': '35-luddite-end-win-a',
+    'guardian-win': '34-guardian-end-win-i', 'luddite-win': '35-luddite-end-win-a',
     'guardian-lose': '36-guardian-end-lose-f', 'luddite-lose': '37-luddite-end-lose-c',
     'guardian-draw': '38-guardian-end-draw-d', 'luddite-draw': '39-luddite-end-draw-a',
+    'luddite-draw-tv': '39-luddite-end-draw-b',  # Looks to the left: on the TV the Guardian stands there.
     'guardian-wait': '40-guardian-end-wait-d', 'luddite-wait': '41-luddite-end-wait-a',
 }
 GAME = ROOT / 'src/shared/endings'
