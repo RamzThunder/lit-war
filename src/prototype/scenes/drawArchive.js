@@ -122,7 +122,7 @@ export function drawArchive(scene, solid = () => {}) {
     // Mount the insert on the room-facing rack rail, clear of the doorway.
     const signX = d.x < mid ? d.x - 23 : d.x + d.width + 23;
     const signY = base - 11;
-    signs[t.era] = createEraSign(scene, t.era, signX, signY, archiveDepth(base));
+    signs[t.era] = createEraSign(scene, t.era, signX, signY, archiveDepth(base), d.x < mid ? -1 : 1);
 
     // The raised floor carries the feed; only the short lead at the inlet is exposed.
     const inlet = t.x + (t.x < mid ? -18 : 18);
@@ -153,8 +153,8 @@ export function drawArchive(scene, solid = () => {}) {
   words.forEach(smoothText);
   lettered('남측 정비구', () => words.forEach(word => word.active && word.updateText()), '800 20px PlainText');
   solids.forEach(solid);
-  // Who holds each era: { 1910: 'blue' | 'red' | 'tie' | 'on' | anything else for dark }.
-  return owners => { for (const [era, light] of Object.entries(signs)) light(owners[era]); };
+  // Who holds each era: { 1910: 'blue' | 'red' | 'tie' | 'on' | anything else for dark }, and the eras not visited yet.
+  return (owners, unvisited = []) => { for (const [era, light] of Object.entries(signs)) light(owners[era], unvisited.includes(era)); };
 }
 // The steel that shuts the doorway of an era nobody plays: ribbed plates between two rails, and a lock with a red lamp.
 function shutter(scene, x, y, width, height) {

@@ -9,6 +9,8 @@ const SHAPES = {
   trap: '<circle cx="12" cy="12" r="10.5" fill="#8fa1b0"/><path d="M12 1.5v21M1.5 12h21M4.6 4.6l14.8 14.8M19.4 4.6 4.6 19.4" stroke="#3c4a57" stroke-width="1.3"/><circle cx="12" cy="12" r="7" fill="#14202b"/><circle cx="12" cy="12" r="4.8" fill="none" stroke="#5ccfff" stroke-width="1.7"/><circle cx="12" cy="12" r="1.7" fill="#5ccfff"/>',
   record: '<path d="M5 2h10l4 4v16H5z" fill="#ffd46b"/><path d="M8 9h8v1.7H8zm0 4h8v1.7H8zm0 4h5v1.7H8z" fill="#4a3510"/>',
   flawless: '<path d="M12 1.5 21.5 11 12 22.5 2.5 11z" fill="#ffd46b"/><path d="m7.5 11 3.3 3.6 5.9-6.3" fill="none" stroke="#4a3510" stroke-width="2.2"/>',
+  // A pennant: the first time in an era.
+  flag: '<path d="M5 1.5h2.2v21H5z" fill="#c9d5de"/><path d="M7.2 3 21 7.6 7.2 13z" fill="#ffd46b"/>',
   taint: '<path d="M12 2c4 5 6.5 8.3 6.5 12a6.5 6.5 0 0 1-13 0C5.5 10.3 8 7 12 2z" fill="#b98cf0"/><path d="M9 14.5a3 3 0 0 0 3 3" fill="none" stroke="#2a1440" stroke-width="1.8"/>',
   lock: '<path d="M7 11V7.5a5 5 0 0 1 10 0V11" fill="none" stroke="#9fb0bf" stroke-width="2.2"/><path d="M4.5 10.5h15V21h-15z" fill="#f0c65d"/><path d="M11 14h2v4h-2z" fill="#2b2205"/>',
   // Buttons: one line in the colour of the text.

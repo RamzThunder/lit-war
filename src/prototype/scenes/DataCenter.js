@@ -275,9 +275,9 @@ export class DataCenter extends Phaser.Scene {
     return new Phaser.Geom.Rectangle(x - width / zoom / 2, y - height / zoom / 2, width / zoom, height / zoom);
   }
   lightSigns() {
-    const { teams, scores, sealed } = this.state.board, owners = {};
+    const { teams, scores, sealed, unvisited } = this.state.board, owners = {}, own = this.state.raid?.role === 'attacker' ? [] : unvisited; // Nothing to earn in somebody else's room.
     for (const [era, score] of Object.entries(scores)) owners[era] = sealed ? '' : teams ? eraOwner(score) : score.blue ? 'on' : '';
-    const key = Object.values(owners).join();
-    if (key !== this.signKey) { this.signKey = key; this.lightEras(owners); }
+    const key = `${Object.values(owners)}|${own}`;
+    if (key !== this.signKey) { this.signKey = key; this.lightEras(owners, own); }
   }
 }

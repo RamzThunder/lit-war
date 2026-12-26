@@ -1,4 +1,4 @@
-import { BAIT_POINTS, CLEANSE_POINTS, FLAWLESS_POINTS, MAX_TRAP_ERAS, MISSION_POINTS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, WRONG_PAUSE_MS } from '../../shared/rules.js';
+import { BAIT_POINTS, CLEANSE_POINTS, FIRST_VISIT_POINTS, FLAWLESS_POINTS, MAX_TRAP_ERAS, MISSION_POINTS, RAID_EVERY, RAID_FIRST, SABOTAGE_EVERY, SEAL_MS, WRONG_PAUSE_MS } from '../../shared/rules.js';
 import { TEAM_INFO } from '../teams.js';
 // The only full sentences on these screens ("~합니다."), as the loading tips of other games have them. One at a time
 // while the class waits for its film or for the start. What the server alone knows (the length of a chase, its shocks,
@@ -9,7 +9,8 @@ export function tipsFor(team) {
   return [
     `미션 하나를 끝내면 ${MISSION_POINTS}점을 얻습니다.`,
     `실수 없이 미션을 끝내면 ${FLAWLESS_POINTS}점을 더 얻습니다.`,
-    `오답을 고르면 ${WRONG_PAUSE_MS / 1000}초 동안 멈춥니다. 찍는 것보다 확인하는 편이 빠릅니다.`,
+    `처음 가는 시대에서 미션을 끝내면 ${FIRST_VISIT_POINTS}점을 더 얻습니다.`,
+    `오답을 고르면 정답이 공개되고 ${WRONG_PAUSE_MS / 1000}초 동안 멈춥니다.`,
     `미션 ${SABOTAGE_EVERY}개를 끝낼 때마다 ${tool} 권한을 얻습니다.`,
     `실시간 공격 권한은 ${[0, 1, 2].map(i => `${RAID_FIRST + i * RAID_EVERY}번째`).join(', ')} 미션에서 얻습니다.`,
     `실시간 공격은 ${CHASE.seconds}초 동안 이어지며, 최대 ${CHASE.shocks}번까지 감전시킬 수 있습니다.`,

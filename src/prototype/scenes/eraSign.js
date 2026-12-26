@@ -1,14 +1,16 @@
-import { canvasArt, font, lettered } from './lettering.js';
+import { canvasArt, font, lettered, wordPlate } from './lettering.js';
+import { FIRST_VISIT_POINTS } from '../../shared/rules.js';
 import { tints } from './characterLight.js';
 // The sign of an era on the wall beside its door: a steel plate with lit figures, and a lamp in the colour of the
-// team that holds the era, half and half in a tie.
+// team that holds the era, half and half in a tie. While the student has not been there, what the first visit pays hangs on it.
 const DOTS = 5, W = 48, H = 17, LAMP = { x: 4.1, top: 3, height: 11, width: 2.2 };
 const OFF = 0x35414b;
 const COLOUR = { blue: 0x2a62ff, red: 0xff5038, none: 0x5fe0c4 };
 
 const chamfer = (x, y, w, h, c) => { const p = new Path2D(); p.moveTo(x + c, y); p.lineTo(x + w - c, y); p.lineTo(x + w, y + c); p.lineTo(x + w, y + h - c); p.lineTo(x + w - c, y + h); p.lineTo(x + c, y + h); p.lineTo(x, y + h - c); p.lineTo(x, y + c); p.closePath(); return p; };
 
-export function createEraSign(scene, era, x, y, depth) {
+// `side`: 1 when the wall goes on to the right of the sign, -1 to the left.
+export function createEraSign(scene, era, x, y, depth, side) {
   const key = `era-sign-${era}`, art = canvasArt(scene, key, W, H, DOTS);
   lettered('0123456789년대', () => { if (scene.textures.exists(key)) art.paint(ctx => {
     // Its shadow on the wall, the plate, and the edge that catches the lamp from the upper left
@@ -31,8 +33,11 @@ export function createEraSign(scene, era, x, y, depth) {
   const left = x - W / 2 + LAMP.x, top = y - H / 2 + LAMP.top, half = LAMP.height / 2;
   const lamps = [0, 1].map(i => scene.add.rectangle(left, top + half * (i + .5), LAMP.width, half, OFF).setDepth(depth));
   const glows = tints(scene) ? [0, 1].map(i => scene.add.image(left, top + half * (i + .5), 'light-pool').setDisplaySize(17, 17).setBlendMode('ADD').setDepth(depth).setVisible(false)) : [];
-  // `owner`: blue, red or tie; `on` for a room without teams, or nothing.
-  return owner => {
+  const bonus = wordPlate(scene, 'plate-first', `+${FIRST_VISIT_POINTS}`, { ground: '#ffd46b', size: 9 }).setDepth(depth).setVisible(false);
+  bonus.setPosition(x + side * (W / 2 + bonus.displayWidth / 2 - 1), y);
+  // `owner`: blue, red or tie; `on` for a room without teams, or nothing. `first`: nothing finished here yet.
+  return (owner, first) => {
+    bonus.setVisible(Boolean(first));
     const colours = { blue: [COLOUR.blue, COLOUR.blue], red: [COLOUR.red, COLOUR.red], tie: [COLOUR.blue, COLOUR.red], on: [COLOUR.none, COLOUR.none] }[owner];
     lamps.forEach((lamp, i) => lamp.setFillStyle(colours?.[i] ?? OFF));
     glows.forEach((glow, i) => glow.setVisible(Boolean(colours)).setTint(colours?.[i] ?? OFF).setAlpha(.5));

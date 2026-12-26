@@ -22,8 +22,8 @@ export const RULES = Object.freeze({
   sealScoresMs: SEAL_MS,
 });
 const emptyScores = () => Object.fromEntries(ERAS.map(era => [era, { blue: 0, red: 0 }]));
-// What a student keeps between connections: mission count, sabotages in the room, unfinished missions.
-const newGame = () => ({ missions: 0, sabotages: [], parked: {} });
+// What a student keeps between connections: mission count, sabotages in the room, unfinished missions, eras been to.
+const newGame = () => ({ missions: 0, sabotages: [], parked: {}, visited: [] });
 const newProfile = (name, team) => ({ name, team, sabotageRights: 0, raidRights: 0, trap: null, stats: newStats(), game: newGame() });
 const BLOCKING = new Set(['barricade', 'broken']);
 const recordOf = (era, id) => wiringRecords[era].find(r => r.id === id);
@@ -616,8 +616,8 @@ export class RoomEngine {
   // Records that are to be deleted from the storage.
   takeGone() { const keys = [...this.gone].map(token => `p:${token}`); this.gone.clear(); return keys; }
   #persist(s) {
-    const { missions, sabotages, parked } = s.game.snapshot;
-    s.profile.game = { missions, sabotages, parked }; this.dirty.add(s.token);
+    const { missions, sabotages, parked, visited } = s.game.snapshot;
+    s.profile.game = { missions, sabotages, parked, visited }; this.dirty.add(s.token);
   }
   // However the window closes, its unfinished mission is kept for the next visit.
   #closeTerminal(s) {
@@ -628,17 +628,17 @@ export class RoomEngine {
   player(id) { const s = this.sessions.get(id); return { id, name: s.name, team: s.profile.team }; }
   players() { return [...this.sessions.keys()].map(id => this.player(id)); }
   me(id) {
-    const s = this.sessions.get(id); const { missions } = s.game.snapshot;
+    const s = this.sessions.get(id); const { missions, visited } = s.game.snapshot;
     const { team, sabotageRights, raidRights, trap } = s.profile;
     // Traps cover the whole team, so every Guardian sees them; Luddites never receive the list.
-    return { team, missions, sabotageRights, raidRights, trap: trap ?? null, ...(team === 'blue' ? { traps: this.#traps().map(([, p]) => ({ era: p.trap, by: p.name })) } : {}) };
+    return { team, missions, visited, sabotageRights, raidRights, trap: trap ?? null, ...(team === 'blue' ? { traps: this.#traps().map(([, p]) => ({ era: p.trap, by: p.name })) } : {}) };
   }
   // Barricades carry absolute server time; clients receive the remaining milliseconds.
   view(sabotages, now) {
     return sabotages.filter(x => !x.until || x.until > now).map(({ until, truth, trueEra, ...rest }) => ({ ...rest, left: until ? until - now : null }));
   }
   state(id, now = Date.now()) {
-    const s = this.sessions.get(id); const { parked, ...snapshot } = s.game.snapshot;
+    const s = this.sessions.get(id); const { parked, visited, ...snapshot } = s.game.snapshot;
     // `now` lets the client turn the round's times into its own clock, which may be minutes off.
     return { ...snapshot, now, sabotages: this.view(snapshot.sabotages, now) };
   }

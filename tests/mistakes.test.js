@@ -55,7 +55,7 @@ test('every mission pays 10, and 5 more without a mistake; mistakes never take p
   }
 });
 
-test('after a mistake nothing is judged for three seconds, then the same question goes on', () => {
+test('after a mistake nothing is judged while the buttons rest, then the same question goes on', () => {
   for (const type of canFail) {
     const room = open(type);
     assert.equal(press(room, true, START), 'correct', type);
@@ -123,14 +123,16 @@ test('leaving keeps the mission: same question, progress, mistakes and rest', ()
     const { resumed, revealUntil, ...after } = state.round, { revealUntil: shown, ...kept } = before;
     assert.equal(resumed, true, type);
     assert.deepEqual(after, kept, type);
-    // Memory words are shown once more; nobody could go on without them.
-    assert.equal(revealUntil, type === 'memory' ? START + 200 + REVEAL_MS : undefined);
+    // Memory words are shown once more, after the answer that stands in front of them; nobody could go on without them.
+    const free = failed ? before.pausedUntil : START + 200;
+    assert.equal(revealUntil, type === 'memory' ? free + REVEAL_MS : undefined);
     assert.equal('parked' in state, false, 'waiting missions stay on the server');
     if (failed) assert.equal(press(room, true, START + 300), 'ignored', 'closing the window does not end the rest');
-    finish(room, START + WRONG_PAUSE_MS);
+    const then = START + WRONG_PAUSE_MS + REVEAL_MS;
+    finish(room, then);
     assert.equal(room.scores[ERA][room.me('a').team], failed ? MISSION_POINTS : MISSION_POINTS + FLAWLESS_POINTS, type);
-    room.command('a', { type: 'close' }, START + 5000);
-    room.command('a', { type: 'open', era: ERA, ...near(ERA) }, START + 5100);
+    room.command('a', { type: 'close' }, then + 100);
+    room.command('a', { type: 'open', era: ERA, ...near(ERA) }, then + 200);
     assert.equal(roundOf(room).resumed, undefined, 'a finished mission does not come back');
     assert.equal(roundOf(room).mistakes ?? 0, 0);
   }
@@ -203,7 +205,7 @@ test('a teacher reset forgets the waiting missions; rooms saved before this rule
   press(room, false, START); room.command('a', { type: 'close' }, START);
   assert.deepEqual(Object.keys(room.profiles.get('ta').game.parked), [ERA]);
   room.command('t', { type: 'reset' }, START);
-  assert.deepEqual(room.profiles.get('ta').game, { missions: 0, sabotages: [], parked: {} });
+  assert.deepEqual(room.profiles.get('ta').game, { missions: 0, sabotages: [], parked: {}, visited: [] });
   const old = new RoomEngine({ profiles: [['ta', { name: 'A', team: 'blue', sabotageRights: 0, raidRights: 0, trap: null, stats: { points: 40 }, game: { missions: 4, sabotages: [] } }]] });
   old.join('a', 'A', 'ta', 0);
   assert.equal(data(old.command('a', { type: 'open', era: ERA, ...near(ERA) }, START), 'state').state.terminal, ERA);
@@ -246,7 +248,7 @@ test('a wrong clock on the student device changes neither the words nor the rest
 
 test('the badge says what is still to win, what is lost and what was won', () => {
   assert.equal(bonusBadge({}), `실수 없이 깨면 +${FLAWLESS_POINTS}`);
-  assert.equal(bonusBadge({ mistakes: 2 }), '실수 2번 · 보너스 없음');
-  assert.equal(bonusBadge({ mistakes: 2, complete: true }), '실수 2번 · 보너스 없음');
+  assert.equal(bonusBadge({ mistakes: 2 }), `실수 2번 · +${FLAWLESS_POINTS} 놓침`);
+  assert.equal(bonusBadge({ mistakes: 2, complete: true }), `실수 2번 · +${FLAWLESS_POINTS} 놓침`);
   assert.equal(bonusBadge({ complete: true }), `실수 없음 +${FLAWLESS_POINTS}`);
 });

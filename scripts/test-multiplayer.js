@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { repairAnswer } from '../src/prototype/minigames/repair.js';
-import { FLAWLESS_POINTS, MAX_PLAYERS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
+import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MAX_PLAYERS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
 import { answer } from '../tests/answers.js';
 import { map, terminalFor, doorFor, validPosition, isNearTerminal } from '../src/prototype/map.js';
 const base = process.env.TEST_WS_URL ?? 'ws://127.0.0.1:8787';
@@ -90,7 +90,7 @@ try {
   a.send({ type: 'move', x: 480, y: 360, direction: 'up', moving: true }); await delay(200);
   assert.equal(b.messages.some(m => m.type === 'peer'), false);
   for (let i = 1; i <= 10; i++) { await mission(a, i % 2 ? '1920' : '1930'); await delay(20); }
-  const five = 5 * (MISSION_POINTS + FLAWLESS_POINTS);
+  const five = 5 * (MISSION_POINTS + FLAWLESS_POINTS) + FIRST_VISIT_POINTS;
   assert.equal((await b.wait('scores', m => m.scores['1930'][wa.me.team] === five)).scores['1920'][wa.me.team], five);
   assert.deepEqual((await a.wait('right')).rights, ['raid', 'sabotage'], 'the fifth mission gives both rights');
   assert.deepEqual((({ sabotageRights, raidRights }) => [sabotageRights, raidRights])((await a.wait('right')).me), [2, 1]);
@@ -129,7 +129,7 @@ try {
   b.socket.close(); await a.wait('left', m => m.id === wb.id);
   const rejoined = await connect('학생B', room, b.token); const welcome = await rejoined.wait('welcome');
   assert.equal(welcome.me.team, wb.me.team, 'rejoin keeps team'); assert.equal(welcome.players.length, MAX_PLAYERS);
-  // A wrong answer rests the buttons for three seconds; a reload brings back the same question.
+  // A wrong answer rests the buttons for a while; a reload brings back the same question.
   let state = await open(rejoined, '1910');
   while (state.round.type === 'frequency') { // the only mission nobody can fail
     while (!state.round.complete) { rejoined.send(answer(state.round)); state = (await rejoined.wait('state')).state; }
@@ -146,5 +146,5 @@ try {
   assert.deepEqual([kept.type, kept.resumed, kept.mistakes, kept.works], [state.round.type, true, 1, state.round.works]);
   assert.ok(doorFor('1920'));
   await quiz; await names;
-  console.log(`PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, ${MAX_PLAYERS} capacity, rejoin keeps team, three-second rest, unfinished mission kept over a reload, class quiz, class list`);
+  console.log(`PASS: team split, solo roaming silence, era scores, rights at 5 and every 5/10, sabotage + repair, live raid relay/shock/auto-end, room isolation, duplicate prevention, ${MAX_PLAYERS} capacity, rejoin keeps team, rest after a mistake, unfinished mission kept over a reload, class quiz, class list`);
 } finally { for (const client of clients) client.socket.close(); }

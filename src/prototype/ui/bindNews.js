@@ -10,7 +10,7 @@ import { ERAS } from '../minigames/wiring.js';
 import { TEAM_INFO, teamShort } from '../teams.js';
 import { eraOwner } from '../../shared/eras.js';
 import { icon } from '../../shared/icons.js';
-import { FLAWLESS_POINTS, MISSION_POINTS } from '../../shared/rules.js';
+import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MISSION_POINTS } from '../../shared/rules.js';
 
 const LINE_MS = 3600, LINE_MIN_MS = 1500;     // One line stays this long, or only this long when another waits.
 const PLATE_MS = 3400, GLOW_MS = 12000, GAIN_MS = 4400;
@@ -103,6 +103,7 @@ export function bindNews(state, { training = false } = {}) {
     if (mission?.complete && playing) {
       gain({ icon: 'record', label: `${mission.era}년대 ${state.me?.team === 'red' ? '탈취' : '복원'}`, points: MISSION_POINTS });
       if (!mission.mistakes) gain({ icon: 'flawless', label: '실수 없음', points: FLAWLESS_POINTS });
+      if (mission.first) gain({ icon: 'flag', label: '첫 방문', points: FIRST_VISIT_POINTS });
     }
     playing = Boolean(mission) && !mission.complete;
   });

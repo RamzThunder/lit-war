@@ -8,9 +8,9 @@ import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
 import { GameState } from '../src/prototype/state/GameState.js';
 import { createExtraRound, extraTarget, COOKING } from '../src/prototype/minigames/extraMissions.js';
 import { createFrequencyRound, frequencyRecords } from '../src/prototype/minigames/frequency.js';
-import { FLAWLESS_POINTS, MAX_PLAYERS, MISSION_POINTS, toNextRaid, toNextSabotage } from '../src/shared/rules.js';
+import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MAX_PLAYERS, MISSION_POINTS, toNextRaid, toNextSabotage } from '../src/shared/rules.js';
 import { joinHost, newCode } from '../src/teacher/room.js';
-const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS;
+const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS, FIRST = FIRST_VISIT_POINTS;
 const near = era => { const t=terminalFor(era); return [-58,50].map(dy=>({x:t.x,y:t.y+dy})).find(p=>validPosition(p.x,p.y)&&isNearTerminal(p,t)); };
 const progress = ({ done, total, ready }) => ({ done, total, ready });
 const data = (out, type, to) => out.find(o => o.data.type === type && (to === undefined || o.to === to))?.data;
@@ -52,7 +52,7 @@ test('missions award team points per era; sabotage every 5, live raid at 5, 15, 
     assert.equal(toNextSabotage(i - 1) === 1, Boolean(right?.rights.includes('sabotage')), `sabotage countdown before mission ${i}`);
   }
   assert.deepEqual(earned, { 5: 'raid+sabotage', 10: 'sabotage', 15: 'raid+sabotage', 20: 'sabotage', 25: 'raid+sabotage' });
-  assert.equal(room.scores['1920'][team], 13 * FLAWLESS); assert.equal(room.scores['1950'][team], 12 * FLAWLESS);
+  assert.equal(room.scores['1920'][team], 13 * FLAWLESS + FIRST); assert.equal(room.scores['1950'][team], 12 * FLAWLESS + FIRST);
   assert.deepEqual({ s: room.me('a').sabotageRights, r: room.me('a').raidRights }, { s: 5, r: 3 });
   assert.ok(data(out, 'scores', '*'));
   const dirty = room.takeDirty(); assert.ok(dirty['p:ta'] && dirty.scores);
@@ -346,7 +346,7 @@ test('teacher reset zeroes scores and rights, kick closes a student, feed report
   room.joinTeacher('t', 'hash', 0); room.command('t', { type: 'start', minutes: 30 }, 0);
   let feed = [];
   for (let i = 0; i < 5; i++) feed.push(...mission(room, 'a', '1920', 1000));
-  assert.equal(room.scores['1920'][room.profiles.get('ta').team], 5 * FLAWLESS);
+  assert.equal(room.scores['1920'][room.profiles.get('ta').team], 5 * FLAWLESS + FIRST);
   assert.ok(feed.some(o => o.to === 't' && o.data.type === 'feed' && o.data.item.text.includes('방해 공작 권한')));
   assert.equal(room.roster().find(p => p.name === 'A').missions, 5);
   room.command('t', { type: 'end' }, 2000);
@@ -681,6 +681,6 @@ test('the course of the game is sampled, leaves out pauses, and goes to teachers
   mission(room, 'b', '1930', at(105)); room.tick(at(105) + 10);  // 25 seconds of play
   room.tick(at(111)); room.tick(at(141));                        // hidden from 30 on, over at 60
   const out = room.command('t', { type: 'reveal' }, at(145)), { flow } = data(out, 'results', 't').results;
-  assert.deepEqual(flow, { points: [[0, 0, 0], [6, 2 * FLAWLESS, 0], [12, 4 * FLAWLESS, 0], [25, 4 * FLAWLESS, FLAWLESS], [60, 4 * FLAWLESS, FLAWLESS]], marks: [['sealed', 31, 60]], played: 60 });
+  assert.deepEqual(flow, { points: [[0, 0, 0], [6, 2 * FLAWLESS + FIRST, 0], [12, 4 * FLAWLESS + FIRST, 0], [25, 4 * FLAWLESS + FIRST, FLAWLESS + FIRST], [60, 4 * FLAWLESS + FIRST, FLAWLESS + FIRST]], marks: [['sealed', 31, 60]], played: 60 });
   assert.equal(data(out, 'results', 'a').results.flow, undefined);
 });

@@ -15,7 +15,7 @@ import { switchboard } from './switchboard.js';
 import { roundRecords, eraLabel } from '../minigames/wiring.js';
 import { reviewLines } from '../minigames/review.js';
 import { iconNode } from '../../shared/icons.js';
-import { FLAWLESS_POINTS, MISSION_POINTS, rightsAt } from '../../shared/rules.js';
+import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MISSION_POINTS, rightsAt } from '../../shared/rules.js';
 import { TEAM_INFO } from '../teams.js';
 export function bindUI(state) {
   const $ = selector => document.querySelector(selector);
@@ -157,8 +157,8 @@ export function bindUI(state) {
     else if (!finished) {
       showHint(feedback);
       feedback.append(node('strong', 'done-word', state.me?.team === 'red' ? '탈취 완료' : '복원 완료'));
-      if (!missionRound.practice) feedback.append(' ', node('span', 'done-points', `+${missionRound.points}점`));
-      if (!missionRound.practice && !missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
+      const sum = [`완료 ${MISSION_POINTS}`, ...(missionRound.mistakes ? [] : [`실수 없음 ${FLAWLESS_POINTS}`]), ...(missionRound.first ? [`첫 방문 ${FIRST_VISIT_POINTS}`] : [])];
+      if (!missionRound.practice) feedback.append(' ', node('span', 'done-score', node('span', 'done-points', `+${missionRound.points}점`), ' ', ...(sum.length > 1 ? [node('span', 'bonus-sum', sum.join(' + '))] : [])));
       $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => { const [name, about] = line.split(' — '); return node('p', '', node('b', '', name), node('span', '', about.replaceAll(' · ', '\u00a0· '))); }));
       finished = { era, earned: showEarned(), practice: missionRound.practice };
       nextKey = ''; showNext(null);

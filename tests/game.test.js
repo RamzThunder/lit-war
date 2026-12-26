@@ -8,7 +8,7 @@ import { frequencyRecords } from '../src/prototype/minigames/frequency.js';
 import { createMissionRound, MISSION_POOL } from '../src/prototype/minigames/missionTypes.js';
 import { createExtraRound, extraTarget, COOKING, makePieces } from '../src/prototype/minigames/extraMissions.js';
 import { createRepairRound, repairAnswer } from '../src/prototype/minigames/repair.js';
-import { FLAWLESS_POINTS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
+import { FIRST_VISIT_POINTS, FLAWLESS_POINTS, MISSION_POINTS, WRONG_PAUSE_MS } from '../src/shared/rules.js';
 const FLAWLESS = MISSION_POINTS + FLAWLESS_POINTS;
 const solve = state => state.snapshot.round.works.forEach(id => state.connect(id, id));
 // Flood fill on a 4px grid over valid foot positions.
@@ -124,7 +124,7 @@ test('wiring uses the terminal era, requires three correct pairs and awards once
   assert.equal(state.connect(first, first, later), 'ignored');
   state.connect(second, second, later);
   assert.equal(state.connect(third, third, later), 'complete');
-  assert.equal(state.snapshot.missions, 1); assert.equal(state.snapshot.progress['1920'], MISSION_POINTS);
+  assert.equal(state.snapshot.missions, 1); assert.equal(state.snapshot.progress['1920'], MISSION_POINTS + FIRST_VISIT_POINTS);
   solve(state); assert.equal(state.snapshot.missions, 1);
   state.nextRound(); solve(state); assert.equal(state.snapshot.missions, 2);
 });
@@ -146,7 +146,7 @@ test('frequency requires three tuned signals per era and rewards once', () => {
     state.tune(state.snapshot.round.targets[stage] + 3);
     assert.equal(state.lockFrequency(), stage === 2 ? 'complete' : 'correct');
   }
-  assert.equal(state.snapshot.progress['1950'], FLAWLESS, 'an early lock is not a mistake');
+  assert.equal(state.snapshot.progress['1950'], FLAWLESS + FIRST_VISIT_POINTS, 'an early lock is not a mistake');
   assert.equal(state.lockFrequency(), 'ignored');
   state.tune(NaN); state.nextRound(); state.chooseGame('frequency'); assert.equal(state.snapshot.round.stage, 0);
   state.tune(999); assert.equal(state.snapshot.round.value, 100);

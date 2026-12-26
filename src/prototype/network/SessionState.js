@@ -58,11 +58,16 @@ export class SessionState {
   send(message) { if (this.connected && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
   // Eras the teacher has closed for this class.
   get closed() { return (this.online && this.lesson?.closed) || []; }
+  // Open eras this student has finished no mission in yet: the first one there pays more.
+  get unvisited() {
+    const visited = this.online ? this.me?.visited : this.local.snapshot.visited;
+    return visited ? ERAS.filter(era => !visited.includes(era) && !this.closed.includes(era)) : [];
+  }
   // Team points while online; personal progress in solo practice.
   get board() {
-    if (this.online && this.scores) return { teams: true, scores: this.scores, sealed: Boolean(this.lesson?.sealed), closed: this.closed };
+    if (this.online && this.scores) return { teams: true, scores: this.scores, sealed: Boolean(this.lesson?.sealed), closed: this.closed, unvisited: this.unvisited };
     const { progress } = this.local.snapshot;
-    return { teams: false, closed: [], scores: Object.fromEntries(ERAS.map(era => [era, { blue: progress[era] ?? 0, red: 0 }])) };
+    return { teams: false, closed: [], unvisited: this.unvisited, scores: Object.fromEntries(ERAS.map(era => [era, { blue: progress[era] ?? 0, red: 0 }])) };
   }
   // Sabotages of the room currently on screen: the raid target's while attacking, else mine.
   roomSabotages(now = performance.now()) {

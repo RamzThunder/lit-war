@@ -25,9 +25,9 @@
 #terminal .mission-top .aim-close{position:fixed;pointer-events:auto;font:800 16px/1 var(--face);color:#fff;background:#223140}
 #terminal .mission-top .aim-close:is(:hover,:focus-visible){background:#3a5064}
 #terminal-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#terminal :is(#mission-type,#mission-bonus){order:0;width:auto;margin:0;padding:calc(5*var(--k)) calc(17*var(--k)) calc(6*var(--k));border:0;border-radius:0;font:800 max(14px,calc(19*var(--k)))/1.1 var(--face);letter-spacing:0;white-space:nowrap}
+#terminal :is(#mission-type,#mission-bonus,#mission-first){order:0;width:auto;margin:0;padding:calc(5*var(--k)) calc(17*var(--k)) calc(6*var(--k));border:0;border-radius:0;font:800 max(14px,calc(19*var(--k)))/1.1 var(--face);letter-spacing:0;white-space:nowrap}
 #terminal #mission-type{color:#231a05;background:var(--gold);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
-#terminal #mission-bonus{margin-left:-3px;color:#ffe7a8;background:#1d2a36f5;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#terminal :is(#mission-bonus,#mission-first){margin-left:-3px;color:#ffe7a8;background:#1d2a36f5;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
 #terminal #mission-bonus.lost{color:#9fb0bd;background:#1a242df0}
 #terminal .mission-task{position:relative;z-index:2;display:grid;justify-content:center;justify-items:center;gap:calc(9*var(--k));padding:calc(9*var(--k)) 0 0;border:0;background:none;text-align:center;pointer-events:none}
 #terminal .mission-task[hidden]{display:none}
@@ -48,12 +48,9 @@
 #terminal .station::after{background:linear-gradient(90deg,#05080b00 calc(var(--shown) - 60px),#05080bd9 calc(var(--shown) + 20px),#05080b calc(var(--shown) + var(--h)*.5))}
 #terminal .motor-drive{left:var(--off)}
 #terminal .console{gap:calc(16*var(--s))}
-/* The line at the bottom answers the student; after a mistake it also counts the seconds. */
+/* The line at the bottom answers the student. */
 #terminal .mission-line{position:absolute;z-index:2;inset:auto 0 0;flex:none;display:grid;align-content:center;justify-items:center;gap:calc(5*var(--k));min-height:0;height:var(--foot);margin:0;padding:0 16px;border:0;font-size:max(16px,calc(22*var(--k)));font-weight:600;line-height:1.3;color:#d5e0e8;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000}
 #terminal .mission-line.wrong{color:#ffb27a}
-#terminal.resting .wrong{display:grid;justify-content:stretch;gap:calc(5*var(--k))}
-#terminal.resting .wrong::before{position:static;order:1;width:calc(150*var(--k));height:max(4px,calc(5*var(--k)));background:linear-gradient(90deg,var(--gold) calc(var(--rest)*100%),#3a4650 0);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
-#terminal.resting .wrong::after{content:none}
 
 /* ── The pieces, all in --s and --t ── */
 /* What rests goes dark, not transparent: the machine stands right behind it. */
@@ -131,6 +128,7 @@
 #terminal #mission-done::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 30%,#05080be0 56%,#05080b),var(--art) left center/auto 100% no-repeat}
 #terminal #terminal-feedback.done{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:calc(8*var(--k)) calc(18*var(--k));height:auto;margin:0;padding:0;color:#fff;font-size:calc(20*var(--k))}
 #terminal .done-word{flex:none;font:800 calc(84*var(--k))/1.05 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;color:var(--gold);text-shadow:0 .04em .14em #000,0 0 .3em #0009}
+#terminal .done-score{display:grid;justify-items:start;gap:calc(5*var(--k))}
 #terminal .done-points{font:800 calc(50*var(--k))/1 var(--face);color:#fff}
 #terminal .bonus-sum{padding:calc(5*var(--k)) calc(15*var(--k)) calc(6*var(--k));border:0;border-radius:0;font:800 max(13px,calc(17*var(--k)))/1.1 var(--face);color:#ffe7a8;background:#1d2a36f5;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
 #terminal #restored-records{display:grid;gap:calc(6*var(--s));margin:0;padding:0;border:0;background:none}
@@ -166,7 +164,7 @@
   #terminal .strip-say:not(:empty){padding:5px 10px;font-size:12.5px;line-height:1.25}
   #terminal .mission-top .aim-close{right:10px;top:12px;height:38px;padding:0 16px}
   #terminal .mission-top{margin-top:calc(16*var(--k) + 42px)}
-  #terminal :is(#mission-type,#mission-bonus){padding:calc(4*var(--k)) calc(12*var(--k)) calc(5*var(--k));font-size:calc(13*var(--k))}
+  #terminal :is(#mission-type,#mission-bonus,#mission-first){padding:calc(4*var(--k)) calc(12*var(--k)) calc(5*var(--k));font-size:calc(13*var(--k))}
   #terminal .mission-task{gap:calc(8*var(--k));padding-top:calc(6*var(--k))}
   #terminal .mission-task>div:first-child{display:grid;justify-items:center;gap:calc(2*var(--k))}
   #terminal .task-say{max-width:calc(366*var(--k));font-size:calc(26*var(--k))}#terminal .task-note{padding:calc(2*var(--k)) calc(26*var(--k));font-size:calc(13*var(--k));color:#e3eaef;background:linear-gradient(90deg,#05080b00,#05080bc2 16% 84%,#05080b00)}
@@ -222,6 +220,7 @@
   /* Done */
   #terminal .dialog-body:has(.done-word){justify-content:space-between;padding:calc(94*var(--k)) calc(50vw - 181*var(--k)) calc(18*var(--k) + var(--safe))}
   #terminal #terminal-feedback.done{justify-content:center;gap:calc(5*var(--k)) calc(12*var(--k))}
+  #terminal .done-score{display:contents}
   #terminal .done-word{flex-basis:100%;font-size:calc(58*var(--k))}#terminal .done-points{font-size:calc(34*var(--k))}#terminal .bonus-sum{font-size:calc(13*var(--k))}
   #terminal #mission-done{gap:calc(10*var(--k))}
   #terminal #mission-done::before{background:linear-gradient(#05080b66,transparent 24% 40%,#05080be6 60%,#05080b 66%),var(--art) left 0/auto 66dvh no-repeat}
@@ -239,7 +238,7 @@
   #terminal .strip-time{font-size:20px}#terminal .strip-score b{font-size:14px}#terminal .strip-say:not(:empty){padding:3px 9px;font-size:11.5px;line-height:1.2}
   #terminal .mission-top .aim-close{right:10px;top:8px;height:36px;padding:0 14px}#terminal .aim-close kbd{display:none}
   #terminal .mission-top{justify-content:flex-start;margin:9px 0 0 14px}
-  #terminal :is(#mission-type,#mission-bonus){padding:4px 11px 5px;font-size:12.5px}
+  #terminal :is(#mission-type,#mission-bonus,#mission-first){padding:4px 11px 5px;font-size:12.5px}
   #terminal .mission-task{display:flex;align-items:center;justify-content:flex-start;gap:16px;padding:5px 0 0 14px}
   #terminal .task-say{font-size:calc(22*var(--k));white-space:nowrap}
   #terminal .task-steps span{width:22px;height:6px}
@@ -255,7 +254,8 @@
   #terminal .dialog-body:has(.done-word) .voice.small{left:calc(14*var(--k));top:calc(50*var(--k));bottom:auto;translate:none;width:calc(45vw - 10*var(--k))}
   /* The right just won stands on the machine, so the works and the buttons keep their room. */
   #terminal .dialog-body:has(.done-word){gap:calc(9*var(--k));padding:calc(48*var(--k)) calc(16*var(--k)) calc(10*var(--k)) calc(47vw + 8*var(--k))}
-  #terminal .done-word{font-size:calc(52*var(--k))}#terminal .done-points{font-size:calc(32*var(--k))}
+  #terminal .done-word{font-size:calc(52*var(--k))}#terminal .done-points{font-size:calc(32*var(--k))}#terminal .bonus-sum{padding:3px 10px 4px;font-size:calc(12.5*var(--k))}
+  #terminal #restored-records p{grid-template-columns:calc(80*var(--k)) minmax(0,1fr)}
   #terminal #terminal-feedback.done{gap:calc(4*var(--k)) calc(12*var(--k))}
   #terminal .earned{position:absolute;left:calc(14*var(--k));bottom:calc(12*var(--k));width:calc(45vw - 10*var(--k))}
 }

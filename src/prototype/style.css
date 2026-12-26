@@ -68,11 +68,6 @@ body[data-team=red]{--side:var(--red);--side-dim:var(--red-dim)}
 #terminal-title{flex:1 1 calc(100% - 90px)}
 #mission-type,#mission-bonus{order:1}#mission-bonus{padding-inline:9px;font-size:12px}
 }
-/* 틀리면 3초 동안 버튼이 쉰다. 안내 줄 오른쪽에 남은 시간, 위에 줄어드는 막대. 깜빡이지 않는다. */
-#terminal.resting .wrong{display:flex;justify-content:space-between;gap:12px}
-#terminal.resting .wrong::after{content:var(--rest-text);flex:none;color:#a3aeb0;font-size:16px;font-weight:600}
-#terminal.resting .wrong::before{content:'';position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#f0b56a calc(var(--rest)*100%),#22292e 0)}
-
 /* ── 미션 창과 수리 창의 큰 틀 (missionFrame.js) ──
    맨 위에 할 일 한 문장, 가운데 놀이판, 맨 아래 안내 한 줄. 게임이 달라도 자리와 크기가 같다.
    놀이판 높이 --h는 창에서 나머지 줄을 뺀 값이라 1366×768 크롬북에서 스크롤 없이 끝난다. */

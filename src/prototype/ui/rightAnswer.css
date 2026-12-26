@@ -1,0 +1,28 @@
+/* After a mistake: a red band across the resting window. The verdict comes first and largest, then what was right, with the
+   time left along the lower edge. No gold here: gold is for getting it right. It comes in once and goes when the buttons work
+   again. */
+#right-answer{--bad:#ff6f61;position:absolute;z-index:3;left:0;right:0;top:calc(50% + (var(--head) - var(--foot))/2);translate:0 -50%;display:grid;grid-template-columns:auto auto;align-content:center;align-items:center;justify-content:center;gap:calc(10*var(--k)) calc(44*var(--k));padding:calc(34*var(--k)) calc(40*var(--k)) calc(38*var(--k));color:#fff;
+  background:linear-gradient(90deg,#0000,var(--bad) 22% 78%,#0000) top/100% 3px no-repeat,linear-gradient(90deg,#1a0a0edb,#2c0e13f7 22% 78%,#1a0a0edb);animation:ra-in .2s ease-out}
+#right-answer[hidden]{display:none}
+#right-answer p{margin:0;word-break:keep-all;text-wrap:balance}
+#right-answer .ra-verdict{grid-row:1/3;display:flex;align-items:center;gap:.24em;font:800 calc(104*var(--k))/1.05 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;color:var(--bad);text-shadow:0 .04em .14em #000}
+#right-answer .ra-verdict::before{content:'';width:.72em;height:.72em;background:currentColor;clip-path:polygon(16% 0,50% 34%,84% 0,100% 16%,66% 50%,100% 84%,84% 100%,50% 66%,16% 100%,0 84%,34% 50%,0 16%)}
+#right-answer .ra-line{grid-column:2;align-self:end;display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(2*var(--k)) calc(16*var(--k));max-width:calc(820*var(--k));font:800 calc(32*var(--k))/1.2 var(--face);color:#e3cfcf}
+#right-answer .ra-line b{font-size:calc(46*var(--k));font-weight:800;color:#fff}
+#right-answer .ra-note{grid-column:2;align-self:start;max-width:calc(820*var(--k));font:600 max(16px,calc(23*var(--k)))/1.4 var(--plain);color:#f0e2e2}
+#right-answer .ra-rest{position:absolute;inset:auto 0 0;height:max(4px,calc(6*var(--k)));background:linear-gradient(90deg,var(--bad) calc(var(--rest)*100%),#43262b 0)}
+@keyframes ra-in{from{opacity:0;clip-path:inset(0 50%)}to{opacity:1;clip-path:inset(0)}}
+@media(max-width:900px) and (orientation:portrait){
+  #right-answer{grid-template-columns:auto;justify-items:center;gap:calc(8*var(--k));padding:calc(20*var(--k)) calc(18*var(--k)) calc(28*var(--k));text-align:center}
+  #right-answer .ra-verdict{grid-row:auto;font-size:calc(54*var(--k))}
+  #right-answer .ra-line,#right-answer .ra-note{grid-column:1}
+  #right-answer .ra-line{justify-content:center;gap:calc(2*var(--k)) calc(8*var(--k));font-size:calc(20*var(--k))}#right-answer .ra-line b{font-size:calc(29*var(--k))}
+  #right-answer .ra-note{font-size:calc(16*var(--k))}
+}
+@media(max-height:480px){
+  #right-answer{gap:calc(4*var(--k)) calc(28*var(--k));padding:calc(16*var(--k)) calc(24*var(--k)) calc(20*var(--k))}
+  #right-answer .ra-verdict{font-size:calc(66*var(--k))}
+  #right-answer .ra-line{gap:0 calc(10*var(--k));max-width:calc(560*var(--k));font-size:calc(20*var(--k))}#right-answer .ra-line b{font-size:calc(30*var(--k))}
+  #right-answer .ra-note{max-width:calc(560*var(--k));font-size:calc(15*var(--k))}
+}
+@media(prefers-reduced-motion:reduce){#right-answer{animation:none}}

@@ -3,7 +3,8 @@
 export const MAX_PLAYERS = 35; // students in one room
 export const MISSION_POINTS = 10; // one finished mission, for the team in that era
 export const FLAWLESS_POINTS = 5; // on top of that when nothing was answered wrongly
-export const WRONG_PAUSE_MS = 3000; // a wrong answer rests the buttons, so guessing costs time
+export const FIRST_VISIT_POINTS = 5; // once for each student in each era, so that everyone goes round all of them
+export const WRONG_PAUSE_MS = 4000; // a wrong answer rests the buttons while the right one is read, so guessing costs time
 export const ENGINE_TOLERANCE = 1; // years the engine dial may be off
 export const SABOTAGE_EVERY = 5; // sabotage right at 5, 10, 15 … missions
 export const RAID_FIRST = 5; // the first live raid comes early,
@@ -27,7 +28,7 @@ export const quizFits = left => left >= QUIZ_MS + SEAL_MS;
 export const quizMarks = durationMs => QUIZ_AT.map(part => Math.round(durationMs * part)).filter(quizFits);
 
 // What a finished mission pays. A mistake never takes points away, it only costs the bonus.
-export const missionPoints = mistakes => MISSION_POINTS + (mistakes ? 0 : FLAWLESS_POINTS);
+export const missionPoints = ({ mistakes, first }) => MISSION_POINTS + (mistakes ? 0 : FLAWLESS_POINTS) + (first ? FIRST_VISIT_POINTS : 0);
 
 // Rights earned in total after this many missions, and missions left until the next one.
 export const sabotagesEarned = missions => Math.floor(missions / SABOTAGE_EVERY);

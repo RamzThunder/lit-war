@@ -2,7 +2,7 @@ import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { TEAM_INFO, teamShort } from '../teams.js';
 import { eraOwner, isClose, teamTotal } from '../../shared/eras.js';
 import { icon, iconNode } from '../../shared/icons.js';
-import { BAIT_POINTS, CLEANSE_POINTS, MAX_TRAP_ERAS, SABOTAGE_EVERY, nextRights } from '../../shared/rules.js';
+import { BAIT_POINTS, CLEANSE_POINTS, FIRST_VISIT_POINTS, MAX_TRAP_ERAS, SABOTAGE_EVERY, nextRights } from '../../shared/rules.js';
 import { lessonClock } from './lessonClock.js';
 // The HUD over the game: the student's plate, the state of the match, mission progress, the three slots, and the
 // clocks of a raid and of the alert. What is said in words is in bindNews.js.
@@ -25,10 +25,11 @@ export function bindHud(state) {
   });
   state.events.addEventListener('raid', () => saying.remove());
   // The state of the match, top centre: both totals around the clock, and the eight eras in a row under them in the
-  // colour of the leading team, underlined in a close match. Solo practice shows the student's own points instead.
+  // colour of the leading team, underlined in a close match and with a pennant while the student has not been there.
+  // Solo practice shows the student's own points instead.
   let recommended = null;
   const renderBoard = () => {
-    const { teams, scores, sealed, closed } = state.board;
+    const { teams, scores, sealed, closed, unvisited } = state.board;
     const versus = $('.versus'); versus.classList.toggle('solo', !teams); versus.classList.toggle('sealed', Boolean(sealed));
     for (const team of ['blue', 'red']) {
       const total = $(`#total-${team}`);
@@ -37,11 +38,12 @@ export function bindHud(state) {
     }
     $('.half.blue span').textContent = teams ? teamShort('blue') : '내 복원 점수';
     $('#board-rows').replaceChildren(...ERAS.map(era => {
-      const s = scores[era], cell = document.createElement('span'), shut = closed.includes(era), owner = sealed ? 'empty' : teams ? eraOwner(s) : s.blue ? 'blue' : 'empty';
-      cell.className = shut ? 'point shut' : `point ${owner}${teams && !sealed && isClose(s) ? ' close' : ''}${era === recommended ? ' recommended' : ''}`;
+      const s = scores[era], cell = document.createElement('span'), shut = closed.includes(era), first = unvisited.includes(era), owner = sealed ? 'empty' : teams ? eraOwner(s) : s.blue ? 'blue' : 'empty';
+      cell.className = shut ? 'point shut' : `point ${owner}${teams && !sealed && isClose(s) ? ' close' : ''}${era === recommended ? ' recommended' : ''}${first ? ' first' : ''}`;
       cell.append(Object.assign(document.createElement('i'), { textContent: era.slice(2) }));
       cell.title = shut ? `${eraLabel(era)} · 폐쇄` : sealed ? `${eraLabel(era)} · 결과는 교실 TV에서 공개`
         : teams ? `${eraLabel(era)} · ${teamShort('blue')} ${s.blue} : ${s.red} ${teamShort('red')}${isClose(s) ? ' · 접전' : ''}${era === recommended ? ' · 추천 단말기' : ''}` : `${eraLabel(era)} · ${s.blue}점`;
+      if (first) cell.title += ` · 첫 방문 +${FIRST_VISIT_POINTS}`;
       return cell;
     }));
   };
