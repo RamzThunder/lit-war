@@ -33,7 +33,7 @@ export function stripView(state, view, notice = null, now = performance.now()) {
     time: alert ? `${alertLeft}초` : seconds != null ? text : '',
     era: eraLabel(view.era),
     team,
-    score: sealed ? '점수 비공개' : teams ? [score[team], score[team === 'blue' ? 'red' : 'blue']] : `내 점수 ${score.blue}점`,
+    score: view.practice ? '연습' : sealed ? '점수 비공개' : teams ? [score[team], score[team === 'blue' ? 'red' : 'blue']] : `내 점수 ${score.blue}점`,
     next: next ? `다음 권한까지 미션 ${next.left}개` : '',
     nextIcons: next ? [next.raid && 'bolt', next.sabotage && TEAM_INFO[team].icon].filter(Boolean) : [],
     say: notice?.message ?? (alert ? alertTask(state, view) : ''),
@@ -45,7 +45,7 @@ export function bindStrip(state) {
   const strips = [...document.querySelectorAll('.mission-strip')];
   let view = null, waiting = [], notice = null, drawn = '';
   state.subscribe(({ terminalOpen, round }) => {
-    view = terminalOpen && round ? { era: round.era, repair: round.type === 'repair', complete: round.complete } : null;
+    view = terminalOpen && round ? { era: round.era, repair: round.type === 'repair', complete: round.complete, practice: Boolean(round.practice) } : null;
     if (!view) { waiting = []; notice = null; }
   });
   state.events.addEventListener('notice', ({ detail }) => {

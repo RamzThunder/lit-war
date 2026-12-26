@@ -232,6 +232,7 @@ export class SessionState {
     if (this.raid && now > this.raid.endsAt + 3000) { this.raid = null; this.emit('raid-end', { aborted: true }); this.sessionChanged(); }
   }
   openTerminal(era, at) { if (this.online) this.send({ type: 'open', era, x: at.x, y: at.y }); else this.local.openTerminal(era); }
+  practise(type, era) { return !this.online && this.local.practise(type, era); }
   openRepair(kind, era, at) { if (this.online) this.send({ type: 'repair', kind, era, x: at.x, y: at.y }); }
   closeTerminal() {
     if (this.online) { this.remote.terminalOpen = false; this.remote.round = null; this.publish(); this.send({ type: 'close' }); }

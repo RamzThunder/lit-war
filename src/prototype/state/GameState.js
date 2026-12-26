@@ -44,6 +44,7 @@ export class GameState {
   #right(next) {
     if (!next.complete) { this.#publish({ round: next }); return 'correct'; }
     const { progress, missions } = this.#state, points = missionPoints(next.mistakes);
+    if (next.practice) { this.#publish({ round: { ...next, points } }); return 'complete'; }
     this.#publish({ round: { ...next, points }, missions: missions + 1, progress: { ...progress, [next.era]: progress[next.era] + points } });
     return 'complete';
   }
@@ -56,6 +57,13 @@ export class GameState {
     if (this.#state.terminalOpen || !ERAS.includes(era) || this.hasSabotage('broken', era, now)) return false;
     const { [era]: waiting, ...parked } = this.#state.parked;
     this.#publish({ terminalOpen: true, terminal: era, parked, round: waiting ? this.#resume(waiting, now) : this.#newRound(era, null, now) });
+    return true;
+  }
+  // A mission chosen from the list (bindPractice.js), or any of them. It leaves no trace: no points, and nothing waits at
+  // the terminal.
+  practise(type, era, now = Date.now()) {
+    if (this.#state.terminalOpen || !ERAS.includes(era) || (type && !MISSION_POOL.includes(type))) return false;
+    this.#publish({ terminalOpen: true, terminal: era, round: { ...this.#newRound(era, type, now), practice: type ?? 'any' } });
     return true;
   }
   // The same question with its progress, mistakes and rest time. Memory words are shown once more.
@@ -76,14 +84,15 @@ export class GameState {
   // window after a mistake must not deal an easier question. Returns whether one was kept.
   closeTerminal() {
     const { round, parked } = this.#state;
-    const waiting = Boolean(round) && round.type !== 'repair' && !round.complete;
+    const waiting = Boolean(round) && round.type !== 'repair' && !round.complete && !round.practice;
     this.#publish({ terminalOpen: false, terminal: null, round: null, parked: waiting ? { ...parked, [round.era]: round } : parked });
     return waiting;
   }
   nextRound(now = Date.now()) {
     const { terminalOpen, round } = this.#state;
     if (!terminalOpen || !round?.complete || round.type === 'repair') return;
-    this.#publish({ round: this.#newRound(round.era, null, now) });
+    const { era, practice } = round, type = practice && practice !== 'any' ? practice : null;
+    this.#publish({ round: { ...this.#newRound(era, type, now), ...(practice && { practice }) } });
   }
   chooseGame(type) {
     const { terminalOpen, terminal, round } = this.#state;

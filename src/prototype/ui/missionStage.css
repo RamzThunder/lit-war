@@ -24,6 +24,8 @@
 .art-sorter { --art: url('../assets/instruments/sorter.jpg'); }
 .art-shelf { --art: url('../assets/instruments/shelf.jpg'); }
 .art-optics { --art: url('../assets/instruments/optics.jpg'); }
+.art-aquarium { --art: url('../assets/instruments/aquarium.jpg'); }
+.art-radar { --art: url('../assets/instruments/radar-glass.jpg'); }
 .art-bay { --art: url('../assets/archive-wall-bay.webp'); }
 .console { display: grid; gap: clamp(12px, calc(var(--h) * .036), 18px); min-width: 0; }
 

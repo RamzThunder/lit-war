@@ -1,0 +1,53 @@
+/* The list of missions to practise (bindPractice.js): five in a row, three when the screen stands upright. All fifteen are on
+   the screen at once. --k: the unit everything is measured in. */
+#practice.practice{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--gold:#ffd46b;--k:min(100vw/1180,100dvh/760);--slant:calc(12*var(--k));
+  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;outline:0;overflow:hidden;color:#fff;font-family:var(--plain);
+  background:repeating-linear-gradient(98deg,transparent 0 90px,#ffffff06 90px 94px,transparent 94px 150px,#ffffff08 150px 151px),radial-gradient(90% 90% at 50% 40%,#14202c 0,#070a0f 78%)}
+#practice[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:calc(24*var(--k));padding:calc(26*var(--k)) calc(40*var(--k)) calc(30*var(--k));animation:aim-in .16s ease-out}
+#practice::backdrop{background:#05080c}
+.practice-head{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(16*var(--k)) calc(20*var(--k))}
+#practice h2{margin:0;font:800 calc(56*var(--k))/1 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap}
+.practice-head p{justify-self:start;margin:calc(8*var(--k)) 0 0;padding:calc(5*var(--k)) calc(16*var(--k)) calc(6*var(--k));font:800 max(13px,calc(17*var(--k)))/1.1 var(--face);color:#ffe7a8;background:#1d2a36;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.practice-eras{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:calc(6*var(--k))}
+.practice-eras button{height:max(38px,calc(44*var(--k)));padding:0;border:0;font:800 max(15px,calc(21*var(--k)))/1 var(--face);color:#b9c8d5;background:#1b2735;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);cursor:pointer}
+.practice-eras button:is(:hover,:focus-visible){outline:0;color:#fff;background:#30445a}
+.practice-eras button[aria-pressed=true]{color:#231a05;background:var(--gold)}
+.practice-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:calc(12*var(--k)) calc(6*var(--k))}
+.practice-card{--size:148%;--at:0 40%;position:relative;isolation:isolate;overflow:hidden;min-width:0;padding:0;border:0;color:#fff;background:#0c1219;text-align:left;clip-path:polygon(var(--slant) 0,100% 0,calc(100% - var(--slant)) 100%,0 100%);cursor:pointer}
+.practice-card::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--art) var(--at)/var(--size) no-repeat;transition:scale .18s}
+.practice-card::after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(0deg,#05080bf2 0,#05080bb0 26%,transparent 56%)}
+.practice-card span{position:absolute;left:calc(20*var(--k));bottom:calc(13*var(--k));font:800 max(14px,calc(23*var(--k)))/1.1 var(--face);white-space:nowrap;text-shadow:0 1px 4px #000}
+.practice-card:is(:hover,:focus-visible){outline:0}
+.practice-card:is(:hover,:focus-visible) span{color:var(--gold)}
+.practice-card:is(:hover,:focus-visible)::before{scale:1.05}
+.practice-card:is(:hover,:focus-visible)::after{background:linear-gradient(0deg,var(--gold) calc(5*var(--k)),transparent 0),linear-gradient(0deg,#05080bf2 0,#05080bb0 26%,transparent 56%)}
+.practice-card:active{filter:brightness(.8)}
+/* What of its painting stands on a card */
+.practice-card.art-radar{--size:cover;--at:center}
+.practice-card.art-aquarium::before{background:url('../assets/instruments/fish-2.webp') 78% 30%/38% auto no-repeat,url('../assets/instruments/fish-1.webp') 26% 52%/52% auto no-repeat,var(--art) center/cover}
+.practice-card.art-cables{--art:url('../assets/instruments/receiver.jpg');--size:270%;--at:42% 20%}
+.practice-card.art-film::before{background:url('../assets/instruments/manuscript-card.webp') 8.3% 31%/40% auto no-repeat,url('../assets/instruments/manuscript-card.webp') 91.7% 31%/40% auto no-repeat,url('../assets/instruments/film-frame.webp') 0 24%/50% auto repeat-x}
+.practice-card.any{display:grid;place-items:center;background:linear-gradient(180deg,#ffe493,#ffc540)}
+.practice-card.any::before,.practice-card.any::after{display:none}
+.practice-card.any span{position:static;font-size:max(17px,calc(30*var(--k)));color:#231a05;text-shadow:none}
+.practice-card.any:is(:hover,:focus-visible){filter:brightness(1.1)}.practice-card.any:is(:hover,:focus-visible) span{color:#231a05}
+
+@media(max-width:900px) and (orientation:portrait){
+  #practice.practice{--k:min(100vw/390,100dvh/700)}
+  #practice[open]{gap:calc(14*var(--k));padding:calc(16*var(--k)) calc(14*var(--k)) calc(16*var(--k) + env(safe-area-inset-bottom,0px))}
+  #practice .aim-close{right:10px;top:calc(12*var(--k));height:max(32px,calc(37*var(--k)));padding:0 16px}
+  .practice-head{gap:calc(12*var(--k)) calc(10*var(--k))}#practice h2{font-size:calc(33*var(--k))}.practice-head p{margin-top:calc(3*var(--k));padding-inline:calc(10*var(--k));font-size:calc(12*var(--k))}
+  .practice-eras{gap:calc(3*var(--k))}.practice-eras button{height:calc(38*var(--k));font-size:calc(14*var(--k));clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  .practice-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--k)) calc(3*var(--k))}
+  .practice-card{--size:auto 128%;--slant:calc(8*var(--k))}.practice-card span{left:calc(11*var(--k));bottom:calc(9*var(--k));font-size:calc(14.5*var(--k))}.practice-card.any span{font-size:calc(19*var(--k))}
+  .practice-card.art-radar{--size:cover}.practice-card.art-cables{--size:auto 230%}
+}
+@media(max-height:480px){
+  #practice.practice{--k:min(100vw/900,100dvh/430)}
+  #practice[open]{gap:calc(10*var(--k));padding:calc(12*var(--k)) calc(20*var(--k)) calc(12*var(--k))}
+  #practice .aim-close{right:12px;top:8px;height:34px;padding:0 14px}
+  .practice-head{gap:calc(9*var(--k)) calc(14*var(--k))}#practice h2{font-size:calc(34*var(--k))}.practice-head p{margin-top:0;font-size:12px}
+  .practice-eras button{height:max(32px,calc(34*var(--k)));font-size:max(14px,calc(17*var(--k)))}
+  .practice-list{gap:calc(7*var(--k)) calc(4*var(--k))}.practice-card span{left:calc(15*var(--k));bottom:calc(8*var(--k));font-size:max(13px,calc(16*var(--k)))}
+}
+@media(prefers-reduced-motion:reduce){#practice[open]{animation:none}.practice-card::before{transition:none}}

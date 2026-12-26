@@ -225,3 +225,20 @@ test('subscribers can detach and snapshots cannot mutate authority', () => {
   const off = state.subscribe(() => calls++); off(); state.openTerminal('1920');
   assert.equal(calls, 1); state.snapshot.missions = 99; assert.equal(state.snapshot.missions, 0);
 });
+test('practice from the list repeats the chosen mission and leaves no trace', () => {
+  const state = new GameState();
+  state.openTerminal('1930'); const waiting = state.snapshot.round; state.closeTerminal();
+  assert.equal(state.practise('wiring', '1930'), true);
+  assert.equal(state.practise('truth', '1930'), false, 'one window at a time');
+  solve(state);
+  assert.deepEqual([state.snapshot.round.complete, state.snapshot.round.points], [true, FLAWLESS]);
+  state.nextRound();
+  assert.deepEqual([state.snapshot.round.type, state.snapshot.round.era, state.snapshot.round.complete, state.snapshot.round.practice], ['wiring', '1930', false, 'wiring']);
+  state.closeTerminal();
+  assert.equal(state.snapshot.missions, 0); assert.equal(state.snapshot.progress['1930'], 0);
+  assert.deepEqual(state.snapshot.parked['1930'], waiting, 'what waits at the terminal is still there');
+  state.practise(null, '1950');
+  assert.ok(MISSION_POOL.includes(state.snapshot.round.type)); assert.equal(state.snapshot.round.practice, 'any');
+  state.closeTerminal();
+  assert.equal(state.practise('nothing', '1950'), false); assert.equal(state.practise('wiring', '2000'), false);
+});

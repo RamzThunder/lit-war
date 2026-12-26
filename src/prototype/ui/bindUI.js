@@ -94,7 +94,7 @@ export function bindUI(state) {
   // The recommendation decides which of the two equal buttons stands out, so students are not
   // drawn into replaying the same terminal. It is refreshed every frame, like the arrow.
   const showNext = recommend => {
-    if (!finished) return;
+    if (!finished || finished.practice) return;
     const away = Boolean(recommend) && recommend.era !== finished.era;
     const key = `${recommend?.era}:${recommend?.reason}`;
     if (key === nextKey) return;
@@ -149,18 +149,24 @@ export function bindUI(state) {
     if (!complete) finished = null;
     else if (!finished) {
       showHint(feedback);
-      feedback.append(node('strong', 'done-word', state.me?.team === 'red' ? '탈취 완료' : '복원 완료'), ' ', node('span', 'done-points', `+${missionRound.points}점`));
-      if (!missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
+      feedback.append(node('strong', 'done-word', state.me?.team === 'red' ? '탈취 완료' : '복원 완료'));
+      if (!missionRound.practice) feedback.append(' ', node('span', 'done-points', `+${missionRound.points}점`));
+      if (!missionRound.practice && !missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
       $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => { const [name, about] = line.split(' — '); return node('p', '', node('b', '', name), node('span', '', about.replaceAll(' · ', '\u00a0· '))); }));
-      finished = { era, earned: showEarned() };
+      finished = { era, earned: showEarned(), practice: missionRound.practice };
       nextKey = ''; showNext(null);
+      if (finished.practice) {
+        $('#next-terminal').hidden = true;
+        $('#next-round').textContent = '한 판 더'; $('#return-game').textContent = '미션 고르기';
+        $('#next-round').classList.add('primary'); $('#return-game').classList.remove('primary');
+      }
     }
     if (open && !dialog.open && terminalReveal === null) {
-      // Let the player settle at the controls before the modal covers the scene.
+      // Let the player settle at the controls before the modal covers the scene. From the list nobody walks there.
       terminalReveal = setTimeout(() => {
         terminalReveal = null;
         if (state.snapshot.terminalOpen && state.snapshot.terminal && !dialog.open) dialog.showModal();
-      }, 500);
+      }, missionRound?.practice ? 0 : 500);
     } else if (!open && terminalReveal !== null) {
       clearTimeout(terminalReveal);
       terminalReveal = null;
