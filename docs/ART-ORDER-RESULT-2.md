@@ -5,6 +5,8 @@
 - **자세 (보존관 승리, 러다이트 패배):** 보존관은 고개를 기울여 책에 볼을 기댔고, 러다이트는 두 주먹을 볼에 모아 둘 다 귀엽고 여성스러운 몸짓으로 읽혔다.
 - **소품 (보존관 승리, 보존관 패배):** 보존관은 HUMAN에게 고용된 직원이다. 근무 중에는 책이 아니라 **HUMAN이 지급한 태블릿**을 든다. 책은 남몰래 숨겨 두고 보는 물건이라 이 그림들에는 나오지 않는다.
 
+> **2026-12-26 고침.** 보존관의 소품이 책에서 태블릿으로 바뀌었고 4번이 늘었다. 이 글을 전에 읽었다면 처음부터 다시 읽는다. 옛 글로 그린 `34-guardian-end-win-d.png`는 책을 들고 있고 눈썹이 사나워 쓰지 않는다. 지우거나 덮어쓰지 말고, 새 이름 `f`와 `g`로 다시 그린다. 3번(러다이트)은 바뀐 것이 없으므로 이미 그렸다면 그대로 둔다.
+
 이번에는 이렇게 읽혀야 한다.
 
 - **보존관:** 규정대로 일하는 직원이 임무를 끝내고 기뻐한다. 자세는 반듯한데 기쁨이 새어 나온다.
@@ -12,8 +14,8 @@
 
 | 순서 | 저장할 파일 (`assets/characters/v2/`) | 인물 | 한눈에 보일 것 |
 |---|---|---|---|
-| 1 | `34-guardian-end-win-d.png` | 보존관 | 반듯하게 서서 태블릿을 옆구리에 끼고, 가슴 앞에서 **주먹을 작고 단단하게 불끈** |
-| 2 | `34-guardian-end-win-e.png` | 보존관 | 반듯하게 서서 태블릿을 옆구리에 끼고, **각 잡힌 거수경례**를 하며 활짝 웃음 |
+| 1 | `34-guardian-end-win-f.png` | 보존관 | 반듯하게 서서 태블릿을 옆구리에 끼고, 가슴 앞에서 **주먹을 작고 단단하게 불끈** |
+| 2 | `34-guardian-end-win-g.png` | 보존관 | 반듯하게 서서 태블릿을 옆구리에 끼고, **각 잡힌 거수경례**를 하며 활짝 웃음 |
 | 3 | `37-luddite-end-lose-b.png` | 러다이트 | **두 손을 머리카락에 파묻고 마구 헝클며** 으아악 |
 | 4 | `36-guardian-end-lose-b.png` | 보존관 | 이마를 짚고 고개를 숙임. 늘어뜨린 손에 **태블릿** (자세는 지난번 그대로, 소품만 바뀐다) |
 
@@ -22,7 +24,7 @@
 ## 가장 중요한 규칙
 
 1. **그림 하나마다 처음부터 새로 뽑는다.** 나온 그림을 다시 넣어 편집하지 않는다. 틀린 점은 프롬프트 끝에 한 문장만 덧붙여 알린다.
-2. **34번 a, b, c와 36번 a, 37번 a를 참고 이미지로 넣지 않는다.** 바꾸려는 자세와 책이 그대로 따라온다. 얼굴 컷(23번부터 33번)과 다른 결과 그림(35번, 38번부터 41번)도 넣지 않는다.
+2. **34번 a부터 e까지와 36번 a, 37번 a를 참고 이미지로 넣지 않는다.** 바꾸려는 자세와 책이 그대로 따라온다. 얼굴 컷(23번부터 33번)과 다른 결과 그림(35번, 38번부터 41번)도 넣지 않는다.
 3. **공통 글은 아래 것을 쓴다.** 첫 주문의 공통 글에는 "느슨하게, 고개를 기울여서"가 들어 있어 이번 그림과 맞지 않는다.
 4. 한 장에 여섯 번까지 뽑아 본다. 그래도 통과하지 못하면 가장 나은 것을 두고 무엇이 어긋났는지 보고한다.
 
@@ -92,24 +94,24 @@ CLOTHES, exactly as in the FIRST image: a long, hooded charcoal grey coat of thi
 A bright red strap with steel buckles ALWAYS runs from the shoulder on the RIGHT side down across the chest to the hip on the LEFT. The emblem on the left of the THIRD image, in bright red and without its black background, sits on both upper sleeves, undistorted, turning with the arm. The spanner in the THIRD image does not belong to this picture.
 ```
 
-## 장면 1: `34-guardian-end-win-d.png`
+## 장면 1: `34-guardian-end-win-f.png`
 
 ```text
 THE MOMENT: the duty is done, every record is back in its place. An officer who does everything by the book hears the good news, stays at the post as the rules demand, and cannot keep the joy in.
 THE POSE: upright, as on duty. The head is LEVEL and straight above the neck, not tilted to any side. The shoulders are square, level and open, the back is straight, the weight is on both feet, the hips are straight. The body is turned a little to the RIGHT. It is firm, not stiff: the chest is lifted by a deep breath and the raised arm is full of tension.
 THE HANDS: the arm on the LEFT side is bent sharply, the elbow pointing down and a little away from the body; its hand is a tight, closed fist beside the collarbone, the thumb outside across the fingers, the closed fingers toward the viewer. It is the short, hard "yes!" of somebody in uniform. The fist stands clear of the face, the hair and the chest, with green between the forearm and the body, so that it can be read from the outline alone. The other arm, on the RIGHT side, carries the tablet upright against the side of the ribs, the way an inspector carries a clipboard: its top edge reaches the armpit, its flat BACK is turned to the viewer, the forearm runs underneath and the fingers close around the lower corner from the front. It covers only the side of the body: the tie, the waistcoat and the belt buckle stay visible. It is NOT hugged and NOT held in front of the chest.
 THE PROP: ONE tablet computer, standard equipment issued by the employer: a flat, rectangular slab with rounded corners, about as high as the face from the fringe to the chin and two thirds as wide, no thicker than a finger. The back is matt, dark slate grey metal, a little darker than the coat, with a slim cream edge like the trim of the coat and a sturdier, plain corner piece at each of the four corners; in the middle sits the same hexagonal cream emblem as on the sleeve. Used every day, but well cared for. No camera, no logo of a real brand, no lettering, no keyboard, no pen, no cable; the screen cannot be seen and does not glow. There is NO book in this picture. The tablet may hide the ID card; the round badge shows above it.
-THE FACE: turned slightly to the RIGHT. BOTH eyes are OPEN, wide awake and bright for once, looking straight ahead past the viewer; the thin eyebrows are firm and a little raised; the mouth is open in a broad, honest smile that shows one plain, even row of upper teeth. Proud of good work. Not a sweet smile, not closed eyes, not a smirk, not a wild shout.
+THE FACE: turned slightly to the RIGHT. BOTH eyes are OPEN, wide awake and bright for once, looking straight ahead past the viewer; the eyebrows are thin, relaxed and raised a little in two soft arches, and do NOT slant down toward the nose; the cheeks stay soft and the chin small and rounded, as in the FIRST image; the mouth is open in a broad, honest smile that shows one plain, even row of upper teeth. Relieved and proud of good work. Not the battle grin of a comic-book hero, not a sweet smile, not closed eyes, not a smirk, not a wild shout.
 ```
 
-## 장면 2: `34-guardian-end-win-e.png`
+## 장면 2: `34-guardian-end-win-g.png`
 
 ```text
 THE MOMENT: the duty is done, every record is back in its place. An officer who does everything by the book reports it, in perfect form, and beams all over the face while doing so.
 THE POSE: upright, as in front of a superior. The head is LEVEL and straight above the neck, not tilted to any side, the chin slightly up. The shoulders are square and level, the chest is out, the back is straight, the weight is on both feet, the hips are straight. The body is turned a little to the RIGHT.
 THE HANDS: a formal salute with the arm on the LEFT side. The upper arm points out to the LEFT, almost at the height of the shoulder; the forearm comes back up to the head in one straight line with the wrist and the hand. The hand is flat, all fingers straight and closed, the thumb laid against them, the palm turned down; the fingertips touch the fringe at the outer end of the eyebrow. The hand covers neither eye. NOT a casual salute with two fingers, no bent wrist. The elbow stays completely inside the picture. The other arm, on the RIGHT side, carries the tablet upright against the side of the ribs, the way an inspector carries a clipboard: its top edge reaches the armpit, its flat BACK is turned to the viewer, the forearm runs underneath and the fingers close around the lower corner from the front. It covers only the side of the body: the tie, the waistcoat and the belt buckle stay visible. It is NOT hugged and NOT held in front of the chest.
 THE PROP: ONE tablet computer, standard equipment issued by the employer: a flat, rectangular slab with rounded corners, about as high as the face from the fringe to the chin and two thirds as wide, no thicker than a finger. The back is matt, dark slate grey metal, a little darker than the coat, with a slim cream edge like the trim of the coat and a sturdier, plain corner piece at each of the four corners; in the middle sits the same hexagonal cream emblem as on the sleeve. Used every day, but well cared for. No camera, no logo of a real brand, no lettering, no keyboard, no pen, no cable; the screen cannot be seen and does not glow. There is NO book in this picture. The tablet may hide the ID card; the round badge shows above it.
-THE FACE: turned slightly to the RIGHT. BOTH eyes are OPEN, wide awake and bright for once, looking straight ahead; the thin eyebrows are firm and a little raised; the mouth is open in a broad, honest smile that shows one plain, even row of upper teeth. Proud and happy. Not a sweet smile, not closed eyes, no wink, not a strict soldier's face.
+THE FACE: turned slightly to the RIGHT. BOTH eyes are OPEN, wide awake and bright for once, looking straight ahead; the eyebrows are thin, relaxed and raised a little in two soft arches, and do NOT slant down toward the nose; the cheeks stay soft and the chin small and rounded, as in the FIRST image; the mouth is open in a broad, honest smile that shows one plain, even row of upper teeth. Proud and happy. Not the battle grin of a comic-book hero, not a sweet smile, not closed eyes, no wink, not a strict soldier's face.
 ```
 
 ## 장면 3: `37-luddite-end-lose-b.png`
@@ -139,7 +141,7 @@ THE FACE: both eyes are half open and look down at the floor past the viewer, th
 프로젝트 폴더에서 돌린다. Pillow가 필요하다.
 
 ```sh
-python3 scripts/characters/ending.py assets/characters/v2/34-guardian-end-win-d.png
+python3 scripts/characters/ending.py assets/characters/v2/34-guardian-end-win-f.png
 ```
 
 마지막 줄이 `PASS`여야 한다. 나머지는 `output/work/character-look/`에 생기는 두 장을 눈으로 본다. `check-….png`는 노트북과 휴대폰에서 보이는 모습이고, `check-…-face.png`는 원화(왼쪽)와 나란히 놓은 것이다.
@@ -147,7 +149,7 @@ python3 scripts/characters/ending.py assets/characters/v2/34-guardian-end-win-d.
 **자세 (이번에 다시 그리는 까닭)**
 
 - [ ] 1번과 2번: 보존관의 고개와 어깨가 **수평**이다. 볼을 기대거나 무엇을 끌어안지 않았다.
-- [ ] 1번과 2번: 보존관의 두 눈이 **떠 있고**, 이를 보이며 활짝 웃는다.
+- [ ] 1번과 2번: 보존관의 두 눈이 **떠 있고**, 이를 보이며 활짝 웃는다. 눈썹이 코 쪽으로 사납게 내려오지 않는다.
 - [ ] 1번의 주먹은 얼굴과 몸에서 떨어져 있어 윤곽만 봐도 주먹이다. 2번의 경례는 손가락을 모두 편 정식 경례다.
 - [ ] 러다이트의 두 손이 볼이 아니라 **머리카락 속**에 있고, 팔꿈치가 양옆으로 벌어져 있다. 후드는 내려가 있다.
 - [ ] 러다이트가 슬프거나 아파 보이지 않고 **짜증이 나** 보인다.
