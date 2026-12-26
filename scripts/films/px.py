@@ -83,7 +83,7 @@ def sprite(rows,pal):
 def spr(im,s,x,y,k=1.):
     c,a=s; h,w=a.shape; x0,y0=int(round(x)),int(round(y)); X0,Y0=max(0,x0),max(0,y0); X1,Y1=min(PW,x0+w),min(PH,y0+h)
     if X1>X0 and Y1>Y0: m=a[Y0-y0:Y1-y0,X0-x0:X1-x0]; r=im[Y0:Y1,X0:X1]; q=c[Y0-y0:Y1-y0,X0-x0:X1-x0]; r[m]=q[m] if k==1 else np.clip(q[m]*k,0,255)
-# ---- subtitles: full-resolution Galmuri11 at 65, as in the three endings
+# ---- subtitles: full-resolution Galmuri11 at 65; the endings, which are not pixel art, use Paperlogy
 CF=ImageFont.truetype(GF+'Galmuri11.ttf',65)
 def wrap(t,mx=1700):
     out=[]

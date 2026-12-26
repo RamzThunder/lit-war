@@ -2,6 +2,10 @@ Diphylleia-Regular.ttf: Copyright 2022 The Diphylleia Project Authors (https://g
 
 Mona10x12.ttf, Mona10x12-Bold.ttf: Copyright (c) 2025, Monad ABXY
 
+Paperlogy-5Medium.ttf, Paperlogy-7Bold.ttf: Copyright © 2024 PT& (www.designptn.com). Redesigned by Lee Juim, planned by Kim Dokyun; glyphs from Gmarket Sans and Montserrat (see src/shared/fonts/PAPERLOGY-OFL.txt)
+
+GowunBatang-Bold.ttf: Copyright 2021 The Gowun Batang Project Authors (https://github.com/yangheeryu/Gowun-Batang)
+
 NanumPenScript-Regular.ttf: Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen
 
 This font software is licensed under the SIL Open Font License, Version 1.1.

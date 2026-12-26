@@ -23,6 +23,8 @@
 | 점수 비공개 자물쇠 | [LOCK](ART-ORDER-LOCK.md) | `assets/map/lock-a.png` | 모양만 따서 단색 아이콘으로 썼다 |
 | 미션의 기계 | [MACHINES](ART-ORDER-MACHINES.md) | `assets/minigames/15`~`24` | |
 | 데이터 업로드의 기억 장치와 투입구 | [CARTRIDGE](ART-ORDER-CARTRIDGE.md) | `assets/minigames/25`, `26` | ART-ORDER의 13번 |
+| 접전 엔딩 영상 | [DRAW-ENDING](ART-ORDER-DRAW-ENDING.md), [DRAW-ENDING-2](ART-ORDER-DRAW-ENDING-2.md) | `assets/endings/cuts/draw/v5/`, 문양을 바로잡은 것은 이름 끝이 `-logo` | `draw/01`~`06`의 픽셀아트와 옛 옷 |
+| 보존관·러다이트 엔딩 영상 | [TEAM-ENDINGS](ART-ORDER-TEAM-ENDINGS.md) | `assets/endings/cuts/guardian/v2/`, `assets/endings/cuts/luddite/v2/` | `guardian/01`~`04`, `luddite/01`·`02`·`04`·`05`의 픽셀아트와 옛 옷 |
 | 타이틀 | [TITLE-CYBER](ART-ORDER-TITLE-CYBER.md), [TITLE-CUTS](ART-ORDER-TITLE-CUTS.md), [TITLE-CLEAN](ART-ORDER-TITLE-CLEAN.md) | `assets/title/title-2c`, `cut1`~`4`, `clean` | SPANNER-TITLE의 2번부터 |
 
 `….py`는 모두 `scripts/characters/`에 있다.

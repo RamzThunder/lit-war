@@ -10,7 +10,7 @@ npm install                                      # 갈무리 글꼴
 pip3 install -r scripts/films/requirements.txt
 ```
 
-보존관의 손글씨(보존관 엔딩, 접전 엔딩)에는 **그리운 묘은흘림체**가 필요합니다. 재배포 조건이 분명하지 않아 저장소에는 넣지 않았습니다. 눈누에서 받아 `scripts/films/fonts/GriunMyoeunHeullim.ttf`로 넣거나, `MYOEUN_FONT`에 파일 위치를 지정하세요. 산하엽, Mona, 나눔손글씨 펜은 `fonts/`에 들어 있습니다(SIL OFL).
+보존관의 손글씨(보존관 엔딩, 접전 엔딩)에는 **그리운 묘은흘림체**가 필요합니다. 재배포 조건이 분명하지 않아 저장소에는 넣지 않았습니다. 눈누에서 받아 `scripts/films/fonts/GriunMyoeunHeullim.ttf`로 넣거나, `MYOEUN_FONT`에 파일 위치를 지정하세요. 산하엽, 페이퍼로지, 고운바탕, 나눔손글씨 펜은 `fonts/`에 들어 있습니다(SIL OFL).
 
 ## 만들기
 
@@ -46,4 +46,4 @@ python3 scripts/films/render.py draw --publish       # 만든 뒤 저장소의 �
 | `soundkit.py` | 진영별 오프닝의 악기와 믹싱 |
 | `sound_*.py` | 편마다의 효과음과 음악 |
 
-인물과 배경을 나눈 그림은 `assets/endings/layers/`에 있습니다.
+인물과 배경을 나눈 그림은 `assets/endings/layers/`에 있습니다. 이름에 `v2`가 든 것은 새로 그린 그림(`assets/endings/cuts/guardian/v2/`, `luddite/v2/`)에 맞춘 오림판입니다. 나머지는 그대로 쓰는 보존관 05와 러다이트 03, 그리고 이전 판의 것입니다.

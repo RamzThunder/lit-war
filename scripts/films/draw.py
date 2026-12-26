@@ -1,10 +1,10 @@
 import guardian; from guardian import *
 from luddite import comp
+from talk import Talk
 from closing import out,gl,mask,A1,A2,INK,X as NX,Y as NY
 B=board('draw'); DC=R+'endings/cuts/draw/'
-GC,LC_=(186,212,255),(255,150,146)
 def say(t):
-    """(speaker, words) - the label becomes side and colour"""
+    """(speaker, words); no speaker: narration"""
     for n,k in (('보존관:','g'),('러다이트:','l')):
         if t.startswith(n): return k,t[len(n):].strip()
     return None,t
@@ -14,14 +14,15 @@ def wrap(t,f,mx=1690):
         if f.getlength(r)<=mx: o.append(r); continue
         w=r.split(' '); L=lambda a:f.getlength(' '.join(a)); b=min((i for i in range(1,len(w)) if max(L(w[:i]),L(w[i:]))<=mx),key=lambda i:abs(L(w[:i])-L(w[i:]))-(420 if w[i-1][-1]==',' else 0)); o+=[' '.join(w[:b]),' '.join(w[b:])]
     return o
-def txt(t,who=None,col=None):
-    f=F('r',65); rs=wrap(t,f,1620); c=col or {'g':GC,'l':LC_,None:(255,252,245)}[who]
+def txt(t):
+    f=F('r',70); rs=wrap(t,f,1620)
     def d(q,im):
         y=H-62-len(rs)*88
-        for s_,fl in ((5,(8,9,14)),(0,c)):
+        for s_,fl in ((5,(8,9,14)),(0,(255,252,245))):
             for i,r in enumerate(rs):
-                w=f.getlength(r); x={'g':130,'l':W-130-w,None:(W-w)/2}[who]; q.text((x,y+i*88+44),r,font=f,fill=fl,anchor='lm',stroke_width=s_,stroke_fill=(8,9,14))
+                q.text((W/2,y+i*88+44),r,font=f,fill=fl,anchor='mm',stroke_width=s_,stroke_fill=(8,9,14))
     a=layer(d); return a[0][650:],a[1][650:]
+SHADE=.7                                    # under the scenes in which the two talk
 def cap_on(im,l,o,g=1.): 
     over(im,GR,.92*g,0,650)
     if o>0: over(im,l,o,0,650)
@@ -51,12 +52,15 @@ class D0:
 class D1:
     dur=6.2
     def __init__(s):
-        s.i=ld(DC+'01.png'); g=np.zeros((941,1672),np.uint8); reg=np.zeros_like(g); cv2.fillPoly(reg,[np.array([(1165,583),(1190,640),(1205,600),(1238,535),(1240,505),(1280,488),(1385,470),(1390,500),(1330,516),(1255,545),(1228,590),(1275,578),(1278,592),(1225,625),(1240,640),(1208,672),(1190,692),(1152,646),(1150,632),(1180,640)])],255)
-        bg=cv2.medianBlur(s.i,31).astype(int); df=np.abs(s.i.astype(int)-bg).max(2); hsv=cv2.cvtColor(s.i,cv2.COLOR_BGR2HSV); warm=(s.i[...,1].astype(int)>s.i[...,0]+4)|(df>48); g=((reg>0)&warm&(YY<676)).astype(np.uint8)*255; g=cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((3,3))); s.m=cv2.GaussianBlur(g,(3,3),0).astype(np.float32)/255; s.p=cv2.inpaint(s.i,cv2.dilate(g,np.ones((5,5))),5,cv2.INPAINT_TELEA)
+        s.i=ld(DC+'v5/d1-rooftop.png'); reg=np.zeros((941,1672),np.uint8); cv2.fillPoly(reg,[np.array([(1136,640),(1160,634),(1186,650),(1178,620),(1160,588),(1172,586),(1192,612),(1198,632),(1206,592),(1226,554),(1240,534),(1240,514),(1262,496),(1300,482),(1340,476),(1384,484),(1384,496),(1340,512),(1296,524),(1258,542),(1240,550),(1222,580),(1214,604),(1240,588),(1262,582),(1290,594),(1288,602),(1256,596),(1226,618),(1212,644),(1232,640),(1250,654),(1246,662),(1226,656),(1206,676),(1202,694),(1186,694),(1182,672),(1162,650),(1138,652)])],255)
+        s.p=cv2.inpaint(s.i,reg,4,cv2.INPAINT_TELEA)
+        for x in range(1236,1352):                  # the joint between the slabs runs on behind the ear
+            y=round(500+(x-1120)*11/280); k=(x-1236)/116; m=reg[y-7:y+8,x]>0; s.p[y-7:y+8,x][m]=(s.i[496:511,1200]*(1-k)+s.i[500:515,1372]*k).astype(np.uint8)[m]
+        s.m=cv2.GaussianBlur(np.clip((np.abs(s.i.astype(np.float32)-s.p).max(2)-5)/16,0,1)*(reg>0),(3,3),0)
         d=np.clip((YY-330)/600,0,1).astype(np.float32); d[:330]=0; cv2.fillPoly(d,[np.array([(0,700),(420,680),(730,840),(730,941),(0,941)])],1.); s.d=cv2.GaussianBlur(d,(0,0),18); s.dust=Dust(50,(300,450,1850,1000),(255,214,180)); s.sun=np.exp(-(((XX-1560)/420)**2+((YY-240)/170)**2)).astype(np.float32)
-        n=B['01']; s.t=[layer(lambda d,im,r=r,k=k:(setattr(d,'fontmode','1'),d.text)[1]((W/2,330+k*110),r,font=F('m',72 if k<len(n)-1 else 48),fill=(250,244,236) if k<len(n)-1 else (206,216,236),anchor='mm')) for k,r in enumerate(n)]
+        n=B['01']; s.t=[layer(lambda d,im,r=r,k=k:d.text((W/2,330+k*110),r,font=F('m',74 if k<len(n)-1 else 48),fill=(250,244,236) if k<len(n)-1 else (206,216,236),anchor='mm')) for k,r in enumerate(n)]
     def f(s,t):
-        h=np.clip((676-YY)/195,0,1.05); sw=(math.sin(t*1.25)*8+math.sin(t*2.7+1)*3+4)*h**1.7; mx=(XX-sw).astype(np.float32); my=(YY-.14*np.abs(sw)*h).astype(np.float32)
+        h=np.clip((690-YY)/200,0,1.05); sw=(math.sin(t*1.25)*8+math.sin(t*2.7+1)*3+4)*h**1.7; mx=(XX-sw).astype(np.float32); my=(YY-.14*np.abs(sw)*h).astype(np.float32)
         im=comp(s.p,cv2.remap(s.i,mx,my,cv2.INTER_LINEAR),cv2.remap(s.m,mx,my,cv2.INTER_LINEAR)); k=ss(1.2,6,t); im=shade(im,lerp(1.,.84,k)*np.ones((941,1672),np.float32)); im=addglow(im,s.sun,(255,140,100),.12*(1-.5*k))
         u=ss(0,6.2,t); im=view(im,lerp(880,990,u),lerp(470,500,u),lerp(1.05,1.24,u),s.d,lerp(-12,12,u),0); s.dust.draw(im,t,.7)
         v=ss(1.2,1.9,t)*np.clip(1-np.abs(OY[:,:1]-385)/430,0,1); im=(im*(1-.60*v[...,None])).astype(np.uint8)
@@ -65,10 +69,9 @@ class D1:
 class D2:
     dur=7.4
     def __init__(s):
-        i=ld(DC+'02.png'); s.i=i; s.q=[]
-        for k,Q in enumerate(([(254,396),(566,394),(544,570),(230,558)],[(1134,394),(1489,398),(1509,567),(1152,572)])):
+        i=ld(DC+'v5/d2-two-monitors.png'); s.i=i; s.q=[]
+        for k,Q in enumerate(([(232,381),(597,374),(568,596),(199,583)],[(1103,375),(1512,381),(1543,588),(1129,600)])):
             Q=np.float32(Q); P=cv2.getPerspectiveTransform(np.float32([(0,0),(640,0),(640,360),(0,360)]),Q); a=cv2.warpPerspective(i,np.linalg.inv(P),(640,360),flags=cv2.INTER_LINEAR).astype(np.float32)
-            red=(a[...,2]>1.5*a[...,0]); a[red]=np.array([150,112,100],np.float32)*(a[red].max(1)/215)[:,None]
             r=np.random.default_rng(5+k); lum=a.mean(2); bad=np.stack([lum*.10+34,lum*.08+30,lum*.30+150],2); o=r.random((9,16)).astype(np.float32)*.55+.45*np.linspace(0,1,16,dtype=np.float32)[None][:,::(1 if k else -1)]; o=(o-o.min())/(o.max()-o.min())
             cell=np.kron(o,np.ones((40,40),np.float32)); m=np.zeros((941,1672),np.float32); cv2.fillPoly(m,[Q.astype(np.int32)],1.); s.q.append((P,a,bad,cell,cv2.GaussianBlur(m,(3,3),0)))
         s.rl=[np.exp(-(((XX-x)/330)**2+((YY-640)/230)**2)).astype(np.float32) for x in (400,1320)]
@@ -90,15 +93,19 @@ class D2:
 class D3:
     dur=7.0; SHUT=1.15
     def __init__(s):
-        s.i=ld(DC+'03.png'); s.c=[]; w=Image.new('L',(163*6,24*6),0); ImageDraw.Draw(w).text((163*3,24*3),'WARNING',font=F('g',120),fill=255,anchor='mm'); w=cv2.resize(np.asarray(w),(163,24),interpolation=cv2.INTER_AREA).astype(np.float32)/255; s.w=np.zeros((941,1672),np.float32); s.w[88:112,783:946]=w
-        s.red=np.clip(np.exp(-(((XX-864)/360)**2+((YY-110)/330)**2)),0,1).astype(np.float32); s.wide=np.clip(1.1-np.hypot((XX-864)/1000,(YY-200)/800),0,1).astype(np.float32); s.flr=poly([(792,782),(928,782),(950,941),(770,941)],9)
+        s.i=ld(DC+'v5/d3-closing-door.png'); w=Image.new('L',(163*6,24*6),0); ImageDraw.Draw(w).text((163*3,24*3),'WARNING',font=F('R',124),fill=255,anchor='mm'); w=cv2.resize(np.asarray(w),(163,24),interpolation=cv2.INTER_AREA).astype(np.float32)/255; s.w=np.zeros((941,1672),np.float32); s.w[90:114,783:946]=w
+        s.l,s.r=s.slab(s.i[150:779,577:812]),s.slab(s.i[150:779,907:1140][:,::-1])[:,::-1]
+        s.red=np.clip(np.exp(-(((XX-864)/360)**2+((YY-110)/330)**2)),0,1).astype(np.float32); s.wide=np.clip(1.1-np.hypot((XX-864)/1000,(YY-200)/800),0,1).astype(np.float32); s.flr=poly([(798,787),(920,787),(920,941),(798,941)],5); q=np.clip((XX-786)/150,0,1)[...,None]; s.dry=(s.i[:,740:772].mean(1,keepdims=True)*(1-q)+s.i[:,936:968].mean(1,keepdims=True)*q).astype(np.uint8)       # the floor without the light from the gap
         s.hd,*s.rs=B['03']; mono=font('GalmuriMono11'); s.f1=ImageFont.truetype(mono,72); s.f0=ImageFont.truetype(mono,48); s.x0=int(W/2-max(s.f1.getlength(q) for q in s.rs)/2)
+    @staticmethod
+    def slab(d):
+        """one half of the door with the 48 columns that come out of the wall when it closes"""
+        b=d[:,75-48:75].astype(np.float32); b*=(d[:,:6].mean(1,keepdims=True)+1)/(d[:,75:81].mean(1,keepdims=True)+1); b[530:]=d[530:,24:25]        # the stripes repeat every 75
+        return np.concatenate([np.clip(b,0,255).astype(np.uint8),d],1)
     def f(s,t):
-        im=s.i.copy(); e=min(1,max(0,(t-s.SHUT)/.62)); e=e*e*(1.0 if e<1 else 1); k=int(round(45*e))
-        if k>0:
-            L_,R_=s.i[150:779,566:813],s.i[150:779,904:1151]; n=im[150:779]
-            n[:,566:566+k]=s.i[150:779,581:582]; n[:,566+k:813+k]=L_; n[:,1151-k:1151]=s.i[150:779,1136:1137]; n[:,904-k:1151-k]=R_
-        im=shade(im,1-.62*s.flr*e); al=.5+.5*math.sin((t-.2)*5.2); on=t>.35
+        im=s.i.copy(); e=min(1,max(0,(t-s.SHUT)/.62)); e=e*e; k=int(round(48*e))
+        if k>0: n=im[150:779]; n[:,577:812+k]=s.l[:,48-k:]; n[:,907-k:1140]=s.r[:,:233+k]
+        im=comp(im,s.dry,s.flr*e); al=.5+.5*math.sin((t-.2)*5.2); on=t>.35
         if on: im=comp(im,np.full_like(im,(28,10,22)),s.w*(.55+.45*al)); im=addglow(im,s.red,(255,30,34),.10+.20*al); im=addglow(im,s.wide,(255,20,26),.03+.06*al)
         u=ss(.2,6.6,t); hit=t-s.SHUT-.62; sh=5*math.exp(-hit*10)*math.sin(hit*75) if hit>0 else 0
         im=view(im,864,lerp(470,400,u)+sh,lerp(1.04,1.34,u))
@@ -117,35 +124,36 @@ class D3:
 class Shots:
     """hard cuts between key drawings; each shot: image, seconds, camera from/to, caption, fall density"""
     def setup(s,shots,fall):
-        s.im={}; s.s=[]; t=0
+        s.im={}; s.s=[]; said=[]; t=0
         for sh in shots:
             for n in sh['img'] if isinstance(sh['img'],tuple) else (sh['img'],):
                 if n not in s.im: a=ld(DC+n); s.im[n]=(a,redglow(a))
-            w,x=say(sh['cap']) if sh.get('cap') else (None,None); s.s.append((t,sh,txt(x,w) if x else None)); t+=sh['d']
-        s.dur=t; s.fall=fall
+            w,x=say(sh['cap']) if sh.get('cap') else (None,None); s.s.append((t,sh,txt(x) if x and not w else None)); t+=sh['d']
+            if w: said.append((t-sh['d']+sh.get('lag',.10),t,w,x))
+        s.dur=t; s.fall=fall; s.talk=Talk(said)
     def f(s,t):
         i=max(j for j,x in enumerate(s.s) if x[0]<=t+1e-6); t0,sh,l=s.s[i]; u=t-t0; q=u/sh['d']; pulse=.5+.5*math.sin(t*3.1)
         if isinstance(sh['img'],tuple):
-            (a,ga),(b,gb)=(s.im[n] for n in sh['img']); k=ss(sh['d']*.30,sh['d']*.74,u); im=cv2.addWeighted(a,1-k,b,k,0); g=ga*(1-k)+gb*k; dens=(1-ss(sh['d']*.2,sh['d']*.55,u),ss(sh['d']*.5,sh['d']*.8,u))
+            (a,ga),(b,gb)=(s.im[n] for n in sh['img']); k=ss(sh['d']*.10,sh['d']*.80,u); im=cv2.addWeighted(a,1-k,b,k,0); g=ga*(1-k)+gb*k; dens=(1-ss(sh['d']*.1,sh['d']*.55,u),ss(sh['d']*.45,sh['d']*.8,u))      # one slow change of season
         else: im,g=s.im[sh['img']]; im=im.copy(); dens=sh.get('fall',(0,1))
         im=addglow(im,g,(255,40,46),.05+.13*pulse+sum(.55*math.exp(-(u-b)*9) for b in sh.get('blip',()) if u>=b))
-        if sh.get('nights'): n=sum(math.exp(-((q-c_)/.075)**2) for c_ in (.30,.50,.70)); im=np.clip(im*(1-n*np.array([.52,.62,.70],np.float32)),0,255).astype(np.uint8)
         c0,c1=sh['cam']; e=q; cx,cy,z=(lerp(c0[j],c1[j],e) for j in range(3)); z+=sh.get('snap',0)*math.exp(-u*13); hx=1672/z/2; hy=941/z/2; cx=min(max(cx,hx),1672-hx); cy=min(max(cy,hy),941-hy); us=u-sh.get('sd',0); sk=sh.get('shake',0)*math.exp(-us*11)*math.sin(us*80) if us>0 else 0
         im=view(im,cx,cy+sk,z)
         for F_,k in zip(s.fall,dens):
             if k>0: F_.draw(im,t,k)
-        if l is not None: a=sh.get('lag',.10); cap_on(im,l,ss(a,a+.08,u),1)
-        else: over(im,GR,.92,0,650)          # the shade stays through silent shots too
+        over(im,GR,SHADE,0,650)              # the shade stays through silent shots too
+        if l is not None: a=sh.get('lag',.10); over(im,l,ss(a,a+.08,u),0,650)
+        s.talk.draw(im,t)
         return fade(im,(ss(0,.35,t) if s.fin else 1)*((1-ss(s.dur-.65,s.dur,t)) if s.fout else 1))
 PET=lambda:(Fall(30,((255,200,214),(244,170,190),(255,222,230)),7,3),Fall(9,((150,96,58),(118,78,52),(168,116,70)),8,4))
-# The people as they are in the game (docs/ART-ORDER-DRAW-ENDING.md); -logo: the real emblem laid over a wrong one.
+# The people as they are in the game (docs/archive/art-orders/ART-ORDER-DRAW-ENDING.md); -logo: the real emblem laid over a wrong one.
 STILL,GP,LP,AUTUMN='v5/a1-door-still-logo.png','v5/a2-guardian-points-logo.png','v5/a3-luddite-points-logo.png','v5/a4-door-autumn-logo.png'
 WRITE,STANDS,SITS='v5/b1-bench-both-write-logo.png','v5/b2-bench-luddite-stands.png','v5/b3-bench-luddite-sits-logo.png'
 class D4(Shots):
     fin,fout=True,False
     def __init__(s):
         a=[B['04'+k][0] for k in 'abcd']; p=(1,0)
-        s.setup([dict(img=STILL,d=2.9,cam=((836,470,1.02),(836,450,1.07)),cap=a[0],lag=.7,fall=p),dict(img=GP,d=2.5,cam=((800,330,1.42),(830,330,1.46)),cap=a[1],snap=.10,fall=p),dict(img=GP,d=1.35,cam=((1250,290,1.75),(1250,286,1.78)),cap=a[2],snap=.05,lag=.2,fall=p),dict(img=LP,d=3.1,cam=((900,350,1.38),(860,350,1.44)),cap=a[3],snap=.10,fall=p)],PET())
+        s.setup([dict(img=STILL,d=2.9,cam=((836,470,1.02),(836,450,1.07)),cap=a[0],lag=.7,fall=p),dict(img=GP,d=2.5,cam=((800,330,1.42),(830,330,1.46)),cap=a[1],snap=.10,fall=p),dict(img=GP,d=1.35,cam=((1250,362,1.75),(1250,358,1.78)),cap=a[2],snap=.05,lag=.2,fall=p),dict(img=LP,d=3.1,cam=((900,350,1.38),(860,350,1.44)),cap=a[3],snap=.10,fall=p)],PET())
 class D5(Shots):
     fin,fout=False,True
     def __init__(s):
@@ -153,7 +161,7 @@ class D5(Shots):
         s.setup([dict(img=STILL,d=1.5,cam=((836,470,1.0),(836,470,1.014)),fall=p),
             dict(img=STILL,d=1.25,cam=((1104,377,4.3),(1104,377,4.4)),blip=(.15,.42),fall=(.3,0)),dict(img=STILL,d=1.45,cam=((836,297,2.7),(836,297,2.76)),blip=(.18,),shake=16,sd=.18,fall=(.5,0)),
             dict(img=STILL,d=2.5,cam=((836,470,1.0),(836,470,1.02)),cap=c('4'),lag=.35,fall=p),
-            dict(img=(STILL,AUTUMN),d=5.2,cam=((836,470,1.02),(836,470,1.06)),cap=c('5'),lag=2.5,nights=True),
+            dict(img=(STILL,AUTUMN),d=5.2,cam=((836,470,1.02),(836,470,1.06)),cap=c('5'),lag=2.5),
             dict(img=AUTUMN,d=2.5,cam=((1330,310,1.80),(1330,306,1.85)),cap=c('6'),lag=1.1,fall=q),dict(img=AUTUMN,d=2.1,cam=((430,310,1.80),(430,306,1.84)),cap=c('7'),lag=.45,fall=q),
             dict(img=AUTUMN,d=1.8,cam=((836,470,1.0),(836,470,1.012)),fall=q)],PET())
 def written(im,sheet,rows,face,size,tip,ink):
@@ -173,21 +181,19 @@ class D6:
         def even(n): i=ld(DC+n).astype(np.float32); A,R_=i[bg].reshape(-1,3),ref[bg].reshape(-1,3).astype(np.float32); return np.clip((i-A.mean(0))*(R_.std(0)/A.std(0))+R_.mean(0),0,255)
         for t,d,l,r in ((0,0,STANDS,STANDS),(2.9,1.0,WRITE,STANDS),(11.2,.75,WRITE,SITS),(13.1,1.1,WRITE,WRITE)):       # who is on the left, who on the right
             i=(even(l)*(1-side)+even(r)*side).astype(np.uint8); s.k.append((t,d,i,redglow(i)))
-        s.c=[(1.4,3.0,c('a')),(3.7,6.2,c('b')),(6.45,8.2,c('c')),(8.45,10.1,c('d')),(14.2,16.4,c('f')),(16.65,18.95,c('g'))]; s.c=[(x,y,txt(*say(z)[::-1])) for x,y,z in s.c]; s.fall=PET()[1]
-        s.a=type('X',(Shots,),dict(fin=False,fout=False))(); s.a.setup([dict(img=WRITE,d=2.2,cam=((500,592,1.62),(500,596,1.66)),cap=c('h'),lag=.35,fall=(0,1)),dict(img=WRITE,d=2.3,cam=((1190,592,1.62),(1190,596,1.66)),cap=c('i'),lag=.35,fall=(0,1))],PET())
-        s.t1=s.TA+s.a.dur; s.dur=s.t1+5.0; s.pen=ld(DC+'v5/c1-pens-logo.png'); POEM=('지금 눈 내리고','매화 향기 홀로 아득하니','내 여기 가난한 노래의 씨를 뿌려라')
+        s.c=[(1.4,3.0,c('a')),(3.7,6.2,c('b')),(6.45,8.2,c('c')),(8.45,10.1,c('d')),(14.2,16.4,c('f')),(16.65,18.95,c('g'))]; s.fall=PET()[1]
+        s.a=type('X',(Shots,),dict(fin=False,fout=False))(); s.a.setup([dict(img=WRITE,d=2.2,cam=((500,592,1.62),(500,596,1.66)),fall=(0,1)),dict(img=WRITE,d=2.3,cam=((1190,592,1.62),(1190,596,1.66)),fall=(0,1))],PET())
+        s.t1=s.TA+s.a.dur; s.dur=s.t1+5.0; s.talk=Talk([(a,b,*say(x)) for a,b,x in s.c+[(s.TA+.35,s.TA+2.2,c('h')),(s.TA+2.55,s.t1,c('i'))]]); s.pen=ld(DC+'v5/c1-pens-logo.png'); POEM=('지금 눈 내리고','매화 향기 홀로 아득하니','내 여기 가난한 노래의 씨를 뿌려라')
         s.pen=written(s.pen,[(400,753),(86,679),(244,351),(526,393)],POEM,'p',84,(382,551),(44,54,112)); s.pen=written(s.pen,[(1007,367),(1188,325),(1351,536),(1164,609)],POEM,'n',104,(1196,445),(52,48,58)); s.cp=txt(c('j'))
     def f(s,t):
         if t>=s.t1: u=t-s.t1; im=view(s.pen,836,470,lerp(1.0,1.05,u/5.0)); cap_on(im,s.cp,ss(.5,.7,u),1); return fade(im,1-ss(4.6,5.0,u))
-        if t>=s.TA: return s.a.f(t-s.TA)
+        if t>=s.TA: return s.talk.draw(s.a.f(t-s.TA),t)
         im=s.k[0][2]; g=s.k[0][3]
         for t0,d,i,gi in s.k[1:]:
             if t<=t0: break
             k=ss(t0,t0+d,t); im=cv2.addWeighted(im,1-k,i,k,0) if k<1 else i; g=g*(1-k)+gi*k
         im=addglow(im,g,(255,40,46),.05+.13*(.5+.5*math.sin((t+18)*3.1))); u=ss(0,s.TA,t); im=view(im,836,lerp(470,500,u),lerp(1.012,1.075,u)); s.fall.draw(im,t+20,1)
-        over(im,GR,.92,0,650)                # one unbroken shade for the whole conversation
-        for a,b,l in s.c:
-            if a<t<b: over(im,l,ss(a,a+.12,t)*(1-ss(b-.12,b,t)),0,650)
+        over(im,GR,SHADE,0,650); s.talk.draw(im,t)      # one unbroken shade for the whole conversation
         return fade(im,ss(0,.75,t))
 def ss_(v,a,b): q=np.clip((v-a)/(b-a),0,1); return (q*q*(3-2*q)).astype(np.float32)
 def ss_1(a,b,t): return min(1,max(0,(t-a)/(b-a)))
