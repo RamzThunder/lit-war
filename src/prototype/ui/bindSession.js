@@ -42,7 +42,7 @@ export function bindSession(state) {
   const enter = () => {
     if (!waiting()) return close();
     document.activeElement?.blur(); // The keyboard of a phone goes away.
-    word('입장 완료'); dialog.classList.add('won');
+    word('입장 완료'); dialog.classList.add('won'); state.emit('entered');
     steps = [setTimeout(() => dialog.classList.add('go'), 1100), setTimeout(close, 2080)];
   };
   const settle = () => { steps.forEach(clearTimeout); steps = []; dialog.classList.remove('won', 'go'); word(''); };

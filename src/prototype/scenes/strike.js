@@ -17,10 +17,11 @@ const part = (age, from, length) => Phaser.Math.Clamp((age - from) / length, 0, 
 
 // team: the side that strikes. last: the last shock a raid allows, a heavier one.
 // kick: how hard this screen feels it, 1 for the student who is hit.
+export const holdOf = last => (calm() ? 0 : STOP * (last ? 1.7 : 1));
 export function strike(scene, attacker, victim, { team, stolen = 0, last = false, kick = 1 } = {}) {
   if (!victim?.active) return;
   const still = calm(), { core, light } = SIDES[team === 'red' ? 'red' : 'blue'];
-  const heavy = last ? 1.4 : 1, stop = still ? 0 : STOP * (last ? 1.7 : 1);
+  const heavy = last ? 1.4 : 1, stop = holdOf(last);
   const source = attacker?.active ? attacker : { x: victim.x - 30, y: victim.y };
   const angle = Math.atan2(victim.y - source.y, victim.x - source.x), dir = { x: Math.cos(angle), y: Math.sin(angle) };
   const figures = [attacker, victim].filter(figure => figure?.active);

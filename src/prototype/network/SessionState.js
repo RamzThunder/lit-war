@@ -130,7 +130,7 @@ export class SessionState {
           this.publish(); break;
         case 'error':
           if (event.fatal) { this.status = event.message; fatal = true; this.refused = true; }
-          else this.notice(event.message, 'warn');
+          else { this.notice(event.message, 'warn'); this.emit('refused'); }
           break;
         default: this.applyGameEvent(event);
       }
@@ -171,7 +171,7 @@ export class SessionState {
           break;
         case 'contaminated':
           this.setRemote(event.state); this.publish();
-          this.notice(`내 ${event.era}년대 단말기 오염 · 범인 ${event.by}`, 'bad', { tag: '오염' });
+          this.emit('contaminated'); this.notice(`내 ${event.era}년대 단말기 오염 · 범인 ${event.by}`, 'bad', { tag: '오염' });
           break;
         case 'cleanse-result':
           this.setRemote(event.state); this.publish(); this.emit('cleanse-result', event);
@@ -202,7 +202,7 @@ export class SessionState {
           }
           this.emit('shock', event);
           break;
-        case 'shock-miss': this.notice(event.reason, 'warn', { tag: '감전' }); break;
+        case 'shock-miss': this.notice(event.reason, 'warn', { tag: '감전' }); this.emit('refused'); break;
         case 'raid-end': {
           this.raid = null;
           const won = event.role === 'attacker', points = event.stolen ? ` · ${event.stolen}점 ${won ? '획득' : '감점'}` : '';
@@ -270,7 +270,7 @@ export class SessionState {
   answerQuiz(choice) {
     const quiz = this.lesson?.quiz;
     if (!this.connected || quiz?.stage !== 'ask' || this.quizChoice != null) return;
-    this.quizPick = { id: quiz.id, choice }; this.send({ type: 'quiz', id: quiz.id, choice }); this.sessionChanged();
+    this.quizPick = { id: quiz.id, choice }; this.emit('quiz-answered'); this.send({ type: 'quiz', id: quiz.id, choice }); this.sessionChanged();
   }
   finishOpening() { if (this.openingWatched) return; this.openingWatched = true; this.send({ type: 'opening-done' }); this.emit('lesson', this.lesson); }
   startRaid() { this.send({ type: 'raid' }); }

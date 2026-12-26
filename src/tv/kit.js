@@ -1,19 +1,20 @@
 // Instruments of the TV's sound effects, the same recipes as the films (scripts/films/soundkit.py):
 // tuned percussion, plucks, relays and air instead of beeps. Pure number crunching: every
-// function returns mono samples, so Node can render and measure them.
+// function returns mono samples, so Node can render and measure them. The students' own
+// devices play more of the kind (src/prototype/sound/instruments.js).
 const TAU = 2 * Math.PI;
 export const hz = note => 440 * 2 ** ((note - 69) / 12);
 
 // Repeatable noise, so a cue sounds the same every time.
-const random = seed => () => {
+export const random = seed => () => {
   seed = (seed + 0x6d2b79f5) >>> 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const fill = (seconds, rate, at) => Float32Array.from({ length: Math.round(seconds * rate) }, (_, i) => at(i / rate, i));
+export const fill = (seconds, rate, at) => Float32Array.from({ length: Math.round(seconds * rate) }, (_, i) => at(i / rate, i));
 // Second-order low-pass or high-pass, in place.
-function filter(x, type, cutoff, rate) {
+export function filter(x, type, cutoff, rate) {
   const w = TAU * cutoff / rate, cos = Math.cos(w), alpha = Math.sin(w) / Math.SQRT2, sign = type === 'low' ? 1 : -1;
   const a0 = 1 + alpha, b1 = sign * (1 - sign * cos) / a0, b0 = Math.abs(b1) / 2, a1 = -2 * cos / a0, a2 = (1 - alpha) / a0;
   let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
@@ -24,18 +25,18 @@ function filter(x, type, cutoff, rate) {
   return x;
 }
 // Noise between two frequencies, about 9 dB down at both ends, at full scale.
-function band(seconds, low, high, rate, seed) {
+export function band(seconds, low, high, rate, seed) {
   const next = random(seed), x = fill(seconds, rate, () => next() * 2 - 1);
   filter(filter(x, 'high', low * 1.59, rate), 'low', high / 1.59, rate);
   const peak = x.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
   return x.map(v => v / peak);
 }
-const mix = (length, ...parts) => {
+export const mix = (length, ...parts) => {
   const out = new Float32Array(length);
   for (const [x, gain] of parts) for (let i = 0; i < x.length && i < length; i++) out[i] += x[i] * gain;
   return out;
 };
-const shaped = (x, rate, envelope) => x.map((v, i) => v * envelope(i / rate));
+export const shaped = (x, rate, envelope) => x.map((v, i) => v * envelope(i / rate));
 
 // Each instrument takes its one argument (a MIDI note, or a length in seconds) and the rate.
 export const KIT = {

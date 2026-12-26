@@ -85,7 +85,7 @@ export function bindOpening(state, tutorial) {
     clearInterval(mirror);
     if (inside(what) && !still.matches) { mirror = setInterval(reflect, MIRROR_MS); setTimeout(() => { if (root.dataset.show === what) clearInterval(mirror); }, 3000); }
     if (inside(what) || !what) return;
-    if (what === 'card') root.toggleAttribute('data-told', !told);
+    if (what === 'card') { root.toggleAttribute('data-told', !told); if (!told) state.emit('told'); }
     if (!shown || what === 'card' || secret(what) !== secret(shown)) nextTip();
     $('.film-tag').textContent = what === 'card' && !told ? '진영 공개' : TAG[what] ?? teamName(team);
     $('.film-words h2').textContent = { tv: '교실 TV 주목', wait: '준비 완료' }[what] ?? teamName(team);

@@ -31,6 +31,7 @@ import { bindNews } from './ui/bindNews.js';
 import { bindRadio } from './ui/bindRadio.js';
 import { bindCutIn } from './ui/bindCutIn.js';
 import { bindHurt } from './ui/bindHurt.js';
+import { bindSound } from './ui/bindSound.js';
 const training = new URLSearchParams(location.search).has('training');
 const state = new SessionState();
 if (training) {
@@ -41,8 +42,8 @@ if (training) {
 if (import.meta.env.DEV) window.__litwar = state;
 const preview = new URLSearchParams(location.search);
 const updateContext = bindUI(state), news = bindNews(state, { training }), radio = training ? null : bindRadio(state, news);
-const touch = bindTouch();
-if (!training) bindOpening(state, bindTutorial(state, bindMenu(state)));
+const touch = bindTouch(), menu = training ? null : bindMenu(state);
+if (!training) bindOpening(state, bindTutorial(state, menu));
 if (!training) bindPractice(state);
 bindShortcuts(state);
 if (!training) bindFocus(state);
@@ -50,10 +51,12 @@ if (!training) bindGameOver(state);
 if (!training) bindQuiz(state);
 if (!training) bindCutIn(state, news);
 bindHurt(state);
+const play = bindSound(state, menu);
 if (import.meta.env.DEV && preview.has('game')) (await import('../preview-games.js')).previewGames(state, preview);
 if (import.meta.env.DEV && preview.has('cuts')) (await import('../preview-cuts.js')).previewCuts(state, preview);
 if (import.meta.env.DEV && preview.has('film')) (await import('../preview-film.js')).previewFilm(state, preview);
 if (import.meta.env.DEV && preview.has('over')) (await import('../preview-over.js')).previewOver(state, preview);
+if (import.meta.env.DEV && preview.has('sounds')) (await import('../preview-sounds.js')).previewSounds(play);
 if (import.meta.env.DEV && preview.has('hit')) (await import('../preview-hits.js')).previewHits(state);
 if (import.meta.env.DEV && preview.has('play')) (await import('../preview-play.js')).previewPlay(state, preview, radio);
 createSharpGame({

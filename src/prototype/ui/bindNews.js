@@ -109,6 +109,7 @@ export function bindNews(state, { training = false } = {}) {
     playing = Boolean(mission) && !mission.complete;
   });
   const showGains = () => {
+    state.emit('gains', { count: Math.min(gains.length, 4) });
     gains.slice(-4).forEach(({ icon: name, label, points, times }, i) => {
       const row = document.createElement('div'), sum = document.createElement('b');
       row.innerHTML = icon(name, 17); sum.textContent = `+${points}`;
@@ -141,7 +142,7 @@ export function bindNews(state, { training = false } = {}) {
       const [name, picture, keys] = kinds[right];
       return `<div class="plate-right">${tile(picture, state.me?.team, 46)}<div><b>${name}<em>+1</em></b><span>${keys.map(key => `<kbd>${key}</kbd>`).join('')}</span></div></div>`;
     }).join('');
-    restart(plate);
+    restart(plate); state.emit('plate');
     clearTimeout(plateEnd); plateEnd = setTimeout(hidePlate, PLATE_MS);
     for (const right of left) {
       const slot = $(slotOf[right]);

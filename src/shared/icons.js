@@ -38,6 +38,8 @@ const SHAPES = {
   tv: line('M2.5 4.5h19V17h-19zM8 20.5h8'),
   list: line('M9 6h12M9 12h12M9 18h12M4 6v.1M4 12v.1M4 18v.1'),
   more: '<path d="M10.4 3.5h3.2v3.2h-3.2zM10.4 10.4h3.2v3.2h-3.2zM10.4 17.3h3.2v3.2h-3.2z" fill="currentColor"/>',
+  sound: line('M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6'),
+  mute: line('M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'),
   pad: line('M3 7h18v11H3zM8 10v5M5.6 12.5h4.8M16 11v.1M18 14v.1'),
 };
 export const icon = (name, size = 20) => `<svg class="g-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${SHAPES[name]}</svg>`;

@@ -32,8 +32,9 @@ const FACE = .42; // The size of every face, as a part of the height of the scen
 const parts = sub => { const at = sub.search(/(의| ·) \d{4}년대$/); return at < 0 ? [sub, ''] : [sub.slice(0, at), sub.slice(at)]; };
 
 // A face and a few words on a slanted band across the screen for a moment. It never takes a key, a click or a
-// touch. `ms`: how long; `allowed`: asked when it is about to show, and `missed` is handed what could not be.
-export function createCutIn(host, { ms = 1250, allowed = () => true, missed = () => {} } = {}) {
+// touch. `ms`: how long; `allowed`: asked when it is about to show, and `missed` is handed what could not be. `began`
+// hears of both.
+export function createCutIn(host, { ms = 1250, allowed = () => true, missed = () => {}, began = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'cutin'; root.hidden = true; root.setAttribute('aria-hidden', 'true');
   root.style.setProperty('--cut-ms', `${ms}ms`);
@@ -51,6 +52,7 @@ export function createCutIn(host, { ms = 1250, allowed = () => true, missed = ()
   const play = () => {
     const cut = next; next = null; gather = null;
     if (!cut) return;
+    began(cut);
     if (!allowed()) return missed(cut);
     hide();
     root.className = `cutin ${cut.team} ${cut.face === 'hit' ? 'hit' : 'attack'}`; // Which way it comes in.

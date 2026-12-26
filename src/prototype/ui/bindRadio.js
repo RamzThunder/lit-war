@@ -28,7 +28,7 @@ export function bindRadio(state, news) {
     clearTimeout(leaving); news.hush();
     const voice = createVoice(state.me.team, { radio: true });
     place.className = 'radio'; place.hidden = false; place.replaceChildren(voice.root);
-    voice.scene({ ...cue, chase: false });
+    voice.scene({ ...cue, chase: false }); state.emit('voice');
     current = { kind: cue.kind, until: now() + stayMs(cue) };
     if (!cue.slot) return;
     const slot = document.querySelector(cue.slot);

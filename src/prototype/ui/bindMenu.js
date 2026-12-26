@@ -10,8 +10,8 @@ export function bindMenu(state) {
   face($('#menu-minigames'), 'pad', '미니게임 연습');
   $('#open-menu').addEventListener('click', () => menu.showModal());
   $('#close-menu').addEventListener('click', () => menu.close());
-  // Every item leads somewhere else, and so does a click beside the panel.
-  menu.addEventListener('click', event => { if (event.target === menu || event.target.closest('.menu-item')) menu.close(); });
+  // Every item leads somewhere else, and so does a click beside the panel. A switch does not.
+  menu.addEventListener('click', event => { if (event.target === menu || event.target.closest('.menu-item:not([aria-pressed])')) menu.close(); });
   menu.addEventListener('close', back);
   // Nothing may keep a student in here while the match goes on.
   for (const type of ['raid', 'lesson']) state.events.addEventListener(type, () => { if (menu.open) menu.close(); });
@@ -31,6 +31,13 @@ export function bindMenu(state) {
     }));
   });
   return {
+    // Something that is on or off, at the end of the list. `set` is told of every change.
+    toggle([on, off], words, isOn, set) {
+      const item = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item' }), state = document.createElement('em');
+      const draw = () => { const now = isOn(); face(item, now ? on : off, words); state.textContent = now ? '켜짐' : '꺼짐'; item.append(state); item.setAttribute('aria-pressed', String(now)); };
+      item.addEventListener('click', () => { set(!isOn()); draw(); });
+      draw(); items.append(item);
+    },
     // One more line of the panel, after the one for the full screen.
     add(picture, words, act) {
       const item = face(Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item' }), picture, words);
