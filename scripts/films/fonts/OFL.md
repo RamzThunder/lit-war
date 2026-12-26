@@ -2,6 +2,8 @@ Diphylleia-Regular.ttf: Copyright 2022 The Diphylleia Project Authors (https://g
 
 Mona10x12.ttf, Mona10x12-Bold.ttf: Copyright (c) 2025, Monad ABXY
 
+NanumPenScript-Regular.ttf: Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com), with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver NanumBrush, NanumPen, Naver NanumPen
+
 This font software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 <https://openfontlicense.org>

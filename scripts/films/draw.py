@@ -138,36 +138,45 @@ class Shots:
         else: over(im,GR,.92,0,650)          # the shade stays through silent shots too
         return fade(im,(ss(0,.35,t) if s.fin else 1)*((1-ss(s.dur-.65,s.dur,t)) if s.fout else 1))
 PET=lambda:(Fall(30,((255,200,214),(244,170,190),(255,222,230)),7,3),Fall(9,((150,96,58),(118,78,52),(168,116,70)),8,4))
+# The people as they are in the game (docs/ART-ORDER-DRAW-ENDING.md); -logo: the real emblem laid over a wrong one.
+STILL,GP,LP,AUTUMN='v5/a1-door-still-logo.png','v5/a2-guardian-points-logo.png','v5/a3-luddite-points-logo.png','v5/a4-door-autumn-logo.png'
+WRITE,STANDS,SITS='v5/b1-bench-both-write-logo.png','v5/b2-bench-luddite-stands.png','v5/b3-bench-luddite-sits-logo.png'
 class D4(Shots):
     fin,fout=True,False
     def __init__(s):
-        a=[B['04'+k][0] for k in 'abcd']; G_,S_,L_='04-02-hq-guardian-points.png','04-02-hq-both-still.png','04-02-hq-luddite-points.png'; p=(1,0)
-        s.setup([dict(img='04.png',d=2.9,cam=((836,470,1.02),(836,450,1.07)),cap=a[0],lag=.7,fall=p),dict(img=G_,d=2.5,cam=((800,330,1.42),(830,330,1.46)),cap=a[1],snap=.10,fall=p),dict(img=S_,d=1.35,cam=((1330,300,1.95),(1330,296,1.98)),cap=a[2],snap=.05,lag=.2,fall=p),dict(img=L_,d=3.1,cam=((900,350,1.38),(860,350,1.44)),cap=a[3],snap=.10,fall=p)],PET())
+        a=[B['04'+k][0] for k in 'abcd']; p=(1,0)
+        s.setup([dict(img=STILL,d=2.9,cam=((836,470,1.02),(836,450,1.07)),cap=a[0],lag=.7,fall=p),dict(img=GP,d=2.5,cam=((800,330,1.42),(830,330,1.46)),cap=a[1],snap=.10,fall=p),dict(img=GP,d=1.35,cam=((1250,290,1.75),(1250,286,1.78)),cap=a[2],snap=.05,lag=.2,fall=p),dict(img=LP,d=3.1,cam=((900,350,1.38),(860,350,1.44)),cap=a[3],snap=.10,fall=p)],PET())
 class D5(Shots):
     fin,fout=False,True
     def __init__(s):
-        c=lambda k:B['이음'+k][0]; S_='04-02-hq-both-still.png'; pa,wr,si,em='04-03-d-guardian-paper-v2.png','04-03-d-guardian-writing-v2.png','04-03-d-luddite-sits-v3.png','04-03-c-empty.png'; p,q=(1,0),(0,1)
-        A_,B_='04-03-a.png','04-03-b.png'
-        s.setup([dict(img=A_,d=1.5,cam=((836,470,1.0),(836,470,1.014)),fall=p),
-            dict(img=S_,d=1.25,cam=((1118,384,4.3),(1118,384,4.4)),blip=(.15,.42),fall=(.3,0)),dict(img=S_,d=1.45,cam=((842,300,2.7),(842,300,2.76)),blip=(.18,),shake=16,sd=.18,fall=(.5,0)),
-            dict(img=A_,d=2.5,cam=((836,470,1.0),(836,470,1.02)),cap=c('4'),lag=.35,fall=p),
-            dict(img=(A_,B_),d=5.2,cam=((836,470,1.02),(836,470,1.06)),cap=c('5'),lag=2.5,nights=True),
-            dict(img=B_,d=2.5,cam=((1330,310,1.80),(1330,306,1.85)),cap=c('6'),lag=1.1,fall=q),dict(img=B_,d=2.1,cam=((430,310,1.80),(430,306,1.84)),cap=c('7'),lag=.45,fall=q),
-            dict(img=B_,d=1.8,cam=((836,470,1.0),(836,470,1.012)),fall=q)],PET())
+        c=lambda k:B['이음'+k][0]; p,q=(1,0),(0,1)
+        s.setup([dict(img=STILL,d=1.5,cam=((836,470,1.0),(836,470,1.014)),fall=p),
+            dict(img=STILL,d=1.25,cam=((1104,377,4.3),(1104,377,4.4)),blip=(.15,.42),fall=(.3,0)),dict(img=STILL,d=1.45,cam=((836,297,2.7),(836,297,2.76)),blip=(.18,),shake=16,sd=.18,fall=(.5,0)),
+            dict(img=STILL,d=2.5,cam=((836,470,1.0),(836,470,1.02)),cap=c('4'),lag=.35,fall=p),
+            dict(img=(STILL,AUTUMN),d=5.2,cam=((836,470,1.02),(836,470,1.06)),cap=c('5'),lag=2.5,nights=True),
+            dict(img=AUTUMN,d=2.5,cam=((1330,310,1.80),(1330,306,1.85)),cap=c('6'),lag=1.1,fall=q),dict(img=AUTUMN,d=2.1,cam=((430,310,1.80),(430,306,1.84)),cap=c('7'),lag=.45,fall=q),
+            dict(img=AUTUMN,d=1.8,cam=((836,470,1.0),(836,470,1.012)),fall=q)],PET())
+def written(im,sheet,rows,face,size,tip,ink):
+    """a poem on a sheet that lies in the picture: corners in the order the writer sees them, the last row ends at the nib"""
+    w=1000; h=round(w*(math.dist(sheet[0],sheet[3])+math.dist(sheet[1],sheet[2]))/(math.dist(sheet[0],sheet[1])+math.dist(sheet[3],sheet[2])))
+    M=cv2.getPerspectiveTransform(np.float32([(0,0),(w,0),(w,h),(0,h)]),np.float32(sheet)); u,v=cv2.perspectiveTransform(np.float32([[tip]]),np.linalg.inv(M).astype(np.float32))[0,0]
+    f=F(face,size); g=Image.new('L',(w,h),0); d=ImageDraw.Draw(g); full=rows[-1]; end=min(range(1,len(full)+1),key=lambda n:abs(f.getlength(full[:n].rstrip())-(u-90)) if full[n-1]!=' ' else 9e9)
+    for k,r in enumerate(rows): last=k==len(rows)-1; r=full[:end] if last else r; d.text((u-14-f.getlength(r) if last else 90,v-(len(rows)-1-k)*size*1.32),r,font=f,fill=255,anchor='ls')
+    a=cv2.warpPerspective(cv2.GaussianBlur(np.asarray(g),(0,0),1.6),M,(1672,941),flags=cv2.INTER_AREA).astype(np.float32)/255
+    paper=((im.min(2)>112)&(im.max(2).astype(int)-im.min(2)<34)).astype(np.uint8); paper=cv2.GaussianBlur(cv2.erode(paper,np.ones((3,3),np.uint8)).astype(np.float32),(0,0),.8)*poly(sheet,.8); a=np.clip(a*1.25,0,1)*paper*.86
+    return (im*(1-a[...,None])+np.array(ink[::-1],np.float32)*a[...,None]).astype(np.uint8)
 class D6:
     """one held view of the bench; the drawings melt into each other in place, then two close cuts and the two pages"""
-    KEY=((0,'04-03-d-guardian-paper-v2.png',0),(2.9,'04-03-d-guardian-writing-v2.png',1.0),(11.2,'04-03-d-luddite-sits-v3.png',.75),(13.1,'05-v2.png',1.1)); TA=19.0
+    TA=19.0
     def __init__(s):
-        c=lambda k:B['05'+k][0]; ref=ld(DC+s.KEY[1][1]); g0=cv2.cvtColor(ref,cv2.COLOR_BGR2GRAY); bgm=np.zeros((941,1672),np.uint8); bgm[20:560,500:1180]=255; s.k=[]
-        for t,n,d in s.KEY:
-            i=ld(DC+n)
-            if n!=s.KEY[1][1]:
-                cc,M=cv2.findTransformECC(g0,cv2.cvtColor(i,cv2.COLOR_BGR2GRAY),np.eye(2,3,dtype=np.float32),cv2.MOTION_AFFINE,(3,120,1e-6),bgm,5); print(n,'ecc',round(cc,4),np.round(M,3).tolist()); i=cv2.warpAffine(i,M,(1672,941),flags=cv2.INTER_CUBIC|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REPLICATE)
-                A,R_=i[bgm>0].astype(np.float32),ref[bgm>0].astype(np.float32); i=np.clip((i.astype(np.float32)-A.mean(0))*(R_.std(0)/A.std(0))+R_.mean(0),0,255).astype(np.uint8)
-            s.k.append((t,d,i,redglow(i)))
+        c=lambda k:B['05'+k][0]; ref=ld(DC+WRITE); s.k=[]; bg=(slice(20,560),slice(500,1180)); side=np.clip((XX-746)/180,0,1)[...,None]; side=side*side*(3-2*side)
+        def even(n): i=ld(DC+n).astype(np.float32); A,R_=i[bg].reshape(-1,3),ref[bg].reshape(-1,3).astype(np.float32); return np.clip((i-A.mean(0))*(R_.std(0)/A.std(0))+R_.mean(0),0,255)
+        for t,d,l,r in ((0,0,STANDS,STANDS),(2.9,1.0,WRITE,STANDS),(11.2,.75,WRITE,SITS),(13.1,1.1,WRITE,WRITE)):       # who is on the left, who on the right
+            i=(even(l)*(1-side)+even(r)*side).astype(np.uint8); s.k.append((t,d,i,redglow(i)))
         s.c=[(1.4,3.0,c('a')),(3.7,6.2,c('b')),(6.45,8.2,c('c')),(8.45,10.1,c('d')),(14.2,16.4,c('f')),(16.65,18.95,c('g'))]; s.c=[(x,y,txt(*say(z)[::-1])) for x,y,z in s.c]; s.fall=PET()[1]
-        s.a=type('X',(Shots,),dict(fin=False,fout=False))(); s.a.setup([dict(img='05-v2.png',d=2.2,cam=((500,592,1.62),(500,596,1.66)),cap=c('h'),lag=.35,fall=(0,1)),dict(img='05-v2.png',d=2.3,cam=((1190,592,1.62),(1190,596,1.66)),cap=c('i'),lag=.35,fall=(0,1))],PET())
-        s.t1=s.TA+s.a.dur; s.dur=s.t1+5.0; s.pen=ld(DC+'05-pens.png'); s.cp=txt(c('j'))
+        s.a=type('X',(Shots,),dict(fin=False,fout=False))(); s.a.setup([dict(img=WRITE,d=2.2,cam=((500,592,1.62),(500,596,1.66)),cap=c('h'),lag=.35,fall=(0,1)),dict(img=WRITE,d=2.3,cam=((1190,592,1.62),(1190,596,1.66)),cap=c('i'),lag=.35,fall=(0,1))],PET())
+        s.t1=s.TA+s.a.dur; s.dur=s.t1+5.0; s.pen=ld(DC+'v5/c1-pens-logo.png'); POEM=('지금 눈 내리고','매화 향기 홀로 아득하니','내 여기 가난한 노래의 씨를 뿌려라')
+        s.pen=written(s.pen,[(400,753),(86,679),(244,351),(526,393)],POEM,'p',84,(382,551),(44,54,112)); s.pen=written(s.pen,[(1007,367),(1188,325),(1351,536),(1164,609)],POEM,'n',104,(1196,445),(52,48,58)); s.cp=txt(c('j'))
     def f(s,t):
         if t>=s.t1: u=t-s.t1; im=view(s.pen,836,470,lerp(1.0,1.05,u/5.0)); cap_on(im,s.cp,ss(.5,.7,u),1); return fade(im,1-ss(4.6,5.0,u))
         if t>=s.TA: return s.a.f(t-s.TA)
@@ -185,8 +194,8 @@ def ss_1(a,b,t): return min(1,max(0,(t-a)/(b-a)))
 class D7:
     dur=9.0
     def __init__(s):
-        s.i=ld(DC+'06-v2.png'); s.g=redglow(s.i); a=s.i.astype(int); s.r=cv2.GaussianBlur(((a[...,2]>130)&(a[...,2]>1.6*np.maximum(a[...,0],a[...,1]))&(YY<480)&(XX>450)&(XX<1200)).astype(np.float32),(0,0),1.2)
-        s.p=np.maximum(poly([(233,548),(270,562),(245,622),(211,602)],1),poly([(1424,560),(1463,545),(1481,588),(1449,620)],1)); s.pg=gl_(s.p); n=B['06']; t=n[0]+'|'+n[1]; s.c=txt(t); s.but=layer(lambda d,im:d.text((W/2,H/2),n[2],font=F('d',92),fill=(250,247,240),anchor='mm')); s.fall=PET()[1]
+        s.i=ld(DC+'v5/c2-leaving-logo.png'); s.g=redglow(s.i); a=s.i.astype(int); s.r=cv2.GaussianBlur(((a[...,2]>130)&(a[...,2]>1.6*np.maximum(a[...,0],a[...,1]))&(YY<480)&(XX>450)&(XX<1200)).astype(np.float32),(0,0),1.2)
+        s.p=np.maximum(poly([(246,560),(248,569),(253,576),(259,581),(262,577),(271,573),(279,580),(253,626),(225,600)],.8),poly([(1464,556),(1482,600),(1454,625),(1431,574),(1439,567),(1445,571),(1450,572),(1451,576),(1458,569),(1463,560)],.8)); s.pg=gl_(s.p); n=B['06']; t=n[0]+'|'+n[1]; s.c=txt(t); s.but=layer(lambda d,im:d.text((W/2,H/2),n[2],font=F('d',92),fill=(250,247,240),anchor='mm')); s.fall=PET()[1]
     def f(s,t):
         d=ss(2.6,5.2,t); rd=1-ss(5.5,6.1,t); pp=1-ss(6.7,7.2,t); lum=np.full((941,1672),lerp(1,.035,d),np.float32); lum=np.maximum(lum,s.r*rd*lerp(1,.9,d)); lum=np.maximum(lum,s.p*lerp(1,.82,d))*(pp if t>6.7 else 1)
         im=shade(s.i,lum); im=addglow(im,s.g,(255,36,42),(.06+.10*(.5+.5*math.sin(t*2.6)))*rd); im=addglow(im,s.pg,(214,224,255),.16*d*pp)       # the two pages are the last things lit

@@ -10,7 +10,7 @@ npm install                                      # 갈무리 글꼴
 pip3 install -r scripts/films/requirements.txt
 ```
 
-보존관 엔딩의 손글씨에는 **그리운 묘은흘림체**가 필요합니다. 재배포 조건이 분명하지 않아 저장소에는 넣지 않았습니다. 눈누에서 받아 `scripts/films/fonts/GriunMyoeunHeullim.ttf`로 넣거나, `MYOEUN_FONT`에 파일 위치를 지정하세요. 산하엽과 Mona는 `fonts/`에 들어 있습니다(SIL OFL).
+보존관의 손글씨(보존관 엔딩, 접전 엔딩)에는 **그리운 묘은흘림체**가 필요합니다. 재배포 조건이 분명하지 않아 저장소에는 넣지 않았습니다. 눈누에서 받아 `scripts/films/fonts/GriunMyoeunHeullim.ttf`로 넣거나, `MYOEUN_FONT`에 파일 위치를 지정하세요. 산하엽, Mona, 나눔손글씨 펜은 `fonts/`에 들어 있습니다(SIL OFL).
 
 ## 만들기
 

@@ -5,7 +5,7 @@ from where import *
 R=ASSETS; C=R+'endings/cuts/guardian/'
 W,H,FPS=1920,1080,30
 GOLD=(232,204,173); NAVY=(15,23,41)
-F=lambda n,s:ImageFont.truetype(font({'g':'Galmuri11-Bold','r':'Galmuri11','d':'Diphylleia-Regular','p':'GriunMyoeunHeullim','m':'Mona10x12','M':'Mona10x12-Bold'}[n]),s)
+F=lambda n,s:ImageFont.truetype(font({'g':'Galmuri11-Bold','r':'Galmuri11','d':'Diphylleia-Regular','p':'GriunMyoeunHeullim','n':'NanumPenScript-Regular','m':'Mona10x12','M':'Mona10x12-Bold'}[n]),s)
 B=board('guardian')                                                        # every subtitle comes from docs/엔딩-콘티.md
 def ld(n):
     i=cv2.imread(n); return cv2.resize(i,(1672,941),interpolation=cv2.INTER_CUBIC) if i.shape[:2]!=(941,1672) else i
