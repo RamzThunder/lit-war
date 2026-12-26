@@ -45,6 +45,7 @@ export const NAME_HEIGHT = 51;
 const WALK_FPS = 12.8;  // At 130 units a second a step covers about the ground it should.
 
 const FRAME = { frameWidth: 144, frameHeight: 192 };
+const CARD_POSES = [4, 5, 8, 11];  // The guardian's poses in the last row of the sheet of actions (scripts/characters/assemble.py).
 
 export function preloadCharacters(scene) {
   for (const [team, url] of Object.entries({ blue: guardianSheet, red: ludditeSheet })) {
@@ -79,7 +80,7 @@ function actionPrefix(sprite, team, target, fallback) {
     direction = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
   }
   sprite.setFlipX(direction === 'left');
-  const view = direction === 'up' || direction === 'down' ? direction : 'side';
+  const view = direction === 'right' ? 'side' : direction;
   return `${team === 'red' ? 'red' : 'blue'}-${view}-`;
 }
 
@@ -128,11 +129,13 @@ export function createTextures(scene) {
     scene.textures.get(team).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const sheet = team + '-actions';
     scene.textures.get(sheet).setFilter(Phaser.Textures.FilterMode.LINEAR);
-    ['side', 'down', 'up'].forEach((view, index) => {
+    // To the left is the side mirrored, but the guardian's card is seen from there only.
+    ['side', 'down', 'up', 'left'].forEach((view, index) => {
+      const drawn = frame => (view !== 'left' ? index * 12 + frame : team === 'blue' && CARD_POSES.includes(frame) ? 36 + CARD_POSES.indexOf(frame) : frame);
       for (const [action, { poses, fps }] of Object.entries(ACTIONS)) {
         scene.anims.create({
           key: `${team}-${view}-${action}`,
-          frames: poses.map(pose => [pose].flat()).map(([frame, duration]) => ({ key: sheet, frame: index * 12 + frame, duration })),
+          frames: poses.map(pose => [pose].flat()).map(([frame, duration]) => ({ key: sheet, frame: drawn(frame), duration })),
           frameRate: fps, repeat: action === 'type' ? -1 : 0,
         });
       }

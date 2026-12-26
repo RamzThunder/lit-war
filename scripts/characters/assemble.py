@@ -8,7 +8,8 @@ assets/characters/{team}-{painted,actions,idle}.webp. Then light them for the ga
     python3 scripts/characters/assemble.py && python3 scripts/characters/light.py
 
 painted: 13 columns (5 standing, 8 running) x 4 rows (down, up, left, right)
-actions: 4 columns x 9 rows (side, down, up; each: sit 2, type 2, hit 4, cast 4)
+actions: 4 columns x 9 rows (side, down, up; each: sit 2, type 2, hit 4, cast 4); the guardian's have a tenth: the poses of
+         the side that show the card (CARD_POSES), for turning to the left
 idle:    11 columns x 3 rows (seen from the front, one motion a row, in the order of idle.py)
 """
 from concurrent.futures import ProcessPoolExecutor
@@ -86,6 +87,28 @@ REPAIRS = {
          1233, 980, 1212, 922, 1218, 915, 1233, 907, 1242, 897, 1260, 867),
     ]),
 }
+# The guardian's card hangs on the left breast, so it is out of sight when the figure looks to the right. The drawings all
+# look to the right and have it: these outlines (reel, strap and card) are filled with the coat for that side. Looking to
+# the left is the mirror image, with the card.
+CARDS = {
+    'guardian-model': [(791, 244, 803, 244, 812, 262, 815, 285, 820, 300, 821, 347, 793, 347, 793, 300, 800, 284, 790, 262)],
+    'guardian-run-side': [
+        (261, 147, 268, 147, 273, 160, 270, 172, 271, 184, 266, 210, 250, 207, 256, 183, 260, 172, 256, 160),
+        (632, 157, 639, 157, 645, 170, 641, 182, 645, 194, 639, 220, 622, 217, 628, 192, 632, 182, 628, 170),
+        (1006, 146, 1013, 146, 1019, 159, 1015, 171, 1016, 182, 1010, 206, 994, 204, 1000, 180, 1007, 171, 1003, 159),
+        (1396, 134, 1405, 140, 1406, 160, 1404, 178, 1396, 178, 1397, 160),
+        (271, 656, 276, 662, 276, 684, 273, 688, 270, 672),
+        (633, 667, 642, 675, 641, 690, 634, 705, 626, 707, 628, 694, 632, 680),
+        (1005, 655, 1013, 655, 1019, 668, 1015, 680, 1016, 694, 1010, 715, 995, 713, 1000, 692, 1006, 680, 1003, 668),
+        (1390, 644, 1398, 644, 1404, 657, 1399, 668, 1404, 680, 1404, 706, 1387, 706, 1388, 680, 1392, 668, 1387, 657),
+    ],
+    'guardian-act-side': [
+        (227, 399, 232, 399, 235, 408, 235, 416, 236, 431.5, 228, 431.5, 228, 416, 231, 410),
+        (545, 404, 550, 404, 556, 412, 560, 419, 562, 420, 569, 433, 561, 437, 554, 423, 552, 417),
+        (224, 737, 228, 737, 229, 741, 225, 747, 223, 744), (235, 754, 237, 754, 237, 769.5, 228.5, 769.5, 232, 764, 235, 758),
+    ],
+}
+CARD_POSES = (4, 5, 8, 11)  # Hit 1 and 2, cast 1 and 4 (standing).
 FAR = (.56, .57, .62)  # How much of red, green and blue is left on the far leg.
 # Drawn order of the running steps, where it differs from 1 to 8.
 STEPS = {'guardian-run-front': (0, 1, 6, 7, 4, 5, 2, 3)}
@@ -171,6 +194,15 @@ def shade(image, outline):
     image.paste(dark, (0, 0), mask)
 
 
+def bare(image, outline):
+    """Fill an outline with the cloth around it."""
+    mask = inside(image, outline)
+    ring = ImageChops.subtract(mask.filter(ImageFilter.MaxFilter(9)), mask)
+    box = ring.getbbox()
+    cloth = [p for p, near in zip(image.crop(box).getdata(), ring.crop(box).getdata()) if near and p[3] == 255 and p[2] > p[0] + 18 and 70 < p[2] < 150]
+    image.paste((*(sorted(p[i] for p in cloth)[len(cloth) // 2] for i in range(3)), 255), (0, 0), ImageChops.multiply(mask, image.getchannel('A')))
+
+
 def coat(image, team):
     """The middle red, green and blue of the coat."""
     small = image.resize((image.width // 2, image.height // 2), Image.NEAREST)
@@ -187,19 +219,21 @@ def dye(image, now, wanted):
     return dyed
 
 
-def drawing(path):
+def drawing(path, card=True):
     image, todo = Image.open(path).convert('RGB'), REPAIRS.get(path.stem[3:], {})
     image = cut_green(image)
     for mirrored in todo.get('flip', ()):
         flip(image, *mirrored)
     for outline in todo.get('far', ()):
         shade(image, outline)
+    for outline in () if card else CARDS.get(path.stem[3:].rstrip('-0123456789'), ()):
+        bare(image, outline)
     return image
 
 
-def figures(path, rows, columns, team=None, shade=None):
+def figures(path, rows, columns, team=None, shade=None, card=True):
     """Rows of pictures, one for each figure; every picture ends at its row's ground line."""
-    image = drawing(path)
+    image = drawing(path, card)
     if shade:
         image = dye(image, coat(image, team), shade)
     mask = image.getchannel('A').point(lambda v: 255 if v > 60 else 0)
@@ -331,31 +365,41 @@ def build(team):
     sheets = SHEETS[team]
     model = drawing(SOURCE / f'{sheets["model"]}.png')
     shade, standing, running, acting = coat(model, team), stand(model), {}, {}
-    for view in VIEWS:
-        rows = figures(SOURCE / f'{sheets["act"][view]}.png', 3, 4, team, shade)
+    standing['right'] = stand(drawing(SOURCE / f'{sheets["model"]}.png', card=False))['side']
+
+    def act(view, drawn, card=True):
+        rows = figures(SOURCE / f'{sheets["act"][drawn]}.png', 3, 4, team, shade, card)
         tall = rows[2][3].getbbox()
         scale = STANDING / (tall[3] - tall[1])
         poses = [place(f, scale, middle(f, .88, 1)) for row in rows for f in row]
-        if (team, view) in SAME_HAND:
+        if (team, drawn) in SAME_HAND:
             poses[2] = poses[1]
         poses[11] = standing[view]
         acting[view] = poses
+
+    def run(view, drawn, card=True):
+        rows = figures(SOURCE / f'{sheets["run"][drawn]}.png', 2, 4, team, shade, card)
+        lean = LEAN if drawn == 'side' else 0
+        steps = [place(f, RUN_SCALE[team][drawn], middle(f, 0, .13) - lean) for row in rows for f in row]
+        running[view] = [steps[i] for i in STEPS.get(sheets['run'][drawn][3:], range(8))]
+
+    for view in VIEWS:
+        act(view, view)
         if view == 'back':
             running[view] = run_back(sheets['run'][view], team, shade)
-            continue
-        rows = figures(SOURCE / f'{sheets["run"][view]}.png', 2, 4, team, shade)
-        lean = LEAN if view == 'side' else 0
-        steps = [place(f, RUN_SCALE[team][view], middle(f, 0, .13) - lean) for row in rows for f in row]
-        running[view] = [steps[i] for i in STEPS.get(sheets['run'][view][3:], range(8))]
-    side = [*breathe(standing['side']), *running['side']]
+        else:
+            run(view, view)
+    act('right', 'side', card=False)
+    run('right', 'side', card=False)
     sheet([
         *([*breathe(standing[v]), *running[v]] for v in ('front', 'back')),
-        [f.transpose(Image.FLIP_LEFT_RIGHT) for f in side],
-        side,
+        [f.transpose(Image.FLIP_LEFT_RIGHT) for f in (*breathe(standing['side']), *running['side'])],
+        [*breathe(standing['right']), *running['right']],
     ], TARGET / f'{team}-painted.webp')
     sheet([idle(motion['file'], standing['front']) for motion in MOTIONS.values() if motion['team'] == team],
           TARGET / f'{team}-idle.webp')
-    sheet([acting[v][i:i + 4] for v in ('side', 'front', 'back') for i in (0, 4, 8)], TARGET / f'{team}-actions.webp')
+    sheet([*(acting[v][i:i + 4] for v in ('right', 'front', 'back') for i in (0, 4, 8)),
+           *([[acting['side'][i] for i in CARD_POSES]] if team == 'guardian' else [])], TARGET / f'{team}-actions.webp')
 
 
 if __name__ == '__main__':

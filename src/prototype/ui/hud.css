@@ -240,6 +240,14 @@ body.touch #game:has(.cutin.on) .top-news{opacity:0}
   .plate-body{padding:22px 14px 13px}
   .plate-right{gap:8px;padding:0 10px}.plate-right b{font-size:17px}.plate-right em{margin-left:5px}.plate-right .g-icon{width:28px;height:28px}
 }
+/* Narrow phones: a team has thousands of points by the end of a lesson, and all four figures have to be seen. */
+@media(max-width:389px){
+  .versus:not(.solo){
+    & .versus-row{grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr)}
+    & .half{gap:4px;padding:0 11px}& .half.blue{padding-right:19px}& .half.red{padding-left:19px}& .half b{font-size:21px}
+  }
+}
+@media(max-width:345px){.versus:not(.solo){& .versus-row{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}& .half i{display:none}& .half b{margin:0 auto;font-size:20px}}}
 /* Phones on their side: little height, so everything lies flat */
 @media(max-height:480px){
   .s-game{--top:68px;--foot:62px}

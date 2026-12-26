@@ -4,7 +4,7 @@ import { map, solids, doorFor, terminalFor } from '../map.js';
 import { archiveDepth } from './archiveDepth.js';
 import { FLOOR_LIGHT, smoothText } from './characterLight.js';
 import { createEraSign } from './eraSign.js';
-import { FACE, canvasArt, lettered, wordPlate } from './lettering.js';
+import { PLAIN, canvasArt, lettered, wordPlate } from './lettering.js';
 import serverCabinet from '../assets/server-cabinet.webp';
 import serviceDoor from '../assets/service-door.webp';
 import driveCase from '../assets/drive-case.webp';
@@ -148,10 +148,10 @@ export function drawArchive(scene, solid = () => {}) {
       .setCrop(left, 0, pocket, height).setDepth(12);
   }
   words.push(scene.add.text(doorX + 44, doorTop + 20, '남측 정비구', {
-    fontFamily: FACE, fontStyle: '800', fontSize: 3.4, resolution: 4, color: '#bac6c7',
+    fontFamily: PLAIN, fontStyle: '800', fontSize: 2.9, resolution: 4, color: '#bac6c7',
   }).setOrigin(.5).setDepth(13));
   words.forEach(smoothText);
-  lettered('남측 정비구', () => words.forEach(word => word.active && word.updateText()));
+  lettered('남측 정비구', () => words.forEach(word => word.active && word.updateText()), '800 20px PlainText');
   solids.forEach(solid);
   // Who holds each era: { 1910: 'blue' | 'red' | 'tie' | 'on' | anything else for dark }.
   return owners => { for (const [era, light] of Object.entries(signs)) light(owners[era]); };

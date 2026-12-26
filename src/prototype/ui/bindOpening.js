@@ -12,6 +12,10 @@ import ludditeDone from '../../shared/cutins/luddite-win.webp';
 // opening usually starts instantly; otherwise a progress bar shows the download.
 const WHO = { blue: [guardian, guardianDone], red: [luddite, ludditeDone] };  // Before the film, and when all is done.
 const TIP_MS = 7000;
+const CARD_MS = 1500;                    // The side with its name stands this long at least before the film.
+const BACK_S = { blue: 2.4, red: 1.8 };  // So long before its end the view leaves the film: the guardians' ends in white.
+const BACK_MS = 2200;                    // The way out with a moment of the dark screen; then the tutorial.
+const MIRROR_MS = 80;                    // How often the floor shows a new picture of the lit screen.
 const VIDEO = { blue: 'openings/guardian', red: 'openings/luddite' };
 // H.264 MP4 plays almost everywhere; WebM (VP9) covers browsers built without it.
 const probe = document.createElement('video');
@@ -52,23 +56,27 @@ function download(file) {
 
 export function bindOpening(state, tutorial) {
   const $ = selector => document.querySelector(selector);
-  const root = $('#opening'), video = $('#opening-video'), act = $('#opening-act'), note = $('.film-note'), tip = $('.film-tip span');
+  const root = $('#opening'), video = $('#opening-video'), act = $('#opening-act'), note = $('.film-note'), tip = $('.film-tip span'), floor = $('.film-floor');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let source = '', job = null, reported = '', tutorialId = null, team = null;
-  let learning = false, on = false, leaving = 0, tipTimer = 0, tipAt = Math.floor(Math.random() * 9);
+  let learning = false, on = false, leaving = 0, tipTimer = 0, cardTimer = 0, mirror = 0, since = 0, tipAt = Math.floor(Math.random() * 9);
   // Tell the teacher what this student is doing (loading %, waiting for a click, watching).
   const report = (status, pct) => {
     const key = `${status}:${pct ?? ''}`;
     if (key === reported || state.openingWatched) return;
     reported = key; state.send({ type: 'opening-status', status, ...(pct != null ? { pct } : {}) });
   };
-  // ---- the screen beside the film: load, click, error, wait; '' while the tutorial covers it ----
-  const TAG = { load: '오프닝 영상', click: '오프닝 영상', error: '영상 재생 불가' };
+  // ---- what is seen (opening.css): card, load, click, error, wait; film, back; '' under the tutorial ----
+  const TAG = { card: '오프닝 영상', load: '오프닝 영상', click: '오프닝 영상', error: '영상 재생 불가' };
+  const inside = what => what === 'film' || what === 'back';
   function show(what) {
     const shown = root.dataset.show;
     if (shown === what) return;
     root.dataset.show = what;
-    if (what === 'film' || !what) return;
+    if (what === 'card' || what === 'back' || !shown) since = performance.now();
+    clearInterval(mirror);
+    if (inside(what) && !still.matches) { mirror = setInterval(reflect, MIRROR_MS); setTimeout(() => { if (root.dataset.show === what) clearInterval(mirror); }, 3000); }
+    if (inside(what) || !what) return;
     const done = what === 'wait';
     $('.film-tag').textContent = done ? teamName(team) : TAG[what];
     $('.film-words h2').textContent = done ? '준비 완료' : teamName(team);
@@ -77,6 +85,8 @@ export function bindOpening(state, tutorial) {
     if (what === 'error') { act.textContent = '건너뛰기'; note.textContent = '조작 연습으로 바로 이동'; }
     if (what === 'click' || what === 'error') act.focus({ preventScroll: true });
   }
+  // The lit screen on the wet floor, small and blurred.
+  function reflect() { if (video.readyState > 1) floor.getContext('2d').drawImage(video, 0, 0, floor.width, floor.height); }
   function tellLength() {
     const seconds = Math.round(video.duration), length = Number.isFinite(seconds) ? ` · ${Math.floor(seconds / 60)}분 ${seconds % 60}초` : '';
     if (root.dataset.show === 'click') note.textContent = `소리 포함${length}`;
@@ -93,7 +103,7 @@ export function bindOpening(state, tutorial) {
   // The game comes in under it.
   function leave() {
     if (!on) return;
-    on = false; clearInterval(tipTimer);
+    on = false; clearInterval(tipTimer); clearTimeout(cardTimer);
     const gone = () => { leaving = 0; root.hidden = true; root.classList.remove('gone'); show(''); };
     if (still.matches) gone(); else { root.classList.add('gone'); leaving = setTimeout(gone, 350); }
   }
@@ -124,14 +134,19 @@ export function bindOpening(state, tutorial) {
       if (error?.name !== 'AbortError') { show('click'); report('click'); }
     }
   }
+  function gauge() { root.style.setProperty('--done', job.pct / 100); $('.film-load b').textContent = job.pct; }
   function showProgress() {
     if (!watching() || !job) return;
     if (job.url) {
-      if (source !== job.url) { source = job.url; video.src = job.url; video.currentTime = 0; play(); }
+      if (source !== job.url) {
+        source = job.url; video.src = job.url; video.currentTime = 0;
+        // Behind the gate of the full screen the film waits: the way back starts it (bindFocus.js).
+        clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (watching() && source && !state.gated) play(); }, still.matches ? 0 : Math.max(0, CARD_MS - (performance.now() - since)));
+      }
+      if (root.dataset.show === 'load') gauge();
       return;
     }
-    show('load');
-    root.style.setProperty('--done', job.pct / 100); $('.film-load b').textContent = job.pct;
+    show('load'); gauge();
     report('loading', Math.floor(job.pct / 10) * 10);
   }
   function render() {
@@ -149,8 +164,7 @@ export function bindOpening(state, tutorial) {
     if (learning) return;
     video.hidden = Boolean(state.openingWatched);
     if (!state.openingWatched) {
-      // With the film already here the screen stands for the moment until its first picture.
-      if (!source) { root.style.setProperty('--done', (job.pct ?? 0) / 100); $('.film-load b').textContent = job.pct; show('load'); }
+      if (!source && job.url) show('card');
       showProgress();
     } else {
       // Clearing the source lets a replay from the teacher start the film again.
@@ -159,9 +173,10 @@ export function bindOpening(state, tutorial) {
     }
   }
   // However it was started: by itself, with the button, or by the way back to full screen (bindFocus.js).
-  video.addEventListener('playing', () => { if (watching()) { show('film'); report('playing'); } });
+  video.addEventListener('playing', () => { if (watching()) { if (root.dataset.show !== 'back') show('film'); report('playing'); } });
+  video.addEventListener('timeupdate', () => { if (watching() && root.dataset.show === 'film' && video.duration - video.currentTime < BACK_S[team]) show('back'); });
   video.addEventListener('loadedmetadata', tellLength);
-  video.addEventListener('ended', finish);
+  video.addEventListener('ended', () => setTimeout(finish, root.dataset.show === 'back' && !still.matches ? Math.max(0, BACK_MS - (performance.now() - since)) : 0));
   video.addEventListener('error', () => { if (watching() && source) { show('error'); report('error'); } });
   act.addEventListener('click', () => { if (root.dataset.show === 'error') finish(); else play(); });
   state.events.addEventListener('lesson', render);

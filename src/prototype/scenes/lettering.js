@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import '../../shared/cutnote.css';
 // Words in the game's picture: painted with the faces and the slanted plates of the HUD (ui/hud.css).
 export const FACE = "CutNote,'Pretendard Variable',Pretendard,sans-serif";
+export const PLAIN = "PlainText,'Pretendard Variable',Pretendard,sans-serif";  // Upright (shared/plain.css): what stands written on the building.
 export const DARK = '#0a1018';
 // The teams, in the picture as on the HUD. `ink`: for words on the dark room.
 export const TEAM = {

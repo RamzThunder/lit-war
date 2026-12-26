@@ -7,10 +7,11 @@ export function bindTutorial(state, menu) {
   host.append(frame);
   document.body.append(host);
   let done;
+  frame.addEventListener('load', () => { if (host.open && frame.src) frame.classList.add('here'); });
   function close() {
     if (!host.open) return;
     host.close();
-    frame.removeAttribute('src');
+    frame.removeAttribute('src'); frame.classList.remove('here');
     done = null;
     document.querySelector('#game').focus();
   }

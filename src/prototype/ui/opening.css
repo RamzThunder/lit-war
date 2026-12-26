@@ -1,5 +1,7 @@
-/* Before and after the team's opening film (bindOpening.js): a loading screen with the student's own side on it.
-   data-show says what stands beside the figure: load, click, error, wait; film: nothing, the film has the screen.
+/* The team's opening film (bindOpening.js) plays on a screen that hangs in the hall of the archive.
+   data-show says what is seen. The student's own side in front of the hall, with: card (only the name), load, click,
+   error, wait. film: the side goes, the screen lights up and the view moves into it. back: out of it again, and the
+   screen goes dark. '': the hall alone (the tutorial lies over it).
    --u is a hundredth of the height, or less where the window is narrow. */
 /* The end of the game (ending.css) takes the side, the hall and the tag from here. */
 .opening,.over{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--gold:#ffd46b;--u:min(1dvh,.6dvw)}
@@ -7,9 +9,42 @@
 .opening.blue,.over .blue{--lit:#5db0ff;--deep:#12386b;--own:var(--mark-blue);--band:linear-gradient(200deg,#2f86e4,#174a8c 55%,#0d2a50)}
 .opening.red,.over .red{--lit:#ff7a63;--deep:#4a120b;--own:var(--mark-red);--band:linear-gradient(200deg,#d8452f,#87200f 55%,#3d0e08)}
 .opening.gone{opacity:0;pointer-events:none}
-.opening video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.film-stage{position:absolute;inset:0;background:#05080b;transition:opacity .4s}
-.opening:is([data-show=film],[data-show='']) .film-stage{opacity:0;pointer-events:none}
+
+/* The hall and its screen. --part: how much of the window the screen takes; the view goes in by 1/--part, so that the
+   film then fills the window as far as its shape allows. Only transform and opacity move. */
+.film-cam{--part:.44;--y:36.5%;position:absolute;inset:0;transform-origin:50% var(--y);transition:transform 1.3s cubic-bezier(.6,0,.3,1)}
+.film-cam .film-hall{inset:0;background:radial-gradient(ellipse 60% 70% at 50% 36%,transparent 30%,#020507a6),url('../assets/entry-hall.webp') 50% 45%/cover;filter:none;animation:none}
+.film-cam .film-hall::after{content:none}
+.film-tv{--w:calc(var(--part)*min(100dvw,177.78dvh));position:absolute;left:calc(50% - var(--w)/2);top:calc(var(--y) - var(--w)*.28125);width:var(--w);aspect-ratio:16/9}
+.film-arm{position:absolute;left:16%;bottom:100%;width:1.6%;height:60dvh;background:linear-gradient(90deg,#0c1114,#4b585f 45%,#12181b);box-shadow:0 0 6px #000}.film-arm+.film-arm{left:auto;right:16%}
+.film-bezel{position:absolute;inset:-2.6% -1.5% -5%;border-radius:5px;background:linear-gradient(180deg,#46535a,#1d262b 14%,#141b1f 80%,#2b363c);box-shadow:0 0 0 1px #000,0 10px 26px #000b,inset 0 0 0 1px #6d7d8566}
+.film-bezel::after{content:'';position:absolute;right:2.2%;bottom:1.4%;width:.9%;aspect-ratio:1;border-radius:50%;background:#c2333a;transition:background .2s}
+.film-pic,.film-pic video{position:absolute;inset:0;width:100%;height:100%}.film-pic{overflow:hidden;background:#04070a}.film-pic video{object-fit:contain}
+.film-lid{position:absolute;inset:0 0 calc(50% - 1px);background:#04070a;transform-origin:50% 0;transition:transform .3s cubic-bezier(.5,0,.2,1)}.film-lid+.film-lid{inset:calc(50% - 1px) 0 0;transform-origin:50% 100%}
+.film-lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0003 2px 3px);transition:opacity .8s}
+.film-void{position:absolute;inset:0;box-shadow:0 0 0 200vmax #000;opacity:0;transition:opacity .35s}
+.film-glow{position:absolute;left:18%;top:0;width:64%;height:74%;background:radial-gradient(closest-side,#fff0c6,transparent);opacity:0;transition:opacity .3s}
+.film-floor{position:absolute;left:calc(50% - var(--part)*50%);top:64%;width:calc(var(--part)*100%);height:44%;transform:scaleY(-1);filter:blur(5px);opacity:0;transition:opacity .3s;-webkit-mask:linear-gradient(0deg,#000b,transparent 78%),linear-gradient(90deg,transparent,#000 14% 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(0deg,#000b,transparent 78%) intersect,linear-gradient(90deg,transparent,#000 14% 86%,transparent)}
+.film-veil{position:absolute;inset:0;background:linear-gradient(90deg,var(--deep),transparent 78%),linear-gradient(0deg,#05080be6,#05080b94 40%,#05080b99);transition:opacity .6s}
+/* The side goes and comes. */
+.opening :is(.film-side,.film-words,.film-tip){transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .35s,visibility 0s}
+.opening:is([data-show=film],[data-show=back],[data-show='']){
+  & .film-side{transform:translateX(-115%);visibility:hidden;transition-delay:0s,0s,.6s}
+  & :is(.film-words,.film-tip){transform:translateX(5%);opacity:0;visibility:hidden;transition-delay:0s,0s,.6s}
+  & .film-veil{opacity:0}
+}
+/* In: the sound is already on while the side goes, and the lit screen is never white (the films begin with a white frame). */
+.opening[data-show=film]{
+  & .film-lid{transform:scaleY(0);transition-delay:.7s}& .film-bezel::after{background:#3fd6a0;transition-delay:.7s}
+  & .film-glow{opacity:.16;transition-delay:.7s}& .film-floor{opacity:.5;transition-delay:.7s}
+  & .film-cam{transform:translateY(calc(50% - var(--y))) scale(calc(1/var(--part)));transition-duration:1.4s;transition-delay:1.2s}
+  & .film-lines{opacity:0;transition-delay:1.5s}& .film-void{opacity:1;transition-delay:2.3s}
+  & :is(.film-hall,.film-glow,.film-floor){visibility:hidden;transition:opacity .3s .7s,visibility 0s 2.8s}
+}
+/* Out, and dark. */
+.opening[data-show=back]{
+  & .film-lid{transition-delay:1.35s}& .film-bezel::after{transition-delay:1.35s}& :is(.film-glow,.film-floor){transition-delay:1.35s}
+}
 .film-hall{position:absolute;inset:-2%;background:linear-gradient(0deg,#05080be6,#05080b66 40%,#05080b99),url('../assets/entry-hall.webp') 50% 45%/cover;filter:saturate(.55) blur(2px);animation:film-breathe 18s ease-in-out infinite alternate}
 @keyframes film-breathe{to{transform:scale(1.04)}}
 .film-hall::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--deep),transparent 78%);opacity:.72}
@@ -51,6 +86,9 @@
 /* Upright: the side above, the words below */
 @media(orientation:portrait){
   .opening,.over{--u:min(1dvh,1.9dvw)}
+  .film-cam{--part:.86;--y:34%}.film-cam .film-hall{inset:-18% 0 0} /* higher than the window: it comes down with the screen */
+  .film-floor{top:52%;height:24%}
+  .opening:is([data-show=film],[data-show=back],[data-show='']){& .film-side{transform:translateY(-110%)}& :is(.film-words,.film-tip){transform:translateY(12%)}}
   .film-side{inset:0 0 auto;width:auto;height:54%;animation-name:film-side-up}.film-side::before,.film-side::after{clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}.film-side::before{translate:0 5px}
   @keyframes film-side-up{from{transform:translateY(-30%)}}
   .film-mark{left:50%;top:6%;translate:-50%;width:min(80%,44dvh);height:88%}
@@ -62,4 +100,10 @@
   .film-tip{left:24px;right:24px;bottom:max(24px,3.4dvh)}
   .film-class .film-line{flex-wrap:wrap}.film-class .film-say{font-size:max(14px,calc(2.1*var(--u)));white-space:nowrap}
 }
-@media(prefers-reduced-motion:reduce){.film-hall,.film-side,.film-who{animation:none}.film-stage,.opening{transition:none}}
+/* Nothing moves: the film fades in where it is going to stay, and out again. */
+@media(prefers-reduced-motion:reduce){
+  .film-hall,.film-side,.film-who{animation:none}.opening{transition:none}
+  .opening :is(.film-cam,.film-lid,.film-side,.film-words,.film-tip){transition:opacity .3s,visibility 0s!important}
+  .opening:is([data-show=film],[data-show=back]){& .film-cam{transform:translateY(calc(50% - var(--y))) scale(calc(1/var(--part)))}& .film-lid{transform:none;opacity:0;transition-delay:.7s!important}& .film-void{opacity:1;transition:none}}
+  .opening[data-show=back] .film-lid{opacity:1;transition-delay:.9s!important}
+}
