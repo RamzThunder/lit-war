@@ -1,6 +1,6 @@
 // Which cut-in a special action calls up: whose face, and the words beside it.
 //   face: which picture. 'hit' comes in from the right and looks left; all others the other way round.
-//   line: the title. Its typeface draws a final ㄹ like a ㅅ (탈취 reads 탓취), so no title may have one.
+//   line: the title.
 //   tag, sub: the two pieces above it, a word for what follows and the thing itself.
 // Both students of an action see the same moment, each in words of their own.
 const OTHER = { blue: 'red', red: 'blue' };

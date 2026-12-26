@@ -3,115 +3,135 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c1016">
-  <title>2030 · 수업 관제 콘솔</title>
+  <meta name="theme-color" content="#05080b">
+  <title>2030 · 수업 관제</title>
 </head>
 <body>
-  <header>
-    <span class="brand sys">2030<span>_</span></span>
-    <span class="title">수업 관제 콘솔</span>
+  <header id="bar" hidden>
+    <b class="brand">수업 관제</b>
     <span id="room-label" class="room"></span>
-    <span class="hright"><span id="conn" class="conn">접속 전</span><span id="sound" class="sound" title="교실 TV의 배경음악과 효과음이에요. 영상 소리는 바뀌지 않아요." hidden><b>TV 소리</b><label>음악 <input id="sound-music" type="range" min="0" max="100" step="5"></label><label>효과음 <input id="sound-effects" type="range" min="0" max="100" step="5"></label><button id="sound-mute" type="button" class="btn ghost"></button></span><button id="open-tv" type="button" class="btn" hidden>📺 TV 화면 열기 ↗</button></span>
+    <span id="conn" class="conn">접속 전</span>
+    <span class="hright">
+      <span id="sound" class="sound" title="교실 TV 배경음악·효과음 · 영상 소리는 그대로"><b>TV 소리</b><label>음악 <input id="sound-music" type="range" min="0" max="100" step="5"></label><label>효과음 <input id="sound-effects" type="range" min="0" max="100" step="5"></label><button id="sound-mute" type="button" class="btn small"></button></span>
+      <button id="open-tv" type="button" class="btn small primary" data-icon="tv">TV 화면 열기</button>
+    </span>
   </header>
 
   <section id="join" class="join">
-    <h1>교실 열기</h1>
-    <p>학생은 선생님이 연 방에만 들어올 수 있어요. 교사 비밀번호를 정하고 아래 버튼을 누르면 입장 주소와 QR 코드가 나오는 TV 화면이 새 창으로 열려요. 이미 연 방으로 돌아가려면 그 방 코드와 비밀번호를 넣으세요.</p>
-    <p class="fixed-code"><b>반별 고정 코드</b> 3학년 1반은 <b class="sys">0301</b>처럼 직접 입력 · 명렬은 반마다 한 번만 등록</p>
+    <h1>수업 관제</h1>
+    <p>방을 열면 입장 주소와 QR 코드가 나오는 TV 화면이 새 창으로 열림</p>
     <form id="join-form">
-      <label>방 코드 <span class="room-row"><input id="room" required minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="7392" autocomplete="off"><button id="new-room" type="button" class="btn ghost">새 코드</button></span></label>
-      <label>교사 비밀번호 <input id="key" type="password" required minlength="4" maxlength="32" placeholder="4자 이상"></label>
-      <button id="enter" type="submit" class="btn primary">📺 교실 열기</button>
+      <div class="room-row"><label><span>방 코드</span><input id="room" required minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="7392" autocomplete="off"></label><button id="new-room" type="button" class="btn">새 코드</button></div>
+      <label><span>교사 비밀번호</span><input id="key" type="password" required minlength="4" maxlength="32" placeholder="4자 이상"></label>
+      <button id="enter" type="submit" class="btn primary">교실 열기</button>
       <p id="join-error" class="error" role="alert"></p>
     </form>
+    <dl class="join-how">
+      <div><dt>반별 고정 코드</dt><dd>3학년 1반은 <b>0301</b>처럼 직접 입력 · 명렬은 반마다 한 번만 등록</dd></div>
+      <div><dt>열어 둔 방</dt><dd>같은 코드와 비밀번호로 다시 접속</dd></div>
+    </dl>
   </section>
 
   <main id="dash" hidden>
     <aside class="col left">
-      <div class="card state">
-        <span id="phase" class="pill">시작 대기</span>
-        <span id="timer" class="sys">--:--</span>
-        <div class="progress"><i id="progress"></i></div>
+      <div class="state">
+        <span id="phase" class="tag">시작 대기</span>
+        <b id="timer">--:--</b>
+        <div class="progress"><span id="progress"></span></div>
         <p id="state-note"></p>
         <span id="event-chip" class="chip alert" hidden></span>
         <span id="quiz-chip" class="chip alert" hidden></span>
         <span id="opening-chip" class="chip" hidden></span>
+        <span id="seal-chip" class="chip" hidden></span>
       </div>
-      <div>
-        <h3>진행 조작</h3>
-        <div class="controls">
-          <button id="opening" type="button" class="btn">🎬 오프닝 재생</button>
-          <label id="minutes-row" class="minutes">수업 시간 <input id="minutes" type="number" min="1" max="90" value="30"> 분</label>
-          <button id="start" type="button" class="btn primary">▶ 시작</button>
-          <button id="force-start" type="button" class="btn ghost" hidden>기다리지 않고 시작</button>
-          <button id="pause" type="button" class="btn">⏸ 잠시 멈춤</button>
-          <button id="resume" type="button" class="btn primary">▶ 계속</button>
-          <button id="event" type="button" class="btn alert">⚠ 오염 경보 발동 (1분)</button>
-          <button id="ending" type="button" class="btn primary" hidden>🎬 엔딩 재생</button>
-          <button id="reveal" type="button" class="btn ghost" hidden>📊 결과 바로 공개</button>
-          <span id="seal-chip" class="chip" hidden></span>
-          <hr>
-          <div class="row"><button id="end" type="button" class="btn danger">■ 종료</button><button id="reset" type="button" class="btn ghost">↺ 초기화</button></div>
-        </div>
+      <div class="controls">
+        <button id="ending" type="button" class="btn primary" data-icon="film" hidden></button>
+        <button id="reveal" type="button" class="btn" data-icon="chart" hidden>결과 바로 공개</button>
+        <button id="opening" type="button" class="btn" data-icon="film"></button>
+        <label id="minutes-row" class="minutes"><span>수업 시간</span><input id="minutes" type="number" min="1" max="90" value="30"><span>분</span></label>
+        <button id="start" type="button" class="btn primary" data-icon="play">게임 시작</button>
+        <button id="force-start" type="button" class="btn" data-icon="skip" hidden>기다리지 않고 시작</button>
+        <button id="resume" type="button" class="btn primary" data-icon="play">이어서 진행</button>
+        <button id="pause" type="button" class="btn" data-icon="pause">일시 정지</button>
+        <button id="event" type="button" class="btn alert" data-icon="alert">오염 경보 발동</button>
+        <div class="row"><button id="end" type="button" class="btn danger" data-icon="stop">종료</button><button id="reset" type="button" class="btn" data-icon="reset">초기화</button></div>
       </div>
-      <div>
-        <h3>학생 입장 <em>QR · 주소</em></h3>
-        <div class="entry"><div class="qr" id="entry-qr"></div><div><span id="entry-host" class="host"></span><span class="sys" id="entry-code"></span><span><button id="qr-big" type="button" class="link">QR 크게 보기</button> · <button id="copy-code" type="button" class="link">주소 복사</button></span></div></div>
+      <div class="entry">
+        <h3>학생 입장</h3>
+        <div class="qr" id="entry-qr"></div>
+        <p><span id="entry-host"></span><b id="entry-code"></b></p>
+        <div class="row"><button id="qr-big" type="button" class="btn small">크게 보기</button><button id="copy-code" type="button" class="btn small">주소 복사</button></div>
       </div>
-      <p class="note">TV 화면은 보기 전용이에요. 버튼이 없고 이 화면과 같은 내용을 크게 보여 줘요. 소리는 TV 화면을 한 번 클릭하면 나와요.</p>
+      <p class="note">TV 화면은 보기 전용<br>한 번 클릭하면 소리 켜짐</p>
     </aside>
 
     <section class="col center">
-      <div class="score"><span class="sys c-blue" id="total-blue">0</span><span class="bar" id="tug"><i></i></span><span class="sys c-red" id="total-red">0</span><small id="lead"></small></div>
+      <div class="match">
+        <div class="side blue"><span class="mark"></span><b class="total" id="total-blue">0</b><span class="held"><small>점령</small><b id="held-blue">0</b></span></div>
+        <div class="lead" id="lead"></div>
+        <div class="side red"><span class="mark"></span><b class="total" id="total-red">0</b><span class="held"><small>점령</small><b id="held-red">0</b></span></div>
+        <div class="tug" id="tug"><span></span></div>
+      </div>
       <div class="eras" id="eras"></div>
       <section class="quizset" aria-label="긴급 기록 검증">
-        <h3>긴급 기록 검증 <em>모든 학생이 같은 문제를 함께 풀어요</em></h3>
-        <div class="quizrow">
-          <div class="card quizauto"><div><b>자동으로 시작</b><p id="quiz-when"></p></div><button id="quiz-auto" type="button" class="switch" role="switch" aria-checked="true" aria-label="자동으로 시작"><i></i></button></div>
-          <div class="card quizeras"><div><b>문제를 낼 시대</b><p>고른 시대의 작품에서만 나와요. 처음에는 전체예요.</p></div><div id="quiz-eras" class="quizchips"></div></div>
-          <div class="card quiznow"><div><b id="quiz-next-label"></b><p id="quiz-next"></p></div><button id="quiz-now" type="button" class="btn primary">지금 시작</button></div>
-        </div>
+        <h3>긴급 기록 검증</h3>
+        <p id="quiz-when"></p>
+        <button id="quiz-auto" type="button" class="switch" role="switch" aria-checked="true">자동 출제</button>
+        <div class="quizeras"><span>출제 시대</span><div id="quiz-eras" class="quizchips"></div></div>
+        <p class="quiznext"><span id="quiz-next-label"></span> <b id="quiz-next"></b></p>
+        <button id="quiz-now" type="button" class="btn small">지금 시작</button>
       </section>
-      <div class="rhead"><span><b>학생</b> · 가나다순</span><button id="names-open" type="button" class="btn"></button><span id="online-count"></span></div>
+      <div class="rhead"><h3>학생 명단</h3><span id="online-count"></span><button id="names-open" type="button" class="btn small" data-icon="list"></button></div>
       <p id="absent" class="absent" hidden><b></b><span></span></p>
-      <div class="roster"><div><h3 class="blue"><b class="team-name" data-team="blue"></b><em id="count-blue"></em></h3><ul id="roster-blue"></ul></div><div><h3 class="red"><b class="team-name" data-team="red"></b><em id="count-red"></em></h3><ul id="roster-red"></ul></div></div>
+      <div class="roster">
+        <section class="blue"><h4><span class="mark"></span><b class="team-name" data-team="blue"></b><span id="count-blue"></span><small>미션</small></h4><ul id="roster-blue"></ul></section>
+        <section class="red"><h4><span class="mark"></span><b class="team-name" data-team="red"></b><span id="count-red"></span><small>미션</small></h4><ul id="roster-red"></ul></section>
+      </div>
     </section>
 
     <aside class="col right">
       <div id="arena-panel" class="offstage">
-        <h3>⚡ 실시간 공격 <em id="raid-count"></em></h3>
-        <div class="card raid">
+        <h3 class="live">실시간 공격 <em id="raid-count"></em></h3>
+        <div class="raid">
           <div class="tabs" id="arena-tabs"></div>
+          <div class="versus"><span id="arena-red" class="red"></span><b id="arena-timer">15</b><span id="arena-blue" class="blue"></span></div>
           <div class="arena" id="arena"></div>
-          <div class="info"><span id="arena-stats"></span><span class="sys" id="arena-timer">15</span></div>
-          <div class="result" id="arena-result" hidden></div>
+          <p class="info" id="arena-stats"></p>
+          <p class="result" id="arena-result" hidden></p>
         </div>
       </div>
       <div id="contam-panel" hidden>
-        <h3>🧪 오염 기록 <em>가짜 → 진짜</em></h3>
+        <h3>오염 기록 <em>가짜 → 진짜</em></h3>
         <ol class="contam" id="contam-log"></ol>
       </div>
       <div class="logwrap">
         <h3>관제 로그</h3>
-        <ol class="sys-log log" id="feed"></ol>
+        <ol class="log" id="feed"></ol>
       </div>
     </aside>
   </main>
 
-  <div id="away-banner" class="away-banner" role="alert" hidden><b>🚨 수업 이탈</b><span id="away-names"></span></div>
+  <div id="away-banner" class="away-banner" role="alert" hidden><b>수업 이탈</b><span id="away-names"></span></div>
 
-  <div id="menu" class="menu" hidden><button type="button" id="menu-kick">이 학생 퇴장시키기</button></div>
-  <dialog id="qr-dialog" class="qr-dialog"><div class="qr" id="qr-dialog-code"></div><div><p>QR을 찍거나 주소창에 입력하세요</p><p id="qr-dialog-host" class="host"></p><span class="sys" id="qr-dialog-room"></span><button type="button" class="btn" id="qr-close">닫기</button></div></dialog>
-  <dialog id="names-dialog" class="names-dialog">
+  <div id="menu" class="menu" hidden><button type="button" id="menu-kick">퇴장시키기</button></div>
+  <dialog id="qr-dialog" class="box qr-dialog"><div class="qr" id="qr-dialog-code"></div><div><h2>학생 입장</h2><p>QR 코드를 찍거나 주소창에 입력</p><p id="qr-dialog-host" class="host"></p><b id="qr-dialog-room"></b><button type="button" class="btn" id="qr-close">닫기</button></div></dialog>
+  <dialog id="names-dialog" class="box names-dialog">
     <form id="names-form">
-      <h2>학생 명렬 <b class="sys" id="names-room"></b></h2>
+      <h2>학생 명렬 <b id="names-room"></b></h2>
       <p>저장하면 명렬에 있는 이름만 입장 가능 · 이 방 코드에 계속 저장</p>
       <div class="names-both">
         <textarea id="names-text" aria-label="명렬 붙여넣기" spellcheck="false" autocomplete="off" placeholder="나이스·엑셀에서 복사해 붙여넣기&#10;번호, 학번, 성별은 자동으로 제외"></textarea>
         <div><h3>입장 가능 <em id="names-count"></em></h3><ul id="names-list"></ul></div>
       </div>
       <p id="names-warn" class="names-warn" role="alert"></p>
-      <div class="names-foot"><button type="button" class="btn danger" id="names-clear">명렬 해제</button><button type="button" class="btn ghost" id="names-close">취소</button><button type="submit" class="btn primary" id="names-save">저장</button></div>
+      <div class="box-foot"><button type="button" class="btn danger" id="names-clear">명렬 해제</button><button type="button" class="btn" id="names-close">취소</button><button type="submit" class="btn primary" id="names-save">저장</button></div>
+    </form>
+  </dialog>
+  <dialog id="ask" class="box ask" aria-labelledby="ask-title">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-note"></p>
+      <div class="box-foot"><button class="btn" id="ask-no" value="no">취소</button><button class="btn primary" id="ask-yes" value="yes"></button></div>
     </form>
   </dialog>
   <div id="toast" class="toast" role="alert" hidden></div>

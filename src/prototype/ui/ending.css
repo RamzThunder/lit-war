@@ -1,0 +1,67 @@
+/* After the game (bindGameOver.js): .over-wait, both sides against each other until the TV has told the result, and
+   .over-card, this student's own result. Colours, mark, hall and tag come from opening.css.
+   The pictures (shared/endings) are 2:3 and show the figure down to the thighs, in their middle. */
+#game-over.over{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:#05080b;font-family:var(--plain)}
+#game-over::backdrop{background:#05080b}
+.over-wait,.over-card{position:absolute;inset:0}
+.over h2{margin:0;font:800 max(38px,calc(11.6*var(--u)))/1 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;rotate:-1.7deg;text-shadow:0 3px 12px #000}
+
+/* Both sides, neither ahead of the other */
+.over-half{position:absolute;inset:0 auto 0 0;width:37%;animation:over-blue .5s cubic-bezier(.2,.8,.3,1)}.over-half.red{inset:0 0 0 auto;animation-name:over-red}
+.over-half::before,.over-band{content:'';position:absolute;inset:0;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}.over-half::before{background:#fff;translate:calc(.7*var(--u))}
+.over-half.red::before,.over-half.red .over-band{clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}.over-half.red::before{translate:calc(-.7*var(--u))}
+.over-band{background:var(--band)}
+.over-figure{position:absolute;z-index:1;inset:0}
+.over .film-who,.over .red .film-who{left:44%;bottom:0;height:96%;translate:-50%;-webkit-mask:none;mask:none}
+.over .over-half .film-who{left:43%;height:min(94%,62vw);animation:none}.over .over-half.red .film-who{left:57%;height:min(90%,58vw)}
+.over-half.red .film-mark{left:auto;right:4%}
+@keyframes over-blue{from{transform:translateX(-40%)}}@keyframes over-red{from{transform:translateX(40%)}}
+.over-call{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center;text-align:center;animation:over-call .35s .3s cubic-bezier(.2,.8,.3,1) backwards}
+.over-call .film-tag{color:#231a05;background:var(--gold)}
+.over-call h2{margin:calc(2.4*var(--u)) 0 calc(3*var(--u));font-size:max(36px,calc(10.4*var(--u)))}
+.over-sub{margin:0;font-size:max(15px,calc(2.6*var(--u)));font-weight:700;color:#d5e0e8;text-shadow:0 1px 4px #000;word-break:keep-all}
+@keyframes over-call{from{opacity:0;transform:scale(1.18)}}
+
+/* The student's own result */
+.over-words{position:absolute;inset:0 0 0 51%;display:grid;justify-items:start;align-content:safe center;gap:calc(2.6*var(--u));padding:calc(4*var(--u)) 5% calc(4*var(--u)) 0;overflow:auto}
+.over-words>*{max-width:100%}
+.over-words h2{margin:calc(-.2*var(--u)) 0 calc(-.6*var(--u));font-size:max(50px,calc(16*var(--u)));transform-origin:0 50%;animation:over-call .3s .2s cubic-bezier(.2,.8,.3,1) backwards}
+[data-verdict=win] h2{color:var(--gold)}[data-verdict=lose] h2{color:#c9d3db}
+[data-verdict=lose] .film-side::after{filter:saturate(.5) brightness(.62)}[data-verdict=lose] .film-who{filter:drop-shadow(0 0 calc(2.6*var(--u)) #0009) brightness(.88)}
+.over-score{display:flex;align-items:center;gap:.7em;margin:0;font-size:max(15px,calc(2.5*var(--u)));font-weight:700;text-shadow:0 1px 4px #000}
+.over-score b{font:800 max(32px,calc(6.6*var(--u)))/1 var(--number);color:#fff}
+.over-score span:is(.blue,.red){display:flex;align-items:center;gap:.5em}.over-score span.red{flex-direction:row-reverse}.over-score small{font-size:1em;color:var(--lit)}
+.over-of{color:#a9bac6}.over-to{font:800 max(24px,calc(4.6*var(--u)))/1 var(--number);color:#a9bac6}
+.over-awards{display:flex;flex-wrap:wrap;gap:calc(1.2*var(--u)) calc(1*var(--u))}
+.over-award{display:flex;align-items:center;gap:.45em;margin:0;padding:.42em 1.1em .46em .9em;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);font-size:max(17px,calc(3*var(--u)));animation:over-call .3s cubic-bezier(.2,.8,.3,1) backwards}
+.over-award .g-icon{flex:none;width:1.3em;height:1.3em}.over-award b{font:800 1em/1.2 var(--face);white-space:nowrap}.over-award span{font:800 .95em/1.2 var(--number)}
+.over-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 calc(4*var(--u));width:100%;max-width:calc(74*var(--u));margin:0}
+.over-stats div{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;padding:calc(.9*var(--u)) 2px;border-bottom:1px solid #ffffff2b;font-size:max(14px,calc(2.45*var(--u)));font-weight:700;color:#d5e0e8;text-shadow:0 1px 4px #000}
+.over-stats dt{white-space:nowrap}.over-stats dd{margin:0;white-space:nowrap;color:#a9bac6}.over-stats b{margin-right:.15em;font:800 1.45em/1 var(--number);color:#fff}
+.over-tv{display:flex;align-items:center;gap:.7em;margin:0;font-size:max(14px,calc(2.2*var(--u)));font-weight:700;color:#dbe6ee;text-shadow:0 1px 4px #000}
+.over-tv b{padding:.2em .7em .25em;font:800 .95em/1.1 var(--face);color:#0b0f16;background:var(--lit);text-shadow:none;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+
+@media(orientation:portrait){
+  .over-half,.over-half.red{width:auto;height:37%}.over-half{inset:0 0 auto}.over-half.red{inset:auto 0 0}
+  .over-half::before,.over-band{clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}.over-half.red::before,.over-half.red .over-band{clip-path:polygon(0 16%,100% 0,100% 100%,0 100%)}
+  .over-half::before{translate:0 5px}.over-half.red::before{translate:0 -5px}
+  /* Only the upper part: the slanted edge of the band cuts the figure as well, the lower one ends with the screen. */
+  .over-half.blue .over-figure{clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}.over-card .over-figure{clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
+  .over .film-who,.over .red .film-who{left:50%;top:3%;bottom:auto;height:160%}
+  .over .over-half .film-who{left:36%;top:4%;height:158%}.over .over-half.red .film-who{left:66%;top:9%;height:155%}
+  .over-half .film-mark{left:auto;right:4%;translate:none;width:46%}.over-half.red .film-mark{left:4%;right:auto}
+  @keyframes over-blue{from{transform:translateY(-40%)}}@keyframes over-red{from{transform:translateY(40%)}}
+  .over-call{top:50%;width:90%}
+  .over-card .film-side{height:39%}
+  .over-words{--u:min(.82dvh,1.6dvw);inset:35.5% 0 0;align-content:start;gap:calc(2*var(--u));padding:0 24px max(16px,2.4dvh)}
+  .over-words h2{font-size:min(8.6dvh,17dvw)}
+  .over-awards{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px 2px}.over-award:only-child{grid-column:1/3;justify-self:start}.over-award span{margin-left:auto}
+  .over-award{font-size:max(14px,calc(2.6*var(--u)));padding-inline:.8em .95em}.over-stats{max-width:none}
+}
+@media(max-width:374px) and (orientation:portrait){.over-award .g-icon{display:none}}
+/* A phone on its side */
+@media(orientation:landscape) and (max-height:480px){
+  .over-words{left:47%;gap:7px;padding:8px 20px 8px 0}.over-words h2{font-size:46px}.over-score b{font-size:28px}
+  .over-award{font-size:15px;padding-inline:.8em .9em}.over-awards{gap:6px 4px}.over-stats{gap:0 16px;max-width:none}.over-stats div{padding:3px 2px}
+}
+@media(prefers-reduced-motion:reduce){.over-half,.over-call,.over-words h2,.over-award{animation:none}}

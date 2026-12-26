@@ -7,10 +7,10 @@ import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/
 import { createSharpGame, density } from '../prototype/scenes/sharpCanvas.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
 // Loaded lazily by the teacher page so Phaser is only fetched once a raid happens.
-const NAMES_FROM = 2.4;   // Names are read from the back of the classroom.
+const NAMES_FROM = 2.4;   // Names are read from the back of the classroom; the teacher's own screen asks for less.
 
 class Spectator extends Phaser.Scene {
-  constructor(onReady) { super('Spectator'); this.onReady = onReady; }
+  constructor(onReady, names) { super('Spectator'); this.onReady = onReady; this.names = names; }
   preload() { preloadArchive(this); preloadCharacters(this); preloadNameTags(this); }
   create() {
     createTextures(this);
@@ -30,7 +30,7 @@ class Spectator extends Phaser.Scene {
       const who = raid[role];
       const start = who.player ?? (role === 'attacker' ? map.entry : null);
       const sprite = sizeCharacter(this.add.sprite(start?.x ?? map.spawn.x, start?.y ?? map.spawn.y, who.team === 'red' ? 'red' : 'blue')).setVisible(Boolean(start));
-      const label = createNameTag(this, { least: NAMES_FROM }).show(who.name, who.team);
+      const label = createNameTag(this, { least: this.names }).show(who.name, who.team);
       this.actors[role] = { sprite, label, team: who.team, target: start ? { ...start, direction: 'down', moving: false } : null, receivedAt: 0 };
     }
     this.cameras.main.flash(250, 255, 220, 120);
@@ -68,7 +68,7 @@ class Spectator extends Phaser.Scene {
     this.clear();
     const route = terminalRoute(era), terminal = terminalFor(era), color = team === 'red' ? 0xff6f61 : 0x5ea8ff;
     const sprite = sizeCharacter(this.add.sprite(route[0].x, route[0].y, team === 'red' ? 'red' : 'blue'));
-    const label = createNameTag(this, { least: NAMES_FROM }).show(name, team);
+    const label = createNameTag(this, { least: this.names }).show(name, team);
     const actor = { sprite, label, team, target: { ...route[0], direction: 'left', moving: true }, receivedAt: performance.now(), terminal: null };
     this.actors.attacker = actor;
     this.cameras.main.centerOn(route[0].x, route[0].y);
@@ -134,12 +134,12 @@ class Spectator extends Phaser.Scene {
   }
 }
 
-export function createSpectator(parent) {
+export function createSpectator(parent, { names = NAMES_FROM } = {}) {
   let scene = null; const queue = [];
   const run = fn => (scene ? fn(scene) : queue.push(fn));
   const game = createSharpGame({
     parent, backgroundColor: '#101b25',
-    scene: [new Spectator(ready => { scene = ready; queue.splice(0).forEach(fn => fn(scene)); })],
+    scene: [new Spectator(ready => { scene = ready; queue.splice(0).forEach(fn => fn(scene)); }, names)],
   });
   return {
     show: raid => run(s => s.show(raid)),

@@ -21,7 +21,20 @@ const SHAPES = {
   terminal: line('M3 4h18v12H3zM8.5 20.5h7M12 16v4.5M7 8.2h10M7 11.8h6'),
   wrench: '<path d="M21.4 6.6a5.6 5.6 0 0 1-7.7 5.1l-7.4 7.6a2.3 2.3 0 0 1-3.3-3.3l7.6-7.4A5.6 5.6 0 0 1 17.3 1.7l-3.4 3.4 1 3 3 1z" fill="currentColor"/>',
   drop: '<path d="M12 1.5c4.3 5.2 7 8.7 7 12.6a7 7 0 0 1-14 0C5 10.2 7.7 6.7 12 1.5z" fill="currentColor"/><path d="m8.7 14 2.5 2.6 4.3-4.7" fill="none" stroke="#5a3098" stroke-width="2.2"/>',
+  medal: '<path d="M5 1h5.5l3 6.2-4.6 1.6zM19 1h-5.5L12 4.2l2.6 4.9z" fill="currentColor" opacity=".6"/><path d="M12 8.4a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4zm0 2.9-1.3 2.8-3 .3 2.3 2-.7 3 2.7-1.6 2.7 1.6-.7-3 2.3-2-3-.3z" fill="currentColor" fill-rule="evenodd"/>',
   zap: '<path d="M13.8.8 3.6 13.7h6.3L8 23.2 20.5 9.3h-7.2z" fill="currentColor"/>',
+  // The teacher's buttons.
+  play: '<path d="M6 3.5 20 12 6 20.5z" fill="currentColor"/>',
+  skip: '<path d="M4 4.5 13 12l-9 7.5zM13 4.5 22 12l-9 7.5z" fill="currentColor"/>',
+  pause: '<path d="M5.5 4h4.6v16H5.5zM13.9 4h4.6v16h-4.6z" fill="currentColor"/>',
+  stop: '<path d="M5 5h14v14H5z" fill="currentColor"/>',
+  reset: line('M5.2 9.2A7.6 7.6 0 1 1 4.6 14M4.4 3.6v5.8h5.8'),
+  film: '<path d="M2.5 5h19v14h-19z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m9.7 8.4 6 3.6-6 3.6z" fill="currentColor"/>',
+  chart: '<path d="M3.5 12.5h4.4V21H3.5zM9.8 3h4.4v18H9.8zM16.1 8.5h4.4V21h-4.4z" fill="currentColor"/>',
+  alert: '<path d="M12 2 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6V19h2.4v-2.4z" fill="currentColor" fill-rule="evenodd"/>',
+  tv: line('M2.5 4.5h19V17h-19zM8 20.5h8'),
+  list: line('M9 6h12M9 12h12M9 18h12M4 6v.1M4 12v.1M4 18v.1'),
+  more: '<path d="M10.4 3.5h3.2v3.2h-3.2zM10.4 10.4h3.2v3.2h-3.2zM10.4 17.3h3.2v3.2h-3.2z" fill="currentColor"/>',
   pad: line('M3 7h18v11H3zM8 10v5M5.6 12.5h4.8M16 11v.1M18 14v.1'),
 };
 export const icon = (name, size = 20) => `<svg class="g-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${SHAPES[name]}</svg>`;

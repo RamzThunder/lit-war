@@ -1,0 +1,95 @@
+/* The final result on the classroom TV (results.js), designed at 1920×1080 and scaled with the stage; tv.css builds the
+   other screens from the same parts. The look is that of
+   the students' own end screen (prototype/ui/ending.css): a leaning sheet in the colour of a side, its mark and figure. */
+:is(.results,.screen){--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--title:CutTitle,var(--face);--gold:#ffd46b}
+.results{position:fixed;inset:0;z-index:40;display:grid;place-items:center;overflow:hidden;background:#05080b;font-family:var(--plain);font-weight:700;color:#fff;cursor:pointer}
+:is(.results,.screen) .blue{--lit:#5db0ff;--own:url('../prototype/assets/mark-guardian.webp');--band:linear-gradient(200deg,#2f86e4,#174a8c 55%,#0d2a50);--plate:linear-gradient(100deg,#1c5ba4,#123763);--deep:#12386b}
+:is(.results,.screen) .red{--lit:#ff7a63;--own:url('../prototype/assets/mark-luddite.webp');--band:linear-gradient(200deg,#d8452f,#87200f 55%,#3d0e08);--plate:linear-gradient(100deg,#a5321f,#5a170d);--deep:#4a120b}
+.rs-slide{position:absolute;top:50%;left:50%;width:1920px;height:1080px;overflow:hidden;transform:translate(-50%,-50%) scale(var(--rs-scale,1));animation:rs-in .4s ease-out both}
+.rs-slide[hidden]{display:none!important}
+@keyframes rs-in{from{opacity:0}}
+.rs-slide>*{position:absolute}
+.rs-hall{inset:-24px;background:linear-gradient(0deg,#05080be6,#05080b66 40%,#05080b99),url('../prototype/assets/entry-hall.webp') 50% 45%/cover;filter:saturate(.55) blur(3px)}
+.rs-label{justify-self:start;padding:12px 34px 14px;font:800 38px/1.1 var(--face);color:#0b0f16;background:var(--lit,var(--gold));clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.rs-slide :is(h1,h2){font-family:var(--title);font-weight:800;line-height:1;letter-spacing:-.01em;white-space:nowrap;rotate:-1.7deg;text-shadow:0 6px 26px #000}
+@keyframes rs-stamp{from{opacity:0;transform:scale(1.25)}}
+.rs-dots{position:fixed;left:50%;bottom:14px;z-index:1;display:flex;gap:8px;transform:translateX(-50%)}.rs-dots span{width:26px;height:6px;background:#ffffff3d;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}.rs-dots .on{background:#fff}
+
+/* Who won: one side has the screen; when nobody has, both stand there as before the result */
+.rs-stand{--cut:polygon(0 0,100% 0,72% 100%,0 100%);left:0;top:0;bottom:0;width:980px;animation:rs-from-left .5s cubic-bezier(.2,.8,.3,1)}
+.rs-stand::before,.rs-stand::after{content:'';position:absolute;z-index:-1;inset:0;clip-path:var(--cut)}.rs-stand{isolation:isolate}
+.rs-stand::before{background:#fff;translate:9px}.rs-stand::after{background:var(--band)}
+.rs-mark{position:absolute;left:40px;top:50px;width:700px;height:700px;background:#fff;opacity:.13;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+.rs-figure{position:absolute;left:58px;bottom:0;width:690px;height:1035px;background:var(--who) 0 100%/auto 100% no-repeat;filter:drop-shadow(0 0 30px #0009)}
+.blue.win .rs-figure{--who:url('../shared/endings/guardian-win.webp')}.red.win .rs-figure{--who:url('../shared/endings/luddite-win.webp')}
+.blue.draw .rs-figure{--who:url('../shared/endings/guardian-draw.webp')}.red.draw .rs-figure{--who:url('../shared/endings/luddite-draw.webp')}
+.rs-winner.draw .rs-stand{width:720px}.rs-winner.draw .rs-figure{left:-24px;width:660px;height:990px}.rs-winner.draw .rs-stand::before{translate:8px}
+.rs-winner.draw .rs-stand.red{--cut:polygon(28% 0,100% 0,100% 100%,0 100%);left:auto;right:0;animation-name:rs-from-right}.rs-winner.draw .red .rs-figure{left:auto;right:14px;width:620px;height:930px}.rs-winner.draw .red .rs-mark{left:auto;right:10px}.rs-winner.draw .rs-stand.red::before{translate:-8px}
+@keyframes rs-from-left{from{transform:translateX(-35%)}}@keyframes rs-from-right{from{transform:translateX(35%)}}
+.rs-winner .rs-words{left:1050px;right:60px;top:0;bottom:0;display:grid;align-content:center;justify-items:start}
+.rs-winner h1{margin:38px 0 40px;font-size:330px;transform-origin:0 50%;color:var(--gold);animation:rs-stamp .32s .3s cubic-bezier(.2,.8,.3,1) backwards}
+.rs-winner.draw .rs-words{left:560px;right:560px;justify-items:center}.rs-winner.draw .rs-label{justify-self:center}.rs-winner.draw h1{color:#fff;font-size:270px;transform-origin:50% 50%}
+.rs-score{display:flex;align-items:center;gap:30px;font-size:44px;text-shadow:0 3px 12px #000}
+.rs-score span:not(.rs-to){display:flex;align-items:center;gap:24px}.rs-score .red{flex-direction:row-reverse}.rs-score small{font-size:1em;color:var(--lit)}
+.rs-score b{font:800 170px/1 var(--number)}.rs-to{font:800 110px/1 var(--number);color:#a9bac6}
+.rs-winner.draw .rs-score{gap:20px;font-size:36px}.rs-winner.draw .rs-score b{font-size:130px}
+.rs-under{margin-top:22px;font-size:32px;color:#a9bac6}
+
+/* A highlight told in words */
+.rs-moment{display:grid;justify-items:center;align-content:center;gap:60px}.rs-moment>:not(.rs-hall){position:relative}.rs-moment .rs-label{justify-self:center;font-size:52px}
+.rs-moment blockquote{max-width:1560px;margin:0;padding:70px 110px;background:var(--plate,#18222d);font-size:72px;line-height:1.35;text-align:center;word-break:keep-all;clip-path:polygon(40px 0,100% 0,calc(100% - 40px) 100%,0 100%)}
+
+/* A scene of the day, like a broadcast */
+.rs-replay .rs-words{left:88px;top:0;bottom:0;width:800px;display:grid;align-content:center;justify-items:start;gap:26px}
+.rs-replay h2{margin:14px 0 38px;font-size:158px;transform-origin:0 50%;animation:rs-stamp .32s .15s cubic-bezier(.2,.8,.3,1) backwards}
+.rs-name{position:relative;display:flex;align-items:center;gap:28px;min-width:560px;min-height:124px;padding:12px 74px 14px 128px;background:var(--plate);clip-path:polygon(26px 0,100% 0,calc(100% - 26px) 100%,0 100%);white-space:nowrap}
+.rs-name::before{content:'';position:absolute;left:44px;top:50%;width:66px;height:66px;translate:0 -50%;background:#fff;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+.rs-name small{font:800 32px/1 var(--face);color:#ffffffc7}.rs-name b{line-height:1.1}
+.rs-when{font-size:44px;color:#d5e0e8;text-shadow:0 2px 8px #000}
+.rs-frame{top:0;right:0;bottom:0;width:1060px}
+.rs-frame::before,.rs-arena{content:'';position:absolute;inset:0;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}.rs-frame::before{background:#fff;translate:-8px}
+.rs-arena{overflow:hidden;background:#101b25}
+.rs-arena canvas{display:block;width:100%!important;height:100%!important}
+.rs-tag{z-index:1;right:46px;top:40px;padding:10px 30px 12px;font:800 36px/1.1 var(--face);color:#fff;background:#e5484d;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.rs-tag.staged{color:#231a05;background:var(--gold)}
+.rs-callout{z-index:1;right:70px;bottom:84px;padding:20px 64px 24px;font:800 96px/1 var(--title);white-space:nowrap;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%);animation:rs-stamp .3s cubic-bezier(.2,.8,.3,1) both}
+.rs-callout.safe{color:#04261a;background:linear-gradient(180deg,#c9ffe4,#5fe0a6)}
+.rs-callout.typing{color:#fff;background:#0d1823e6;font:800 58px/1.1 var(--face)}
+
+/* The keepers of the day */
+.rs-awards>.rs-label{left:92px;top:38px}.rs-awards h2{left:92px;top:146px;font-size:108px;transform-origin:0 50%}
+.rs-badges{left:76px;right:76px;top:282px;bottom:62px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,346px);gap:28px 0}
+.rs-badge{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:0 62px 28px 64px;background:var(--plate);clip-path:polygon(40px 0,100% 0,calc(100% - 40px) 100%,0 100%);animation:rs-pop .42s cubic-bezier(.2,.9,.3,1.1) both}
+.rs-badge::after{content:'';position:absolute;right:56px;top:84px;width:210px;height:210px;background:#fff;opacity:.09;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+@keyframes rs-pop{from{opacity:0;transform:translateY(36px)}}
+.rs-badge h3{display:flex;align-items:center;gap:14px;align-self:stretch;margin:0 -62px 0 -64px;padding:14px 70px 15px 74px;font:800 38px/1.1 var(--face);color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540)}
+.rs-badge>b{margin-top:34px;line-height:1.1;white-space:nowrap}
+.rs-badge>p{margin-top:16px;font-size:28px;line-height:1.35;color:#e0e8ee}
+.rs-value{margin-top:auto;font:800 64px/1 var(--number);color:var(--gold)}
+
+/* The numbers of the game, which stay up */
+.rs-stats header{left:64px;right:64px;top:34px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.rs-stats h2{font-size:104px}.rs-stats h2:is(.blue,.red){color:var(--gold)}
+.rs-total{display:flex;align-items:center;gap:26px}.rs-total.red{flex-direction:row-reverse;text-align:right}
+.rs-total strong{font:800 124px/1 var(--number);color:var(--lit);text-shadow:0 4px 18px #000}
+.rs-total p{display:grid;gap:6px}.rs-total b{font-size:36px}.rs-total span{font-size:30px;color:#c3d1db}
+.rs-flow{left:64px;right:64px;top:188px;margin:0;padding:16px 26px 8px;background:#08111ad9}
+.rs-flow figcaption{display:flex;align-items:baseline;gap:20px}.rs-flow figcaption b{font:800 34px/1.1 var(--face)}.rs-flow figcaption span{color:#a9bac6;font-size:25px}
+.rs-flow svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--plain)}
+.rs-lower{left:64px;right:64px;bottom:44px;display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:end}
+.rs-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+.rs-row{display:grid;grid-template-columns:80px 1fr 80px;row-gap:6px;align-items:baseline;text-align:center}
+.rs-row>b{font:800 40px/1 var(--number);text-align:left;color:#7cc0ff}.rs-row>b:nth-of-type(2){text-align:right;color:#ff8f7b}.rs-row>span{font-size:27px;color:#d5e0e8}
+.rs-bar{grid-column:1/-1;height:12px;background:#d8452f;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}.rs-bar div{height:100%;background:#3d97f5;box-shadow:3px 0 #05080b}
+.rs-eras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
+.rs-era{display:grid;gap:8px;padding:18px 26px 20px 30px;background:#22303c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.rs-era:is(.blue,.red){background:var(--plate)}
+.rs-era b{font:800 42px/1 var(--number)}.rs-era span{font-size:29px;color:#e0e8ee;font-variant-numeric:tabular-nums}
+/* The course of the game (flowGraph.js) draws itself from start to end, then the winning blow shows. */
+.fg-note{fill:#a9bac6;font-size:24px}.fg-side{fill:#fff;font-size:26px}
+.fg-mark{fill:#fff;fill-opacity:.08}.fg-middle{stroke:#6d7f8e;stroke-width:2}
+.fg-dot.blue,.fg-area.blue{fill:#3d97f5}.fg-dot.red,.fg-area.red{fill:#ee5641}.fg-area{fill-opacity:.5}
+.fg-line{fill:none;stroke-width:5;stroke-linejoin:round}.fg-line.blue{stroke:#7cc0ff}.fg-line.red{stroke:#ff8f7b}
+.fg-blow circle{fill:#231a05;stroke:var(--gold);stroke-width:5}.fg-blow text{fill:var(--gold);font-size:30px;paint-order:stroke;stroke:#08111a;stroke-width:8px;stroke-linejoin:round}
+.fg-curve{animation:fg-draw 3s .6s linear both}.fg-blow{animation:rs-in .5s 3.5s both}
+@keyframes fg-draw{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -20px -20px 0)}}
+@media(prefers-reduced-motion:reduce){.rs-slide,.rs-slide *{animation:none!important}}

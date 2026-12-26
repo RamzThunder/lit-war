@@ -95,7 +95,7 @@ test('a quiz and the alert that fall on the same moment take turns', () => {
   const room = classroom();
   run(room, 0, 440000);
   room.command('t', { type: 'quiz-now' }, 440000);
-  assert.match(data(room.command('t', { type: 'event' }, 441000), 'error').message, /긴급 기록 검증이 끝난 뒤/);
+  assert.match(data(room.command('t', { type: 'event' }, 441000), 'error').message, /긴급 기록 검증 종료 후/);
   assert.deepEqual(run(room, 441000, 500000).at(-1), [440000 + QUIZ_MS, 'alert'], 'the alert waits until the quiz is over');
 });
 test('the next deadline is never in the past, so the alarm does not spin', () => {
@@ -257,7 +257,7 @@ test('teacher: the switch, the eras and the start button', () => {
   assert.deepEqual(run(room, 402000, 700000).filter(([, stage]) => stage !== 'alert'), [], 'switched off');
   assert.equal(last(send({ type: 'quiz-now' }, 700000), 'lesson').lesson.quiz.stage, 'notice', 'the button still works');
   run(room, 701000, 860000);
-  assert.match(data(send({ type: 'quiz-now' }, 860000), 'error').message, /남은 시간이 짧아/);
+  assert.match(data(send({ type: 'quiz-now' }, 860000), 'error').message, /남은 시간 부족/);
   send({ type: 'reset' }, 861000);
   assert.equal(room.lesson.quizSet.auto, false, 'the setting stays with the room');
 });

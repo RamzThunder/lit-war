@@ -1,6 +1,9 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './shared/system.css';
+import './shared/plain.css';
+import './shared/cutin.css';
 import './tv/tv.css';
+import './tv/results.css';
 import './results-demo.css';
 import { RoomEngine } from '../server/RoomEngine.js';
 import { newStats } from '../server/results.js';

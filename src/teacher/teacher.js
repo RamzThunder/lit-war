@@ -1,5 +1,7 @@
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-import '../shared/system.css';
+import '../shared/cutnote.css';
+import '../shared/cutin.css';
+import '../shared/plain.css';
 import './teacher.css';
 import { joinQr } from './joinQr.js';
 import { ERAS, eraLabel } from '../prototype/minigames/wiring.js';
@@ -7,6 +9,8 @@ import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { quizFits, quizMarks } from '../shared/rules.js';
 import { MAX_NAMES, nameKey, readNames } from '../shared/names.js';
+import { iconNode } from '../shared/icons.js';
+import { newsLook } from '../tv/newsLook.js';
 import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinHost, newCode, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
@@ -16,12 +20,28 @@ if (params.has('tv')) location.replace(`/tv.html${params.get('room') ? `?room=${
 const room = createRoom();
 const { view } = room;
 const minutes = () => Number($('#minutes').value);
-const PHASE_LABEL = { free: '자유 진행', lobby: '시작 대기', opening: '오프닝 상영', playing: '진행 중', paused: '잠시 멈춤', ended: '종료' };
+const PHASE_LABEL = { free: '자유 진행', lobby: '시작 대기', opening: '오프닝 상영', playing: '진행 중', paused: '일시 정지', ended: '게임 종료' };
 const ENDING_NAME = { guardian: '보존관 승리', luddite: '러다이트 승리', draw: '접전' };
 let spectator = null, spectatorLoading = null, menuTarget = null;
 for (const el of document.querySelectorAll('.team-name')) el.textContent = teamName(el.dataset.team);
+// A button keeps its picture when its words change.
+for (const el of document.querySelectorAll('[data-icon]')) { const words = document.createElement('span'); words.append(...el.childNodes); el.append(iconNode(el.dataset.icon, 18), words); }
+const label = (selector, text) => { $(selector).lastElementChild.textContent = text; };
 
-// ---- toast: server replies such as "아직 영상을 보는 학생이 있어요" must be seen -------
+// ---- our own question box instead of the browser's ----------------------------------------
+const askBox = $('#ask');
+let askedIn = null;
+function ask(title, note, yes, { danger = false } = {}) {
+  $('#ask-title').textContent = title; $('#ask-note').textContent = note; $('#ask-yes').textContent = yes;
+  $('#ask-yes').className = `btn ${danger ? 'danger' : 'primary'}`;
+  askedIn = view.lesson?.phase; askBox.returnValue = 'no'; askBox.showModal();
+  $(danger ? '#ask-no' : '#ask-yes').focus();
+  return new Promise(resolve => askBox.addEventListener('close', () => resolve(askBox.returnValue === 'yes'), { once: true }));
+}
+// What the server never got must not look done.
+function tell(message) { const sent = room.send(message); if (!sent) flash('서버 연결 끊김 · 잠시 후 다시 시도'); return sent; }
+
+// ---- toast: what the server answers must be seen -----------------------------------------
 let toastTimer = null;
 function flash(message) {
   const toast = $('#toast'); toast.textContent = message; toast.hidden = false;
@@ -36,18 +56,18 @@ function renderTimer() {
   $('#timer').textContent = left == null ? (lesson.phase === 'ended' ? '00:00' : '--:--') : clock(left);
   const total = lesson.durationMs;
   $('#progress').style.width = total && left != null ? `${Math.min(100, ((total - left) / total) * 100)}%` : lesson.phase === 'ended' ? '100%' : '0';
-  $('#state-note').textContent = total ? `${Math.round(total / 60000)}분 수업${left != null ? ` · ${clock(total - left)} 지남` : ''}` : '시작하면 시간이 흘러요';
+  $('#state-note').textContent = total ? `${Math.round(total / 60000)}분 수업${left != null ? ` · ${clock(total - left)} 경과` : ''}` : '시작 전';
   const chip = $('#event-chip');
   chip.hidden = view.eventEndsAt == null;
-  if (!chip.hidden) chip.textContent = `⚠ 오염 경보 진행 중 · ${Math.max(0, Math.ceil((view.eventEndsAt - performance.now()) / 1000))}초`;
+  if (!chip.hidden) chip.textContent = `오염 경보 진행 중 · ${Math.max(0, Math.ceil((view.eventEndsAt - performance.now()) / 1000))}초`;
   renderQuizTime();
 }
 function renderLesson() {
   const { phase } = view.lesson;
-  $('#phase').textContent = PHASE_LABEL[phase]; $('#phase').className = `pill ${phase}`;
+  $('#phase').textContent = PHASE_LABEL[phase]; $('#phase').className = `tag ${phase}`;
   const idle = phase === 'lobby' || phase === 'ended' || phase === 'free' || phase === 'opening';
   const opening = phase === 'opening' ? view.lesson.opening : null;
-  $('#opening').hidden = !idle; $('#opening').disabled = false; $('#opening').textContent = opening ? '🎬 오프닝 다시 재생' : '🎬 오프닝 재생';
+  $('#opening').hidden = !idle; $('#opening').disabled = false; label('#opening', opening ? '오프닝 다시 재생' : '오프닝 재생');
   $('#minutes-row').hidden = !idle; $('#start').hidden = !idle;
   $('#start').disabled = Boolean(opening && !opening.ready);
   $('#force-start').hidden = !opening || opening.ready;
@@ -57,14 +77,15 @@ function renderLesson() {
   $('#end').hidden = idle;
   const awaiting = phase === 'ended' && view.lesson.sealed;
   $('#ending').hidden = !awaiting; $('#reveal').hidden = !awaiting;
-  $('#ending').textContent = view.ending ? '🎬 엔딩 처음부터 다시' : '🎬 엔딩 재생';
+  label('#ending', view.ending ? '엔딩 다시 재생' : '엔딩 재생');
+  $('#start').classList.toggle('primary', !awaiting);  // one thing to do next
   const seal = $('#seal-chip');
   seal.hidden = !view.lesson.sealed;
-  seal.textContent = view.ending ? `🎬 TV에서 ${ENDING_NAME[view.ending.film]} 엔딩 재생 중` : awaiting ? '🔒 TV와 학생에게 결과를 가려 뒀어요' : '🔒 마지막 30초 · 점수는 교사에게만 보여요';
+  seal.textContent = view.ending ? `TV에서 ${ENDING_NAME[view.ending.film]} 엔딩 재생 중` : awaiting ? 'TV·학생 화면 결과 비공개' : '마지막 30초 · 점수는 교사에게만 공개';
   const chip = $('#opening-chip');
   chip.hidden = !opening;
   if (opening) {
-    chip.textContent = opening.ready ? `🎬 모두 준비 완료 (${opening.total}명) · 시작할 수 있어요` : `🎬 ${openingBreakdown()} · ${opening.done} / ${opening.total}명 완료`;
+    chip.textContent = opening.ready ? `전원 준비 완료 (${opening.total}명)` : `${opening.done} / ${opening.total}명 완료 · ${openingBreakdown()}`;
     chip.className = `chip${opening.ready ? ' ready' : ''}`;
   }
   renderTimer();
@@ -74,8 +95,8 @@ setInterval(() => { renderTimer(); renderRaidTimer(); }, 250);
 setInterval(() => { if (awayList(view).length) renderRoster(); }, 1000);
 
 // Per-student opening status reported by each student's browser.
-const OPENING_TAG = { waiting: '⏳ 대기', click: '👆 재생 버튼 대기', playing: '▶ 시청 중', tutorial: '🎮 튜토리얼 중', done: '✓ 준비 완료', error: '⚠ 재생 오류' };
-const openingTag = o => (!o ? '' : o.status === 'loading' ? `⬇ ${o.pct}%` : OPENING_TAG[o.status] ?? '');
+const OPENING_TAG = { waiting: ['대기'], click: ['재생 버튼 대기', 'check'], playing: ['시청 중'], tutorial: ['튜토리얼 중'], done: ['준비 완료', 'good'], error: ['재생 오류', 'bad'] };
+const openingTag = o => (!o ? null : o.status === 'loading' ? [`내려받기 ${o.pct}%`] : OPENING_TAG[o.status] ?? null);
 function openingBreakdown() {
   const online = view.roster.filter(p => p.online && p.opening);
   const count = test => online.filter(p => test(p.opening.status)).length;
@@ -84,11 +105,11 @@ function openingBreakdown() {
 }
 
 // ---- emergency record check: settings, when the next one comes, how many have answered -----
-const QUIZ_STAGE = { notice: '곧 문제가 나와요', hold: '곧 정답이 나와요', result: '결과를 보여 주는 중' };
+const QUIZ_STAGE = { notice: '문제 공개 직전', hold: '정답 공개 직전', result: '결과 공개 중' };
 const short = ms => clock(ms).replace(/^0/, '');
 $('#quiz-eras').replaceChildren(...[null, ...ERAS].map(era => {
   const button = document.createElement('button'); button.type = 'button'; button.dataset.era = era ?? '';
-  button.textContent = era ? eraLabel(era) : '전체';
+  button.textContent = era ?? '전체'; if (era) button.title = eraLabel(era);
   button.addEventListener('click', () => {
     const now = view.quizPlan?.eras ?? [];
     setQuiz({ eras: !era ? null : now.includes(era) ? now.filter(e => e !== era) : [...now, era] });
@@ -97,7 +118,7 @@ $('#quiz-eras').replaceChildren(...[null, ...ERAS].map(era => {
 }));
 function setQuiz(patch) {
   const { auto, eras } = { ...view.quizPlan, ...patch };
-  if (!room.send({ type: 'quiz-set', auto, eras })) flash('서버와 연결이 끊겨 있어요. 잠시 후 다시 눌러 주세요.');
+  tell({ type: 'quiz-set', auto, eras });
 }
 function renderQuiz() {
   const plan = view.quizPlan; if (!plan || !view.lesson) return;
@@ -110,20 +131,20 @@ function renderQuizTime() {
   const plan = view.quizPlan; if (!plan || !view.lesson) return;
   const { quiz, lesson } = view, playing = lesson.phase === 'playing', running = playing || lesson.phase === 'paused', left = timeLeft(view);
   const marks = quizMarks(running ? lesson.durationMs : minutes() * 60000);
-  $('#quiz-when').textContent = !plan.auto ? '꺼 두었어요. 버튼으로만 시작해요' : marks.length ? `수업 중 ${['', '한', '두'][marks.length]} 번 (${marks.map(short).join(', ')} 남았을 때)` : '수업 시간이 짧아 나오지 않아요';
-  const [label, text] = quiz ? ['진행 중', quiz.stage === 'ask' && view.quizCount ? `${view.quizCount.answered} / ${view.quizCount.total}명이 답했어요` : QUIZ_STAGE[quiz.stage] ?? '']
-    : plan.due ? ['곧 시작', '진행 중인 일이 끝나면 시작해요']
-    : !running ? ['다음 문제까지', '게임을 시작하면 나와요']
-    : plan.next == null ? ['다음 문제', plan.auto ? '예정된 문제를 모두 풀었어요' : '자동 시작이 꺼져 있어요']
-    : ['다음 문제까지', `${short(left - plan.next)} 남았어요`];
+  $('#quiz-when').textContent = !plan.auto ? '버튼으로만 시작' : marks.length ? `남은 시간 ${marks.map(short).join(', ')}에 자동 출제` : '수업 시간이 짧아 자동 출제 없음';
+  const [label, text] = quiz ? ['진행 중', quiz.stage === 'ask' && view.quizCount ? `${view.quizCount.answered} / ${view.quizCount.total}명 응답` : QUIZ_STAGE[quiz.stage] ?? '']
+    : plan.due ? ['곧 시작', '공격·경보 종료 후']
+    : !running ? ['다음 문제', '게임 시작 후']
+    : plan.next == null ? ['다음 문제', '예정 없음']
+    : ['다음 문제까지', short(left - plan.next)];
   $('#quiz-next-label').textContent = label; $('#quiz-next').textContent = text;
   $('#quiz-now').disabled = !playing || Boolean(quiz || plan.due || lesson.event) || !quizFits(left);
-  $('#quiz-now').title = plan.auto && plan.next != null ? '다음 자동 문제를 지금으로 앞당겨요' : '';
+  $('#quiz-now').title = plan.auto && plan.next != null ? '다음 자동 문제를 지금 출제' : '';
   const chip = $('#quiz-chip'); chip.hidden = !quiz;
-  if (quiz) chip.textContent = `📢 긴급 기록 검증 · ${text}`;
+  if (quiz) chip.textContent = `긴급 기록 검증 · ${text}`;
 }
 $('#quiz-auto').addEventListener('click', () => setQuiz({ auto: !view.quizPlan?.auto }));
-$('#quiz-now').addEventListener('click', () => { if (confirm('지금 긴급 기록 검증을 시작할까요? 모든 학생 화면에 문제가 떠요.')) room.send({ type: 'quiz-now' }); });
+$('#quiz-now').addEventListener('click', async () => { if (await ask('긴급 기록 검증', '모든 학생 화면에 문제 공개 · 하던 미션은 끝난 뒤 이어서 진행', '시작')) tell({ type: 'quiz-now' }); });
 $('#minutes').addEventListener('input', renderQuizTime);
 
 // ---- scores + era map ------------------------------------------------------------------
@@ -131,20 +152,20 @@ function renderScores() {
   const scores = view.scores; if (!scores) return;
   const total = { blue: teamTotal(scores, ERAS, 'blue'), red: teamTotal(scores, ERAS, 'red') };
   const held = { blue: heldCount(scores, ERAS, 'blue'), red: heldCount(scores, ERAS, 'red') };
-  $('#total-blue').textContent = total.blue; $('#total-red').textContent = total.red;
+  for (const team of ['blue', 'red']) { $(`#total-${team}`).textContent = total[team]; $(`#held-${team}`).textContent = held[team]; }
   const sum = total.blue + total.red;
-  $('#tug').classList.toggle('empty', !sum); $('#tug i').style.width = `${sum ? (total.blue / sum) * 100 : 50}%`;
+  $('#tug').classList.toggle('empty', !sum); $('#tug span').style.width = `${sum ? (total.blue / sum) * 100 : 50}%`;
   const gap = total.blue - total.red;
-  $('#lead').textContent = `${gap ? `${teamShort(gap > 0 ? 'blue' : 'red')} 우세 +${Math.abs(gap)}` : '동점'} · 점령 ${held.blue} : ${held.red}`;
+  $('#lead').className = `lead ${gap ? (gap > 0 ? 'blue' : 'red') : ''}`; $('#lead').textContent = gap ? `${teamShort(gap > 0 ? 'blue' : 'red')} 우세 +${Math.abs(gap)}` : '동점';
   $('#eras').replaceChildren(...ERAS.map(era => {
-    const s = scores[era], owner = eraOwner(s), all = s.blue + s.red;
+    const s = scores[era], owner = eraOwner(s);
     const contam = view.contam.some(c => c.era === era && c.status === 'planted');
     const tile = document.createElement('div');
-    tile.className = `era-tile ${owner}`;
-    tile.title = `${eraLabel(era)}${contam ? ' · 오염된 기록 있음' : ''}${isClose(s) ? ' · 접전(10점 이내)' : ''}`;
-    const flags = (contam ? '<span class="flag contam"></span>' : '') + (isClose(s) ? '<span class="flag close"></span>' : '');
-    tile.innerHTML = `${flags ? `<span class="flags">${flags}</span>` : ''}<span class="sys yr">${era}</span><span class="owner"></span><span class="split"><i style="width:${all ? (s.blue / all) * 100 : 0}%"></i></span><span class="nums"><span class="sys c-blue">${s.blue}</span><span class="sys c-red">${s.red}</span></span>`;
-    tile.querySelector('.owner').textContent = { empty: '-', tie: '동점', blue: teamShort('blue'), red: teamShort('red') }[owner];
+    tile.className = `era-tile ${owner}${Math.max(s.blue, s.red) > 999 ? ' long' : ''}`;
+    tile.title = `${eraLabel(era)}${contam ? ' · 오염된 기록' : ''}${isClose(s) ? ' · 접전 (10점 이내)' : ''}`;
+    const flag = contam ? '<span class="flag contam">오염</span>' : isClose(s) ? '<span class="flag close">접전</span>' : '';
+    tile.innerHTML = `<b class="yr">${era}</b><span class="owner"></span>${flag}<span class="split"><b>${s.blue}</b><b>${s.red}</b></span>`;
+    tile.querySelector('.owner').textContent = { empty: '미점령', tie: '동점', blue: teamShort('blue'), red: teamShort('red') }[owner];
     return tile;
   }));
 }
@@ -161,21 +182,22 @@ function renderAway() {
 function renderRoster() {
   renderAway(); renderNames();
   const online = view.roster.filter(p => p.online).length, off = view.roster.length - online, away = awayList(view).length;
-  $('#online-count').innerHTML = `접속 <b>${online}</b> / ${view.roster.length}${away ? ` · <b class="c-danger">🚨 수업 이탈 ${away}명</b>` : ''}${off ? ` · <b>끊김 ${off}명</b>` : ''}`;
+  $('#online-count').innerHTML = `접속 <b>${online}</b> / ${view.roster.length}명${away ? ` · <b class="bad">수업 이탈 ${away}명</b>` : ''}${off ? ` · 끊김 ${off}명` : ''}`;
   for (const team of ['blue', 'red']) {
     const list = view.roster.filter(p => p.team === team).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    $(`#count-${team}`).textContent = `접속 ${list.filter(p => p.online).length} / ${list.length}`;
+    $(`#count-${team}`).textContent = `${list.filter(p => p.online).length} / ${list.length}명`;
     const ul = $(`#roster-${team}`);
-    if (!list.length) { ul.innerHTML = '<li class="empty-note">아직 없어요</li>'; continue; }
+    if (!list.length) { ul.innerHTML = '<li class="empty">입장 대기</li>'; continue; }
     ul.replaceChildren(...list.map(p => {
       const li = document.createElement('li');
       li.className = !p.online ? 'off' : p.away ? 'away' : '';
-      if (p.awayCount) li.title = `게임 화면 이탈 ${p.awayCount}번`;
-      li.innerHTML = `<span class="dot ${p.online ? 'on' : ''}"></span><span class="name"></span><span class="st"></span><span class="m">${p.missions}</span>`;
+      if (p.awayCount) li.title = `게임 화면 이탈 ${p.awayCount}회`;
+      li.innerHTML = `<span class="name"></span><span class="st"></span><span class="m">${p.missions}</span>`;
       li.querySelector('.name').textContent = p.name;
-      li.querySelector('.st').textContent = !p.online ? '끊김' : p.away ? `🚨 수업 이탈 ${awayTime(p)}` : p.raiding ? '⚡ 공격 중' : openingTag(p.opening) || (p.awayCount ? `이탈 ${p.awayCount}회` : '');
+      const [state = '', tone = ''] = !p.online ? ['끊김'] : p.away ? [`수업 이탈 ${awayTime(p)}`] : p.raiding ? ['공격 중', 'check'] : openingTag(p.opening) ?? (p.awayCount ? [`이탈 ${p.awayCount}회`] : []);
+      li.querySelector('.st').textContent = state; if (tone) li.querySelector('.st').classList.add(tone);
       if (p.online) {
-        const more = document.createElement('button'); more.type = 'button'; more.className = 'more'; more.textContent = '⋯';
+        const more = document.createElement('button'); more.type = 'button'; more.className = 'more'; more.append(iconNode('more', 16));
         more.setAttribute('aria-label', `${p.name} 학생 메뉴`);
         more.addEventListener('click', event => { event.stopPropagation(); openMenu(more, p.name); });
         li.append(more);
@@ -193,13 +215,13 @@ function openMenu(anchor, name) {
   menu.style.top = `${rect.bottom + 4}px`;
 }
 document.addEventListener('click', () => { $('#menu').hidden = true; });
-$('#menu-kick').addEventListener('click', () => { if (menuTarget && confirm(`${menuTarget} 학생의 접속을 끊을까요?`)) room.send({ type: 'kick', name: menuTarget }); });
+$('#menu-kick').addEventListener('click', async () => { const name = menuTarget; if (name && await ask(`${name} 퇴장`, '이 학생의 접속 종료', '퇴장', { danger: true })) tell({ type: 'kick', name }); });
 
 // ---- class list: with one, only its names get into this room -----------------------------
 const namesDialog = $('#names-dialog');
 function renderNames() {
   const { names } = view, known = new Set(view.roster.map(p => p.name)), absent = (names ?? []).filter(name => !known.has(name));
-  $('#names-open').textContent = names ? `📋 명렬 ${names.length}명` : '📋 명렬 등록';
+  label('#names-open', names ? `명렬 ${names.length}명` : '명렬 등록');
   $('#absent').hidden = !absent.length;
   $('#absent b').textContent = `미입장 ${absent.length}명`; $('#absent span').textContent = absent.join(' · ');
 }
@@ -220,21 +242,22 @@ $('#names-open').addEventListener('click', () => {
 });
 $('#names-text').addEventListener('input', previewNames);
 $('#names-close').addEventListener('click', () => namesDialog.close());
-$('#names-clear').addEventListener('click', () => { if (confirm('명렬을 지우고 아무 이름이나 입장하게 할까요?')) saveNames([]); });
+$('#names-clear').addEventListener('click', async () => { if (await ask('명렬 해제', '저장한 명렬 삭제 · 아무 이름이나 입장 가능', '해제', { danger: true })) saveNames([]); });
 $('#names-form').addEventListener('submit', event => { event.preventDefault(); saveNames(previewNames()); });
 
 // ---- feed + contamination ----------------------------------------------------------------
 function renderFeed() {
   const list = [...view.feed].reverse();
-  if (!list.length) { $('#feed').innerHTML = '<li class="empty">아직 소식이 없어요</li>'; return; }
+  if (!list.length) { $('#feed').innerHTML = '<li class="empty">기록 없음</li>'; return; }
   $('#feed').replaceChildren(...list.map(item => {
     const li = document.createElement('li'); li.className = item.tone;
     const time = document.createElement('time'); time.textContent = feedTime(item.at);
-    const text = document.createElement('span'); text.textContent = item.text;
-    li.append(time, text); return li;
+    const text = document.createElement('span'), look = newsLook(item.text);
+    if (look.icon) text.append(iconNode(look.icon, 15), ' ');
+    text.append(look.text); li.append(time, text); return li;
   }));
 }
-const CONTAM_STATUS = { planted: ['정화 대기', 'open'], fixed: ['✓ 정화됨', 'fixed'], missed: ['정화 실패', 'missed'] };
+const CONTAM_STATUS = { planted: ['정화 대기', 'open'], fixed: ['정화 완료', 'fixed'], missed: ['정화 실패', 'missed'] };
 function renderContam() {
   const list = view.contam;
   $('#contam-panel').hidden = !list.length;
@@ -259,7 +282,7 @@ function renderContam() {
 // ---- live raid spectator (queue: never interrupted, then the next one) -------------------
 async function ensureSpectator() {
   if (spectator) return spectator;
-  spectatorLoading ??= import('./spectator.js').then(({ createSpectator }) => (spectator = createSpectator($('#arena'))));
+  spectatorLoading ??= import('./spectator.js').then(({ createSpectator }) => (spectator = createSpectator($('#arena'), { names: 1.15 })));
   return spectatorLoading;
 }
 function renderRaid() {
@@ -278,12 +301,13 @@ function renderRaid() {
   if (!raid) return;
   const shocks = view.result ? view.result.shocks : raid.shocks;
   const stolen = view.result ? view.result.stolen : raid.stolen;
-  $('#arena-stats').innerHTML = `${raid.attacker.name} → ${raid.defender.name} · 감전 <b>${shocks}</b>/${raid.maxShocks}${stolen ? ` · <span class="c-red">${stolen}점 탈취</span>` : ''}`;
+  for (const { name, team } of [raid.attacker, raid.defender]) $(`#arena-${team}`).textContent = name;
+  $('#arena-stats').textContent = `감전 ${shocks} / ${raid.maxShocks} · ${stolen || 0}점 탈취`;
   const result = $('#arena-result');
   result.hidden = !view.result;
   if (view.result) {
-    result.className = `result ${shocks ? raid.attacker.team : raid.defender.team}`;
-    result.textContent = shocks ? `${raid.attacker.name} 승! ${stolen}점 탈취` : `${raid.defender.name} 완벽 회피!`;
+    result.className = `result ${shocks ? 'hit' : view.result.cut ? 'cut' : 'safe'}`;
+    result.textContent = shocks ? '공격 성공!' : view.result.cut ? '공격 중단' : '완벽 회피!';
   }
 }
 function renderRaidTimer() {
@@ -299,7 +323,7 @@ let tvSound = DEFAULT_SOUND, soundTimer = null;
 function renderSound() {
   for (const key of ['music', 'effects']) $(`#sound-${key}`).value = tvSound[key];
   $('#sound').classList.toggle('muted', tvSound.muted);
-  $('#sound-mute').textContent = tvSound.muted ? '🔇 소리 켜기' : '소리 끄기';
+  $('#sound-mute').textContent = tvSound.muted ? '소리 켜기' : '소리 끄기';
 }
 function changeSound(patch, wait = 0) {
   tvSound = { ...tvSound, ...patch }; renderSound();
@@ -319,11 +343,11 @@ function renderEntry() {
   $('#entry-qr').innerHTML = svg; $('#qr-dialog-code').innerHTML = svg;
   $('#entry-code').textContent = view.room; $('#qr-dialog-room').textContent = view.room;
   $('#entry-host').textContent = $('#qr-dialog-host').textContent = `${joinHost(view.room)}/`;
-  $('#room-label').innerHTML = '입장 코드 <b class="sys"></b>'; $('#room-label b').textContent = view.room;
+  $('#room-label').innerHTML = '입장 코드 <b></b>'; $('#room-label b').textContent = view.room;
 }
 $('#qr-big').addEventListener('click', () => $('#qr-dialog').showModal());
 $('#qr-close').addEventListener('click', () => $('#qr-dialog').close());
-$('#copy-code').addEventListener('click', async () => { const address = `${joinHost(view.room)}/${view.room}`; try { await navigator.clipboard.writeText(address); flash('학생 입장 주소를 복사했어요.'); } catch { flash(`학생 입장 주소: ${address}`); } });
+$('#copy-code').addEventListener('click', async () => { const address = `${joinHost(view.room)}/${view.room}`; try { await navigator.clipboard.writeText(address); flash('학생 입장 주소 복사 완료'); } catch { flash(`학생 입장 주소: ${address}`); } });
 // The TV window inherits this tab's sessionStorage (room + password), so it logs in by itself.
 const openTv = () => window.open(`/tv.html?room=${view.room}`, 'lit-war-tv');
 $('#open-tv').addEventListener('click', openTv);
@@ -331,16 +355,16 @@ $('#open-tv').addEventListener('click', openTv);
 // ---- socket events -------------------------------------------------------------------
 room.subscribe(async (type, detail) => {
   switch (type) {
-    case 'status': $('#conn').textContent = detail.text; $('#conn').className = `conn${detail.ok ? ' ok' : ''}`; break;
+    case 'status': $('#conn').textContent = detail.text; $('#conn').className = `conn${detail.ok ? ' ok' : ''}`; $('#enter').textContent = detail.ok ? '교실 열기' : detail.text; break;
     case 'welcome':
-      $('#join').hidden = true; $('#dash').hidden = false; $('#open-tv').hidden = false; $('#sound').hidden = false;
+      $('#join').hidden = true; $('#dash').hidden = false; $('#bar').hidden = false;
       renderEntry(); renderLesson(); renderQuiz(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
       if (made) {  // a room opened just now: its TV screen with the QR code comes right along
         made = null; history.replaceState(null, '', location.pathname);
-        if (!openTv()) flash('브라우저가 새 창을 막았어요. 오른쪽 위 📺 TV 화면 열기를 눌러 주세요.');
+        if (!openTv()) flash('새 창 차단됨 · 오른쪽 위 TV 화면 열기 버튼 누르기');
       }
       break;
-    case 'lesson': renderLesson(); renderQuiz(); break;
+    case 'lesson': if (askBox.open && view.lesson.phase !== askedIn) askBox.close('no'); renderLesson(); renderQuiz(); break;
     case 'quiz-plan': case 'quiz-count': renderQuiz(); break;
     case 'sound': receiveSound(); break;
     case 'names': renderNames(); if (namesDialog.open) { namesDialog.close(); flash(view.names ? `명렬 저장 · ${view.names.length}명만 입장 가능` : '명렬 해제 · 자유 입장'); } break;
@@ -358,7 +382,7 @@ room.subscribe(async (type, detail) => {
     case 'watch-shock': spectator?.shock(detail); renderRaid(); break;
     case 'error':
       if (detail.taken && tries++ < 5) { suggestCode(); openRoom(); break; }
-      if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#open-tv').hidden = true; $('#sound').hidden = true; $('#join-error').textContent = detail.message; $('#conn').textContent = '접속 전'; $('#conn').className = 'conn'; }
+      if (detail.fatal) { $('#join').hidden = false; $('#dash').hidden = true; $('#bar').hidden = true; $('#join-error').textContent = detail.message; $('#enter').textContent = '교실 열기'; }
       else if (namesDialog.open) $('#names-warn').textContent = detail.message;
       else flash(detail.message);
       break;
@@ -366,20 +390,20 @@ room.subscribe(async (type, detail) => {
 });
 
 // ---- controls ------------------------------------------------------------------------
-$('#start').addEventListener('click', () => room.send({ type: 'start', minutes: minutes() }));
-$('#opening').addEventListener('click', () => {
-  if (view.lesson?.phase === 'opening' && !confirm('모든 학생의 오프닝 영상을 처음부터 다시 틀까요?')) return;
-  if (!room.send({ type: 'opening' })) { flash('서버와 연결이 끊겨 있어요. 잠시 후 다시 눌러 주세요.'); return; }
-  $('#opening').disabled = true; $('#opening').textContent = '⏳ 보내는 중…';
+$('#start').addEventListener('click', () => tell({ type: 'start', minutes: minutes() }));
+$('#opening').addEventListener('click', async () => {
+  if (view.lesson?.phase === 'opening' && !await ask('오프닝 다시 재생', '모든 학생의 영상을 처음부터 재생', '재생')) return;
+  if (!tell({ type: 'opening' })) return;
+  $('#opening').disabled = true; label('#opening', '보내는 중…');
 });
-$('#force-start').addEventListener('click', () => { if (confirm('아직 영상이나 튜토리얼을 진행 중인 학생이 있어요. 기다리지 않고 바로 시작할까요?')) room.send({ type: 'start', minutes: minutes(), force: true }); });
-$('#pause').addEventListener('click', () => room.send({ type: 'pause' }));
-$('#resume').addEventListener('click', () => room.send({ type: 'resume' }));
-$('#end').addEventListener('click', () => { if (confirm('게임을 끝낼까요? 남은 시간이 사라집니다.')) room.send({ type: 'end' }); });
-$('#ending').addEventListener('click', () => { if (!room.send({ type: 'ending' })) flash('서버와 연결이 끊겨 있어요. 잠시 후 다시 눌러 주세요.'); });
-$('#reveal').addEventListener('click', () => { if (confirm('엔딩을 건너뛰고 TV와 학생에게 최종 결과를 공개할까요?')) room.send({ type: 'reveal' }); });
-$('#event').addEventListener('click', () => { if (confirm('지금 1분 오염 경보를 발동할까요?')) room.send({ type: 'event' }); });
-$('#reset').addEventListener('click', () => { if (confirm(`모든 점수와 학생 미션 기록을 0으로 되돌릴까요? ${view.names ? '접속 중인 학생의 진영만 유지되고, 나간 학생은 다시 배정됩니다.' : '팀 배정은 유지됩니다.'}`)) room.send({ type: 'reset' }); });
+$('#force-start').addEventListener('click', async () => { if (await ask('바로 시작', '영상·튜토리얼이 끝나지 않은 학생도 함께 시작', '시작')) tell({ type: 'start', minutes: minutes(), force: true }); });
+$('#pause').addEventListener('click', () => tell({ type: 'pause' }));
+$('#resume').addEventListener('click', () => tell({ type: 'resume' }));
+$('#end').addEventListener('click', async () => { if (await ask('게임 종료', `남은 시간 ${clock(timeLeft(view) ?? 0)} 삭제 · 되돌리기 불가`, '종료', { danger: true })) tell({ type: 'end' }); });
+$('#ending').addEventListener('click', () => tell({ type: 'ending' }));
+$('#reveal').addEventListener('click', async () => { if (await ask('결과 바로 공개', '엔딩 생략 · TV와 학생 화면에 최종 결과 공개', '공개')) tell({ type: 'reveal' }); });
+$('#event').addEventListener('click', async () => { if (await ask('오염 경보 발동', '지금부터 1분 동안 진행', '발동')) tell({ type: 'event' }); });
+$('#reset').addEventListener('click', async () => { if (await ask('초기화', `모든 점수와 미션 기록 삭제 · 되돌리기 불가\n${view.names ? '접속 중인 학생만 진영 유지, 나간 학생은 다시 배정' : '팀 배정은 유지'}`, '초기화', { danger: true })) tell({ type: 'reset' }); });
 $('#join-form').addEventListener('submit', event => {
   event.preventDefault();
   $('#join-error').textContent = ''; tries = 0;

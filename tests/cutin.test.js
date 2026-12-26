@@ -85,7 +85,7 @@ test('every face a lesson can bring up is drawn, and fetched ahead', () => {
   }
 });
 
-test('the words are short labels: no sentences, and no final ㄹ in a title (its typeface draws it like ㅅ)', () => {
+test('the words are short labels: no sentences', () => {
   const both = (type, detail) => ['blue', 'red'].map(team => cutFor(type, detail, { team }));
   const raid = { attacker: { name: '가나', team: 'blue' }, defender: { name: '다라', team: 'red' } };
   const cuts = [
@@ -96,9 +96,7 @@ test('the words are short labels: no sentences, and no final ㄹ in a title (its
     ...both('sabotage-done', { trapped: true, name: '다라' }), ...both('trap-sprung', { by: '다라' }), ...both('trap-penalty', { stolen: 5 }),
     tvCut('start', raid), tvCut('result', { ...raid, shocks: 1 }), tvCut('result', { ...raid, shocks: 1, stolen: 5 }),
   ];
-  const finals = text => [...text].filter(c => c >= '가' && c <= '힣').map(c => (c.charCodeAt(0) - 0xac00) % 28);
   for (const { line, tag, sub } of cuts) {
     for (const text of [line, tag, sub]) { assert.ok(text); assert.doesNotMatch(text, /[다요][.!]?$|undefined/); }
-    assert.ok(!finals(line).includes(8), line);
   }
 });

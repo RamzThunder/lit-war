@@ -1,4 +1,5 @@
 import { teamName, teamShort } from '../prototype/teams.js';
+import { iconNode } from '../shared/icons.js';
 import { flowGraph } from './flowGraph.js';
 // The TV's final-result show: winner, two scenes of the day, awards, then the stats page with the
 // course of the game, which stays up.
@@ -13,19 +14,35 @@ const el = (tag, className, text) => {
   return node;
 };
 
+const hall = () => el('div', 'rs-hall');
+// The side's colour, its mark and its figure (results.css knows which picture belongs to which outcome).
+const stand = (team, mood) => { const node = el('div', `rs-stand ${team} ${mood}`); node.append(el('div', 'rs-mark'), el('div', 'rs-figure')); return node; };
+const held = r => {
+  const score = el('p', 'rs-score'), side = team => { const node = el('span', team); node.append(el('small', '', teamShort(team)), el('b', '', r.teams[team].held)); return node; };
+  score.append(side('blue'), el('span', 'rs-to', ':'), side('red'));
+  return score;
+};
 function winnerSlide(r) {
-  const slide = el('section', `rs-slide rs-winner ${r.winner ?? 'draw'}`);
-  slide.append(
-    el('p', 'rs-kicker sys', 'FINAL RECORD'),
-    el('h1', '', r.winner ? `${teamName(r.winner)} 승리` : '접전'),
-    el('p', 'rs-score sys', `점령 ${r.teams.blue.held} : ${r.teams.red.held}`),
-  );
+  const slide = el('section', `rs-slide rs-winner ${r.winner ?? 'draw'}`), words = el('div', 'rs-words');
+  words.append(el('p', 'rs-label', r.winner ? teamName(r.winner) : '최종 결과'), el('h1', '', r.winner ? '승리' : '접전'), held(r), el('p', 'rs-under', '점령한 시대'));
+  slide.append(hall(), ...(r.winner ? [stand(r.winner, 'win')] : [stand('blue', 'draw'), stand('red', 'draw')]), words);
   return slide;
 }
 function momentSlide(r) {
   const slide = el('section', `rs-slide rs-moment ${r.highlight.team ?? ''}`);
-  slide.append(el('p', 'rs-kicker sys', 'MOMENT OF THE MATCH'), el('h2', '', '오늘의 명장면'), el('blockquote', '', r.highlight.text));
+  slide.append(hall(), el('p', 'rs-label', '오늘의 명장면'), el('blockquote', '', r.highlight.text));
   return slide;
+}
+// The two scenes of the day look like a broadcast: what and who on the left, the scene itself on the right.
+const plate = (name, team, role) => { const node = el('p', `rs-name ${team === 'red' ? 'red' : 'blue'}`), text = el('b', '', name); text.style.fontSize = `${Math.min(76, 520 / Math.max(1, name.length))}px`; if (role) node.append(el('small', '', role)); node.append(text); return node; };
+function scene({ tag, staged = false, title, lines }) {
+  const slide = el('section', 'rs-slide rs-replay'), words = el('div', 'rs-words'), frame = el('div', 'rs-frame'), arena = el('div', 'rs-arena'), callout = el('div', 'rs-callout');
+  callout.hidden = true;
+  words.append(el('p', 'rs-label', '오늘의 명장면'), el('h2', '', title), ...lines);
+  frame.append(arena);
+  slide.append(hall(), frame, el('p', `rs-tag${staged ? ' staged' : ''}`, tag), callout, words);
+  const shout = (text, tone) => { callout.textContent = text; callout.className = `rs-callout ${tone}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
+  return { slide, arena, callout, shout };
 }
 // The raid was recorded as a position about every tenth of a second. In between, and in slow
 // motion above all, the figures walk on from one to the next.
@@ -46,18 +63,10 @@ export function poseAt(path, clock) {
 }
 // Plays the recorded raid through the same Phaser view the TV uses for live raids.
 function replaySlide(replay, { onShock, onEscape }) {
-  const slide = el('section', 'rs-slide rs-replay');
-  const head = el('header');
-  const names = el('h2');
-  names.append(el('span', `c-${replay.attacker.team === 'blue' ? 'blue' : 'red'}`, replay.attacker.name), el('i', '', ' → '), el('span', `c-${replay.defender.team === 'blue' ? 'blue' : 'red'}`, replay.defender.name));
-  head.append(el('p', 'rs-tag sys', 'REPLAY'), el('p', 'rs-kicker sys', `오늘의 명장면 · ${replay.kind === 'escape' ? '완벽 회피' : '실시간 공격'}`), names);
-  const arena = el('div', 'rs-arena');
-  const callout = el('div', 'rs-callout');
-  callout.hidden = true;
-  slide.append(head, arena, callout);
+  const { attacker, defender } = replay;
+  const { slide, arena, callout, shout } = scene({ tag: 'REPLAY', title: replay.kind === 'escape' ? '완벽 회피' : '실시간 공격', lines: [plate(attacker.name, attacker.team, '공격'), plate(defender.name, defender.team, '방어')] });
   let spectator = null, ticker = 0, limit = null, cancelled = false;
   const slowAt = replay.shocks.at(-1)?.t ?? null;
-  const shout = (text, tone) => { callout.textContent = text; callout.className = `rs-callout ${tone}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
   const paths = { attacker: pathOf(replay, 'attacker'), defender: pathOf(replay, 'defender') };
   const play = done => {
     // Shocks cut off before the clip still count toward the running total.
@@ -74,7 +83,7 @@ function replaySlide(replay, { onShock, onEscape }) {
         const shock = replay.shocks[shockAt++];
         spectator.shock({ stolen: shock.stolen, defender: now.defender });
         stolen += shock.stolen;
-        shout(`⚡ 누적 ${stolen}점 탈취!`, 'hit');
+        shout(`누적 ${stolen}점 탈취!`, 'hit');
         onShock?.({ count: shockAt, team: replay.attacker.team });
       }
       if (replay.kind === 'escape' && clock >= replay.durationMs - 900 && callout.hidden) { shout('완벽 회피!', 'safe'); onEscape?.({ team: replay.defender.team }); }
@@ -109,15 +118,8 @@ function replaySlide(replay, { onShock, onEscape }) {
 const timeText = seconds => (seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분${seconds % 60 ? ` ${seconds % 60}초` : ''}`);
 function blowSlide({ blow }, { onFlip }) {
   const { name, team, era, from, left } = blow;
-  const slide = el('section', 'rs-slide rs-replay');
-  const head = el('header');
-  head.append(el('p', 'rs-tag staged sys', '재현'), el('p', 'rs-kicker sys', '오늘의 명장면 · 결정타'), el('h2', `c-${team === 'blue' ? 'blue' : 'red'}`, `종료 ${timeText(left)} 전, ${name}`));
-  const arena = el('div', 'rs-arena');
-  const callout = el('div', 'rs-callout');
-  callout.hidden = true;
-  slide.append(head, arena, callout);
+  const { slide, arena, callout, shout } = scene({ tag: '재현', staged: true, title: '결정타', lines: [plate(name, team), el('p', 'rs-when', `종료 ${timeText(left)} 전`)] });
   let spectator = null, limit = null, cancelled = false;
-  const shout = (text, tone) => { callout.textContent = text; callout.className = `rs-callout ${tone}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
   return {
     kind: 'blow', node: slide,
     enter(done) {
@@ -143,13 +145,14 @@ function blowSlide({ blow }, { onFlip }) {
 // `onAwards` may answer when each badge should drop (seconds from now), to follow the music.
 function awardsSlide(r, { onAwards }) {
   const slide = el('section', 'rs-slide rs-awards');
-  slide.append(el('p', 'rs-kicker sys', 'RECORD KEEPERS'), el('h2', '', '오늘의 기록원'));
+  slide.append(hall(), el('p', 'rs-label', '수상자 발표'), el('h2', '', '오늘의 기록원'));
   const grid = el('div', 'rs-badges');
-  r.awards.forEach((award, index) => {
-    const card = el('article', `rs-badge ${award.team}`);
-    card.append(el('span', 'rs-medal sys', String(index + 1).padStart(2, '0')), el('h3', '', award.title), el('b', '', award.name), el('small', '', teamShort(award.team)), el('p', '', award.desc), el('span', 'rs-value sys', `${award.value}${award.unit}`));
+  for (const award of r.awards) {
+    const card = el('article', `rs-badge ${award.team}`), title = el('h3', '', award.title), name = el('b', '', award.name);
+    title.prepend(iconNode('medal', 40)); name.style.fontSize = `${Math.min(70, 470 / Math.max(1, award.name.length))}px`;
+    card.append(title, name, el('p', '', award.desc), el('span', 'rs-value', `${award.value}${award.unit}`));
     grid.append(card);
-  });
+  }
   slide.append(grid);
   return {
     kind: 'awards', node: slide, hold: HOLD.awards,
@@ -160,28 +163,29 @@ function statsSlide(r) {
   const slide = el('section', 'rs-slide rs-stats');
   const head = el('header');
   const side = key => {
-    const box = el('div', `rs-total ${key}`);
-    box.append(el('b', 'sys', r.teams[key].total), el('span', '', `${teamName(key)} · ${r.teams[key].held}개 시대`));
+    const box = el('div', `rs-total ${key}`), text = el('p');
+    text.append(el('b', '', teamName(key)), el('span', '', `점령 ${r.teams[key].held}곳`));
+    box.append(el('strong', '', r.teams[key].total), text);
     return box;
   };
-  head.append(side('blue'), el('h2', '', r.winner ? `${teamShort(r.winner)} 승리` : '접전'), side('red'));
+  head.append(side('blue'), el('h2', r.winner ?? '', r.winner ? `${teamShort(r.winner)} 승리` : '접전'), side('red'));
   const compare = el('div', 'rs-compare');
   for (const [key, label] of STAT_ROWS) {
     const blue = r.teams.blue[key], red = r.teams.red[key], sum = blue + red;
     const row = el('div', 'rs-row');
-    const bar = el('span', 'rs-bar'); const fill = el('i'); fill.style.width = `${sum ? (blue / sum) * 100 : 50}%`; bar.append(fill);
-    row.append(el('b', 'sys c-blue', blue), el('span', 'rs-label', label), el('b', 'sys c-red', red), bar);
+    const bar = el('div', 'rs-bar'), fill = el('div'); fill.style.width = `${sum ? (blue / sum) * 100 : 50}%`; bar.append(fill);
+    row.append(el('b', '', blue), el('span', '', label), el('b', '', red), bar);
     compare.append(row);
   }
   const eras = el('div', 'rs-eras');
   for (const item of r.eras) {
     const tile = el('div', `rs-era ${item.owner}`);
-    tile.append(el('b', 'sys', item.era), el('span', 'sys', `${item.blue} : ${item.red}`));
+    tile.append(el('b', '', item.era), el('span', '', `${item.blue} : ${item.red}`));
     eras.append(tile);
   }
   const lower = el('div', 'rs-lower');
   lower.append(compare, eras);
-  slide.append(head, ...(r.flow ? [flowGraph(r.flow, r.blow)] : []), lower);
+  slide.append(hall(), head, ...(r.flow ? [flowGraph(r.flow, r.blow)] : []), lower);
   return slide;
 }
 
@@ -220,7 +224,7 @@ export function createResults(root, hooks = {}) {
         ...(results.awards.length ? [awardsSlide(results, hooks)] : []),
         { kind: 'stats', node: statsSlide(results) },
       ];
-      dots.replaceChildren(...slides.map(() => el('i')));
+      dots.replaceChildren(...slides.map(() => el('span')));
       root.replaceChildren(...slides.map(s => s.node), dots);
       root.hidden = false;
       if (animate && (results.blow || results.replay)) import('../teacher/spectator.js').catch(() => {});  // loads behind the winner screen

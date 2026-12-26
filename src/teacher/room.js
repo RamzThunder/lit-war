@@ -44,7 +44,7 @@ export function createRoom({ boardMs = 0 } = {}) {
       clearInterval(heartbeat);
       if (fatal) return;
       if (retry < 5) { retry++; setTimeout(() => connect(), Math.min(1000 * 2 ** (retry - 1), 8000)); emit('status', { text: `재접속 대기 (${retry}/5)…`, ok: false }); }
-      else emit('status', { text: '연결 끊김 — 새로고침하세요', ok: false });
+      else emit('status', { text: '연결 끊김 · 새로고침 필요', ok: false });
     });
   }
   function setLesson(lesson) {

@@ -306,7 +306,7 @@ test('opening restart clears progress; finishing all students unlocks start', ()
   assert.equal(data(room.command('t', { type: 'opening' }, 5), 'lesson', '*').lesson.phase, 'opening');
   room.command('a', { type: 'opening-done' }, 6);
   assert.equal(data(room.command('t', { type: 'start', minutes: 30 }, 7), 'lesson', '*').lesson.phase, 'playing');
-  assert.equal(data(room.command('t', { type: 'opening' }, 8), 'error').message, '게임 중에는 오프닝을 틀 수 없어요.');
+  assert.equal(data(room.command('t', { type: 'opening' }, 8), 'error').message, '게임 중에는 오프닝 재생 불가');
 });
 test('teacher claims room: lobby blocks missions, start/pause/resume/end timer, wrong key rejected', () => {
   const room = new RoomEngine({}, () => .92);
@@ -321,7 +321,7 @@ test('teacher claims room: lobby blocks missions, start/pause/resume/end timer, 
   assert.doesNotThrow(() => room.joinTeacher('t3', 'hash', 0));
   assert.equal(data(room.command('a', { type: 'open', era: '1920', ...near('1920') }, 10), 'error').message, '선생님이 게임을 시작해야 할 수 있다.');
   assert.equal(data(room.command('a', { type: 'start' }, 10), 'error').message, '선생님이 게임을 시작해야 할 수 있다.', 'students cannot send teacher commands');
-  assert.equal(data(room.command('t', { type: 'start', minutes: 0 }, 10), 'error').message, '시간은 1~90분 사이로 정하세요.');
+  assert.equal(data(room.command('t', { type: 'start', minutes: 0 }, 10), 'error').message, '수업 시간은 1~90분');
   const start = room.command('t', { type: 'start', minutes: 5 }, 1000);
   assert.deepEqual(data(start, 'lesson', '*').lesson, { phase: 'playing', durationMs: 300000, left: 300000, event: null, opening: null });
   assert.equal(room.nextDeadline(), 76000, 'the first quiz with 75% of the time left');
@@ -492,7 +492,7 @@ test('the last 30 seconds hide live scores from students but not the teacher', (
 
 test('ending plays only after the game and reveals the final score to everyone', () => {
   const room = lessonRoom();
-  assert.equal(data(room.command('t', { type: 'ending' }, 2000), 'error').message, '게임이 끝난 뒤에 엔딩을 틀 수 있어요.');
+  assert.equal(data(room.command('t', { type: 'ending' }, 2000), 'error').message, '게임 종료 후 엔딩 재생 가능');
   room.scores['1920'].blue = 10;
   room.command('t', { type: 'end' }, 3000);
   assert.equal(room.lesson.sealed, true);
