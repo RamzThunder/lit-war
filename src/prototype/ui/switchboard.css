@@ -1,0 +1,47 @@
+/* 배선 복원: a telephone switchboard. Its pieces are cut out of the painting (scripts/instruments/switchboard.py).
+   Everything hangs on --row, the height of one author and one work. */
+#wiring-board{--pad:calc(36*var(--s));--side-pad:calc(54*var(--s));--rim:calc(76*var(--s));--gap:calc(230*var(--s));
+  --row:min(calc((100dvh - var(--head) - var(--foot) - 2*var(--pad))/3),calc(150*var(--s)));--jack:calc(var(--row)*.52);--lamp:calc(var(--row)*.19);
+  position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template:calc(var(--row)*3)/repeat(2,minmax(0,1fr));column-gap:var(--gap);justify-self:center;
+  width:min(calc(1060*var(--s)),100%);padding:var(--pad) var(--side-pad);touch-action:none;user-select:none;-webkit-user-select:none}
+#wiring-board[hidden]{display:none}
+#wiring-board::before{content:'';position:absolute;z-index:-1;inset:calc(var(--rim)*.12);border-radius:calc(var(--rim)*.5);background:radial-gradient(#0000 40%,#0009),url('../assets/instruments/board/steel.webp') center/cover;box-shadow:0 calc(14*var(--s)) calc(50*var(--s)) #000}
+#wiring-board::after{content:'';position:absolute;z-index:-1;inset:0;border:1px solid #0000;border-image:url('../assets/instruments/board/frame.webp') 144 132/calc(var(--rim)*1.09) var(--rim);pointer-events:none}
+.ports{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-width:0}
+.port{display:grid;grid-template-columns:minmax(0,1fr) var(--jack);align-items:center;gap:calc(var(--row)*.09);min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
+.port[data-work]{grid-template-columns:var(--jack) minmax(0,1fr)}.port[data-work] .socket{order:-1}
+/* The name: paper in a brass holder, a screw on each side */
+.port .name{position:relative;box-sizing:border-box;display:grid;place-items:center;height:calc(var(--row)*.64);padding:0 calc(var(--row)*.15);border:calc(var(--row)*.055) solid #6d5226;border-image:url('../assets/instruments/board/label.webp') 16 fill/calc(var(--row)*.075);color:#2a1b0a;font:800 calc(min(27*var(--t),var(--row)*.21)*var(--fit,1))/1.22 var(--title);text-align:center;text-wrap:balance;word-break:keep-all;filter:drop-shadow(0 calc(3*var(--s)) calc(3*var(--s)) #000c)}
+.port .name.long{--fit:.8}
+.port .name::before,.port .name::after{content:'';position:absolute;top:50%;left:calc(var(--row)*-.02);width:calc(var(--row)*.12);aspect-ratio:1;translate:0 -50%;background:url('../assets/instruments/board/screw.webp') center/100%}
+.port .name::after{left:auto;right:calc(var(--row)*-.02)}
+.socket{position:relative;width:var(--jack);aspect-ratio:1;background:url('../assets/instruments/board/socket.webp') center/100% 100%;filter:drop-shadow(0 calc(3*var(--s)) calc(3*var(--s)) #000c)}
+.lamp{position:absolute;left:50%;bottom:calc(100% + var(--row)*.035);width:var(--lamp);aspect-ratio:1;translate:-50%;background:url('../assets/instruments/board/lamp-off.webp') center/100%}
+.lamp::after{content:'';position:absolute;inset:-90%;border-radius:50%;opacity:0}
+.port:is([aria-pressed=true],.drop-target) .lamp{background-image:url('../assets/instruments/board/lamp-amber.webp')}
+.port:is([aria-pressed=true],.drop-target) .lamp::after{opacity:1;background:radial-gradient(#ffab2e8c 22%,#ff8a1a33 45%,#0000 68%)}
+.port.matched .lamp{background-image:url('../assets/instruments/board/lamp-teal.webp')}
+.port.matched .lamp::after{opacity:1;background:radial-gradient(#37e6f58c 22%,#22c5e033 45%,#0000 68%)}
+#terminal .port[aria-pressed=true]{outline:0;color:inherit}
+.port:is([aria-pressed=true],.drop-target) .name{outline:calc(4*var(--s)) solid var(--gold);outline-offset:calc(var(--row)*-.012)}
+#terminal .port:focus-visible{outline:0}.port:focus-visible .name{outline:3px solid var(--gold);outline-offset:3px}
+.port:disabled{cursor:default}
+/* The plug is drawn on another layer, so a pressed port stays where it is. */
+#terminal.framed .stage .port:is(:hover,:active):not(:disabled){transform:none}
+#terminal:not(.resting) .stage .port:is(:hover,:active):not(:disabled){filter:brightness(1.1)}
+#wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+/* The room behind it is the dark end of the desk in the painting. */
+#terminal .art-switchboard.stage.wide::before{background:linear-gradient(#05080b8c,#05080b59 50%,#05080bbf),var(--art) 100% 24%/250% auto}
+
+/* Upright: the holder under its socket, the sockets at the inner ends */
+@media(max-width:900px) and (orientation:portrait){
+  #wiring-board{--pad:calc(24*var(--k));--side-pad:calc(20*var(--k));--rim:calc(46*var(--k));--gap:calc(38*var(--k));--row:min(calc((100dvh - var(--over,var(--head)) - var(--foot) - 2*var(--pad))/3),calc(142*var(--k)));--jack:calc(var(--row)*.35);--lamp:calc(var(--row)*.115);width:calc(100% + 8*var(--k));margin-inline:calc(-4*var(--k))}
+  .port,.port[data-work]{grid-template:1fr calc(var(--row)*.43)/minmax(0,1fr);gap:calc(var(--row)*.03);padding-bottom:calc(var(--row)*.035)}
+  .port .name{order:1;height:100%;padding:0 calc(var(--row)*.05);border-width:calc(var(--row)*.04);border-image-width:calc(var(--row)*.05);font-size:calc(min(17.5*var(--k),var(--row)*.145)*var(--fit,1));line-height:1.15}
+  .port .name::before,.port .name::after{width:calc(var(--row)*.075)}
+  /* In the exercise the voice stands above the board. */
+  #terminal .dialog-body:has(.voice.small){--over:calc(140*var(--k) + 116px)}
+  .socket{align-self:end;justify-self:end}.port[data-work] .socket{justify-self:start}
+  #terminal .art-switchboard.stage.wide::before{inset:0 calc(50% - 50vw);height:auto;background:linear-gradient(#05080b8c,#05080b59 50%,#05080bbf),var(--art) 100% 0/auto 130%;-webkit-mask:none;mask:none}
+}
+@media(max-height:480px){#wiring-board{--pad:calc(15*var(--k));--gap:calc(170*var(--k));width:min(calc(790*var(--k)),100%)}.port .name{font-size:calc(min(17*var(--k),var(--row)*.24)*var(--fit,1))}}

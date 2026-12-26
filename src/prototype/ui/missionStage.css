@@ -16,17 +16,18 @@
 .art-memory { --art: url('../assets/instruments/memory-hd.webp'); --cut: .66; }
 .art-identity { --art: url('../assets/instruments/identity-hd.webp'); --cut: .53; }
 .art-sort-chutes { --art: url('../assets/instruments/sort-chutes-hd.webp'); }
-.art-motor { --art: url('../assets/instruments/motor.jpg'); --cut: .69; }
-.art-reader { --art: url('../assets/instruments/reader-hd.webp'); --cut: .58; }
+.art-motor { --art: url('../assets/instruments/motor-hd.webp'); --cut: .69; }
+.art-reader { --art: url('../assets/instruments/reader-slot.webp'); --cut: .58; }
 .art-inspection { --art: url('../assets/instruments/inspection-hd.webp'); }
-.art-receiver { --art: url('../assets/instruments/receiver.jpg'); --cut: .58; }
-.art-tools { --art: url('../assets/instruments/tools.jpg'); --cut: .63; }
-.art-sorter { --art: url('../assets/instruments/sorter.jpg'); }
-.art-shelf { --art: url('../assets/instruments/shelf.jpg'); }
-.art-optics { --art: url('../assets/instruments/optics.jpg'); }
-.art-aquarium { --art: url('../assets/instruments/aquarium.jpg'); }
-.art-radar { --art: url('../assets/instruments/radar-glass.jpg'); }
-.art-bay { --art: url('../assets/archive-wall-bay.webp'); }
+.art-receiver { --art: url('../assets/instruments/receiver-hd.webp'); --cut: .58; }
+.art-tools { --art: url('../assets/instruments/tools-hd.webp'); --cut: .63; }
+.art-sorter { --art: url('../assets/instruments/sorter-hd.webp'); }
+.art-shelf { --art: url('../assets/instruments/shelf-hd.webp'); }
+.art-optics { --art: url('../assets/instruments/optics-hd.webp'); }
+.art-aquarium { --art: url('../assets/instruments/aquarium-hd.webp'); }
+.art-radar { --art: url('../assets/instruments/radar-glass-hd.webp'); }
+.art-film-bench { --art: url('../assets/instruments/film-bench-hd.webp'); }
+.art-switchboard { --art: url('../assets/instruments/switchboard-hd.webp'); }
 .console { display: grid; gap: clamp(12px, calc(var(--h) * .036), 18px); min-width: 0; }
 
 /* One line under the stage answers the student. After a wrong answer the buttons rest. */
@@ -37,12 +38,10 @@
 /* ── buttons and paper ── */
 .plates { display: grid; gap: 12px; }
 .plates.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.plates button, .port {
+.plates button {
   box-sizing: border-box; min-height: 66px; padding: 2px 6px; border: 14px solid #26332c; border-image: url('../assets/instruments/key.jpg') 44 fill / 14px; background: none;
   color: var(--ivory); font: 700 20px/1.25 var(--ui, sans-serif); word-break: keep-all; text-shadow: 0 1px 3px #000; cursor: pointer;
 }
-.plates.chips button { min-height: 58px; }
-.plates.chips button, .port { border-image: url('../assets/instruments/chip.jpg') 34 44 54 44 fill / 10px 14px 16px 14px; }
 .stage button { transition: filter .12s, transform .12s; }
 .stage button:hover:not(:disabled) { filter: brightness(1.25); }
 .stage button:active:not(:disabled) { transform: translateY(2px); filter: brightness(.85); }
@@ -86,8 +85,8 @@
   position: relative; isolation: isolate; box-sizing: border-box; display: grid; overflow: hidden; height: calc(var(--h) - 40px); aspect-ratio: 764 / 508;
   background: center / 100% 100% no-repeat; border-radius: 6px;
 }
-.aquarium { grid-auto-rows: 1fr; padding: 7% 5% 8%; background-image: url('../assets/instruments/aquarium.jpg'); }
-.tracking-radar { grid-template: repeat(3, 1fr) / repeat(2, minmax(0, 1fr)); gap: 4px; padding: 9% 16%; background-image: url('../assets/instruments/radar-glass.jpg'); }
+.aquarium { grid-auto-rows: 1fr; padding: 7% 5% 8%; background-image: url('../assets/instruments/aquarium-hd.webp'); }
+.tracking-radar { grid-template: repeat(3, 1fr) / repeat(2, minmax(0, 1fr)); gap: 4px; padding: 9% 16%; background-image: url('../assets/instruments/radar-glass-hd.webp'); }
 .tracking-radar::before {
   content: ''; position: absolute; z-index: -1; top: 8%; bottom: 8%; left: 50%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%;
   background: conic-gradient(transparent 290deg, #7ae89330 357deg, transparent 360deg); animation: radar-sweep 5s linear infinite; pointer-events: none;
@@ -238,15 +237,6 @@ button.tome:disabled { visibility: hidden; }
 #target-wave { stroke: #a9c1cb; stroke-dasharray: 9 8; } #live-wave { stroke: #f0b95c; } .tuned #live-wave { stroke: #7fdca8; }
 .signal-meter { display: block; width: 100%; height: 12px; }
 
-/* ── 데이터 업로드: 칩이 판독기 위에 얹힌다 ── */
-.reader-chip {
-  position: absolute; z-index: 1; left: calc(var(--h) * .235); top: 60%; box-sizing: border-box; display: grid; place-items: center; width: calc(var(--h) * .42); aspect-ratio: 1.5; padding: 4% 12px 7%;
-  background: url('../assets/instruments/chip.jpg') center / 100% 100%; box-shadow: 0 8px 12px #000c; color: var(--ivory); font-size: 18px; font-weight: 700; line-height: 1.3; text-align: center; text-shadow: 0 1px 3px #000; pointer-events: none;
-}
-.station[data-phase=mounted] .reader-chip { box-shadow: 0 6px 10px #000a, 0 0 22px #e8ad4f80; }
-.station[data-phase=sending] .reader-chip::after { content: ''; position: absolute; bottom: 20%; left: 9%; width: 82%; height: 5px; background: #ffd27a; box-shadow: 0 0 8px #ffb84a; transform-origin: left; animation: chip-transfer 520ms linear both; }
-@keyframes chip-transfer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
 /* ── 우편 배달 ── */
 .art-sorter { --drawer: min(calc((var(--h) - 200px) / 2), calc((100cqw - 90px) / 6)); justify-items: center; }
 .letter { box-sizing: border-box; display: grid; align-content: center; width: min(450px, 100%); aspect-ratio: 1300 / 394; background: url('../assets/instruments/envelope.webp') center / 100% 100%; filter: drop-shadow(0 8px 12px #000a); color: var(--ink); }
@@ -270,21 +260,8 @@ button.tome:disabled { visibility: hidden; }
 .scraps button:nth-child(2) { background-image: url('../assets/instruments/scrap-2.webp'); } .scraps button:nth-child(3) { background-image: url('../assets/instruments/scrap-3.webp'); } .scraps button:nth-child(4) { background-image: url('../assets/instruments/scrap-4.webp'); }
 .scraps button:disabled { visibility: hidden; }
 
-/* ── 배선 복원 ── */
-#wiring-board, .patchbay { --row: calc((var(--h) - 40px) / 11 * 3.2); display: grid; grid-template-columns: minmax(0, 1fr) 24% minmax(0, 1fr); height: calc(var(--row) * 3.4375); touch-action: none; user-select: none; -webkit-user-select: none; grid-template-rows: 100%; }
-.ports { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(var(--row) * .21875); }
-.port { position: relative; min-height: 0; font: 800 25px/1.25 var(--title); touch-action: none; }
-/* --edge: the plate's own border, so the jack is centered on its outer edge. */
-.port { --jack: 38px; --edge: 14px; }
-.port::before { content: ''; position: absolute; top: calc(50% + 3px - var(--jack) / 2); width: var(--jack); height: var(--jack); border-radius: 50%; background: url('../assets/instruments/jack.webp') center / 100% 100%; box-shadow: 0 2px 5px #000; }
-.port[data-author]::before { right: calc(var(--edge) * -1 - var(--jack) / 2); } .port[data-work]::before { left: calc(var(--edge) * -1 - var(--jack) / 2); }
-.port.matched { color: #a7e0bd; } .port.matched::before { box-shadow: 0 0 0 3px #7fdca8, 0 0 12px #7fdca8; } .port.drop-target { outline: 2px solid var(--lit); outline-offset: 1px; }
-:is(#wires, .patchbay svg) { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-:is(#wires, .patchbay svg) path { fill: none; stroke: #7fdca8; stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 2px #000); }
-#wires .pending-wire { stroke: var(--lit); stroke-dasharray: 10 7; }
-
 @media (prefers-reduced-motion: reduce) {
-  .moving-field .moving-target, .aquarium .moving-target::before, .tracking-radar::before, .field-impact, .library-slot.just .tome, .film .just, .station[data-phase=sending] .reader-chip::after { animation: none; }
+  .moving-field .moving-target, .aquarium .moving-target::before, .tracking-radar::before, .field-impact, .library-slot.just .tome, .film .just { animation: none; }
   .target-lane:nth-child(even) .moving-target { left: auto; right: 0; }
   .flywheel, .pinion, .stage button, .stage .swipe-badge { transition: none; }
 }
@@ -294,8 +271,8 @@ button.tome:disabled { visibility: hidden; }
 @container mission (max-width: 700px) {
   .stage, .art-identity { height: auto; min-height: 380px; padding: 18px 14px; gap: 14px; }
   .stage::before { inset: 0; background: linear-gradient(#0f1418c7, #0f1418e6), var(--art) left center / cover; }
-  .station::after, .motor-drive, .reader-chip { display: none; }
-  .console { gap: 14px; } .plates { gap: 8px; } .plates button, .port { font-size: 17px; min-height: 58px; }
+  .station::after, .motor-drive { display: none; }
+  .console { gap: 14px; } .plates { gap: 8px; } .plates button { font-size: 17px; min-height: 58px; }
   .work { --most: 30px; } .work .long { --most: 24px; } .letter .work .long { --most: min(24px, 8.8cqi); } .letter .work span { font-size: 16px; } .paper { width: min(320px, 100%); } .paper .by { font-size: 25px; }
   .slots li { font-size: 19px; min-height: 52px; }
   .field { grid-template-columns: minmax(0, 1fr); } .moving-field { width: 100%; height: auto; } .moving-field .moving-target { font-size: 16px; } .aquarium .moving-target { min-width: 144px; padding: 0 24px; } .tracking-radar { padding: 8% 12%; }
@@ -309,6 +286,5 @@ button.tome:disabled { visibility: hidden; }
   .year { font-size: 48px; } .ticks span { font-size: 11px; } #frequency-wave { height: 150px; }
   .drawers { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; } .drawers button { width: 100%; height: 78px; padding: 18px 4px 14px; background-size: cover; font-size: 16px; }
   .slots.title li { min-height: 84px; font-size: 21px; } .slots.title.long li { font-size: 16px; } .plates .tray-green, .plates .tray-red { flex-direction: column; gap: 5px; font-size: 18px; min-height: 92px; } .scraps button { font-size: 24px; }
-  #wiring-board, .patchbay { --row: 88px; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); } .port { --jack: 28px; --edge: 10px; font-size: 17px; border-width: 10px; }
   .mission-line { padding: 12px 14px; font-size: 16px; }
 }

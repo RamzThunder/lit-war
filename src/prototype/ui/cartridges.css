@@ -1,0 +1,29 @@
+/* 데이터 업로드: three memory cartridges of the archive. The one that is picked goes down into the slot of the reader and leaves its place dark.
+   The cartridge keeps the proportions of its picture; --tall is its height and --slim what its width is of that. */
+#terminal .art-reader{--slim:.69}
+.cartridges{--tall:min(calc(242*var(--s)),calc((100dvh - var(--head) - var(--foot))*.46));display:flex;justify-content:space-evenly;gap:calc(10*var(--s));min-width:0}
+#terminal .art-reader{--art-h:var(--h);--art-x:var(--off);--art-y:0px;grid-template-columns:minmax(0,1fr)}
+.cartridges button,.seated{box-sizing:border-box;display:block;container-type:inline-size;margin:0;padding:0;border:0;background:url('../assets/instruments/cartridge.webp') center/100% 100% no-repeat;color:#2a1b0a;font-family:var(--plain);filter:drop-shadow(0 calc(5*var(--s)) calc(6*var(--s)) #000)}
+.cartridges button{position:relative;flex:0 1 auto;width:calc(var(--tall)*var(--slim));aspect-ratio:var(--slim);min-width:0;cursor:pointer}
+/* The empty panel on its face */
+.on-label{position:absolute;inset:13% 12% 41%;display:grid;place-items:center;font-size:13.2cqi;font-weight:700;line-height:1.22;text-align:center;text-wrap:balance;word-break:keep-all}
+#terminal .cartridges button[aria-pressed=true]{outline:0;color:#2a1b0a;filter:brightness(.26) saturate(.4)}
+#terminal .cartridges button:disabled{cursor:default}
+#terminal .cartridges button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+/* The slot in the painting: its front edge is 85.6% down and its middle 41.45% of the height from the left. Nothing shows below that edge. */
+.slot{--tall:calc(var(--art-h)*.42);position:absolute;z-index:1;left:calc(var(--art-x) + var(--art-h)*.4145 - var(--tall)*var(--slim)/2);top:calc(var(--art-y) + var(--art-h)*.856 - var(--tall));width:calc(var(--tall)*var(--slim));height:var(--tall);clip-path:inset(-100vh -100vw 0);pointer-events:none}
+.seated{position:absolute;inset:33.5% 0 -33.5%}
+.station[data-phase=mounted] .seated{filter:drop-shadow(0 0 calc(7*var(--s)) #000) drop-shadow(0 0 calc(10*var(--s)) #ffb84a99)}
+.station[data-phase=sending] .seated::after{content:'';position:absolute;left:10%;right:10%;top:12%;height:calc(var(--tall)*.03);background:#ffce6b;box-shadow:0 0 calc(10*var(--s)) #ffae2e;animation:send-down .52s linear both}
+@keyframes send-down{from{transform:none;opacity:.3}to{transform:translateY(calc(var(--tall)*.47));opacity:1}}
+
+/* Upright: the name of the work is on the inside of the lid, the slot stays open to view and the row stands under it. */
+@media(max-width:900px) and (orientation:portrait){
+  #terminal .art-reader{--art-h:calc(402*var(--k));--art-x:calc(50% - 50vw);--art-y:calc(74*var(--k));gap:calc(10*var(--k))}
+  #terminal .stage.art-reader::before{inset:var(--art-y) calc(50% - 50vw) auto;height:var(--art-h);-webkit-mask:linear-gradient(#0000,#000 18%,#000 90%,#0000);mask:linear-gradient(#0000,#000 18%,#000 90%,#0000)}
+  #terminal .art-reader .console{gap:calc(10*var(--k))}
+  #terminal .art-reader .work{position:absolute;top:var(--head);left:calc(var(--art-x) + var(--art-h)*.055);width:calc(var(--art-h)*.725);margin:0;padding:0;background:none}
+  .cartridges{--tall:calc(148*var(--k));justify-content:space-between;gap:0}
+  .on-label{font-size:13.8cqi}
+}
+@media(prefers-reduced-motion:reduce){.station[data-phase=sending] .seated::after{animation:none}}

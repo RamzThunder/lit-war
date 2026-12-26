@@ -24,7 +24,7 @@ const TASKS = {
   repair: () => ['*먼저 나온 작품*부터 누르자'],
 };
 // The painting (missionStage.css) that stays on the screen when the mission is done.
-export const ART = { memory: 'memory', shooter: 'optics', identity: 'identity', filter: 'sort-chutes', chronology: 'shelf', engine: 'motor', upload: 'reader', truth: 'inspection', mail: 'sorter', cooking: 'optics', fishing: 'aquarium', puzzle: 'tools', wiring: 'receiver', frequency: 'receiver' };
+export const ART = { memory: 'memory', shooter: 'optics', identity: 'identity', filter: 'sort-chutes', chronology: 'shelf', engine: 'motor', upload: 'reader', truth: 'inspection', mail: 'sorter', cooking: 'film-bench', fishing: 'aquarium', puzzle: 'tools', wiring: 'switchboard', frequency: 'receiver' };
 export const missionTask = round => TASKS[round.type](round);
 
 export function missionProgress(round) {

@@ -11,6 +11,7 @@ import { bindMissionFrame } from './missionFrame.js';
 import { showHint, showWrong } from './hintLine.js';
 import { MISSION_LABEL } from '../minigames/missionTypes.js';
 import { bindWiringDrag } from './wiringDrag.js';
+import { switchboard } from './switchboard.js';
 import { roundRecords, eraLabel } from '../minigames/wiring.js';
 import { reviewLines } from '../minigames/review.js';
 import { iconNode } from '../../shared/icons.js';
@@ -31,16 +32,24 @@ export function bindUI(state) {
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && state.snapshot.terminalOpen) { event.preventDefault(); close(); }
   });
-  const select = id => {
+  const port = (side, id) => id && document.querySelector(`.port[data-${side}="${id}"]`);
+  const drawCords = () => {
+    const { round } = state.snapshot, matched = round?.type === 'wiring' ? round.matched : [];
+    cords.show(matched.map(id => [port('author', id), port('work', id)]).filter(([author, work]) => author && work), port('author', selected));
+  };
+  const choose = id => {
     selected = id;
     document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.author === id)));
+    drawCords();
+  };
+  const select = id => {
+    choose(id);
     showHint(feedback, `${records.find(r => r.id === id).author}의 작품을 고르자.`);
   };
   const connect = id => {
     if (!selected) { showHint(feedback, '왼쪽에서 작가를 먼저 고르자.'); return; }
     const author = selected;
-    selected = null;
-    document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+    choose(null);
     const result = state.connect(author, id);
     if (result === 'incorrect') wrongPair();
     // The tutorial answers at once: its completion line may already be on screen, or the last pair
@@ -56,19 +65,24 @@ export function bindUI(state) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'port';
     button.dataset[side] = record.id;
-    button.textContent = side === 'author' ? record.author : record.title;
+    const name = document.createElement('span'), socket = document.createElement('span'), lamp = document.createElement('span');
+    name.className = 'name'; socket.className = 'socket'; lamp.className = 'lamp';
+    name.textContent = side === 'author' ? record.author : record.title;
+    name.classList.toggle('long', name.textContent.length > 15);
+    socket.append(lamp); button.append(name, socket);
     if (side === 'author') {
       button.setAttribute('aria-pressed', 'false');
       button.addEventListener('click', () => select(record.id));
     } else button.addEventListener('click', () => connect(record.id));
     return button;
   };
+  const cords = switchboard($('#wiring-board'));
   const cancelDrag = bindWiringDrag($('#wiring-board'), {
+    cords,
     onSelect: select,
     onConnect: (author, work) => { selected = author; connect(work); },
     onCancel: () => {
-      selected = null;
-      document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+      choose(null);
       showHint(feedback, '연결 취소. 반대편 단자 위에서 놓자.');
     },
   });
@@ -126,7 +140,7 @@ export function bindUI(state) {
       selected = null;
       $('#author-ports').replaceChildren(...records.map(r => makePort(r, 'author')));
       $('#work-ports').replaceChildren(...round.order.map(id => makePort(records.find(r => r.id === id), 'work')));
-      showHint(feedback, '작가를 먼저 누르자. 작품까지 끌어도 된다.');
+      showHint(feedback, '작가를 먼저 누르자. 전선을 끌어서 꽂아도 된다.');
     }
     previousRound = signature;
     $('#wiring-board').hidden = !round;
@@ -135,14 +149,7 @@ export function bindUI(state) {
       button.disabled = matched;
       button.classList.toggle('matched', matched);
     });
-    $('#wires').replaceChildren();
-    round?.matched.forEach(id => {
-      const from = records.findIndex(r => r.id === id) * 78 + 32;
-      const to = round.order.indexOf(id) * 78 + 32;
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', `M 0 ${from} C 45 ${from}, 55 ${to}, 100 ${to}`);
-      $('#wires').append(path);
-    });
+    drawCords();
     $('#mission-done').hidden = !complete;
     feedback.classList.toggle('done', complete);
     // Sabotage or bait can republish the state while the result is on screen; draw it once.

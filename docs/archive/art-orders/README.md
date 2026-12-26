@@ -19,6 +19,8 @@
 | 바리케이드와 함정 | [SABOTAGE](ART-ORDER-SABOTAGE.md) | `assets/map/barricade.png`, `trap.png` | |
 | 수리 화면 | [REPAIR](ART-ORDER-REPAIR.md) | `assets/map/repair/` | |
 | 길 안내 마크 | [MARK](ART-ORDER-MARK.md) | `assets/map/mark-sheet-a.png` | |
+| 미션의 기계 | [MACHINES](ART-ORDER-MACHINES.md) | `assets/minigames/15`~`24` | |
+| 데이터 업로드의 기억 장치와 투입구 | [CARTRIDGE](ART-ORDER-CARTRIDGE.md) | `assets/minigames/25`, `26` | ART-ORDER의 13번 |
 | 타이틀 | [TITLE-CYBER](ART-ORDER-TITLE-CYBER.md), [TITLE-CUTS](ART-ORDER-TITLE-CUTS.md), [TITLE-CLEAN](ART-ORDER-TITLE-CLEAN.md) | `assets/title/title-2c`, `cut1`~`4`, `clean` | SPANNER-TITLE의 2번부터 |
 
 `….py`는 모두 `scripts/characters/`에 있다.

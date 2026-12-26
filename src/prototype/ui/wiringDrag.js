@@ -1,8 +1,7 @@
 // Capture on the originating button so release is delivered even outside its bounds.
 // Hit-test by coordinates: pointer capture deliberately keeps event.target at the source.
-export function bindWiringDrag(board, { onConnect, onSelect, onCancel }) {
+export function bindWiringDrag(board, { cords, onConnect, onSelect, onCancel }) {
   const doc = board.ownerDocument;
-  const svg = board.querySelector('svg');
   let drag = null;
   let suppressClick = false;
   const portAt = event => doc.elementFromPoint(event.clientX, event.clientY)?.closest('.port');
@@ -10,7 +9,7 @@ export function bindWiringDrag(board, { onConnect, onSelect, onCancel }) {
     if (!drag) return;
     const current = drag;
     drag = null;
-    current.line.remove();
+    cords.release();
     board.querySelectorAll('.drop-target').forEach(port => port.classList.remove('drop-target'));
     if (current.source.hasPointerCapture(current.pointerId)) current.source.releasePointerCapture(current.pointerId);
   };
@@ -18,10 +17,7 @@ export function bindWiringDrag(board, { onConnect, onSelect, onCancel }) {
     const source = event.target.closest('.port');
     if (!source || source.disabled || event.button !== 0 || drag) return;
     suppressClick = false;
-    const line = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-    line.classList.add('pending-wire');
-    svg.append(line);
-    drag = { source, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false, line };
+    drag = { source, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
     source.setPointerCapture(event.pointerId);
     source.focus({ preventScroll: true });
     if (source.dataset.author) onSelect(source.dataset.author);
@@ -31,13 +27,7 @@ export function bindWiringDrag(board, { onConnect, onSelect, onCancel }) {
     drag.moved ||= Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8;
     if (!drag.moved) return;
     event.preventDefault();
-    const box = svg.getBoundingClientRect();
-    const sourceBox = drag.source.getBoundingClientRect();
-    const fromX = drag.source.dataset.author ? 0 : 100;
-    const fromY = ((sourceBox.top + sourceBox.height / 2 - box.top) / box.height) * 220;
-    const x = (event.clientX - box.left) / box.width * 100;
-    const y = (event.clientY - box.top) / box.height * 220;
-    drag.line.setAttribute('d', `M ${fromX} ${fromY} C 50 ${fromY}, 50 ${y}, ${x} ${y}`);
+    cords.follow(drag.source, event.clientX, event.clientY);
     const target = portAt(event);
     board.querySelectorAll('.port').forEach(port => port.classList.toggle('drop-target', port === target && !port.disabled && Boolean(port.dataset.author) !== Boolean(drag.source.dataset.author)));
   });

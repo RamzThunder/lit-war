@@ -6,6 +6,8 @@ import './ui/aim.css';
 import './ui/contam.css';
 import './ui/repair.css';
 import './ui/missionWindow.css';
+import './ui/switchboard.css';
+import './ui/cartridges.css';
 import './ui/practice.css';
 import './ui/gate.css';
 import '../shared/plain.css';

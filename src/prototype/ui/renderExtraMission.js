@@ -13,50 +13,63 @@ export function extraProgress(round) {
   return [round.stage, round.order.length];
 }
 
-// A chip has to sit in the reader before it can be sent.
-function chipReader(options, send) {
-  const chip = node('span', 'reader-chip'), bay = node('div', 'plates chips');
-  chip.setAttribute('aria-hidden', 'true');
+// A cartridge has to stand in the slot of the reader before it can be sent.
+const PLUG_IN = 560, OVER_SLOT = .62;
+function cartridgeReader(options, send) {
+  const seated = node('span', 'seated', node('span', 'on-label')), slot = node('span', 'slot', seated), row = node('div', 'cartridges');
+  slot.setAttribute('aria-hidden', 'true');
   let reader, selected, mountTimer;
   const phase = (name, label) => { reader.dataset.phase = name; commit.textContent = label; commit.disabled = name !== 'mounted'; };
   const mounted = () => phase('mounted', '전송');
-  const commit = plate('칩을 먼저 꽂자', () => {
+  const commit = plate('기억 장치를 먼저 꽂자', () => {
     if (reader.dataset.phase !== 'mounted') return;
     phase('sending', '전송 중');
-    for (const key of bay.children) key.disabled = true;
+    for (const key of row.children) key.disabled = true;
     setTimeout(() => {
       // Leaving the terminal or switching missions cancels the pending transfer.
       if (reader.isConnected && reader.getClientRects().length) send(selected);
       if (!reader.isConnected) return;
-      for (const key of bay.children) key.disabled = false;
+      for (const key of row.children) key.disabled = false;
       mounted();
     }, 520);
   });
   commit.disabled = true;
+  // It flies from its place in the row to above the slot, then goes straight down into it. The slot hides what is below its edge,
+  // but only once the cartridge is over it: on the way there it may pass lower than the slot.
+  const flyFrom = key => {
+    for (const part of [slot, seated]) part.getAnimations().forEach(animation => animation.cancel());
+    const from = key.getBoundingClientRect(), to = seated.getBoundingClientRect();
+    if (!to.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const x = from.left + from.width / 2 - to.left - to.width / 2, y = from.top + from.height / 2 - to.top - to.height / 2;
+    seated.animate([
+      { translate: `${x}px ${y}px`, scale: from.width / to.width, easing: 'cubic-bezier(.3,.1,.3,1)' },
+      { translate: '0 -46%', scale: 1, offset: OVER_SLOT, easing: 'cubic-bezier(.6,0,.9,.6)' },
+      { translate: '0 0', scale: 1 },
+    ], { duration: PLUG_IN - 20 });
+    slot.animate([{ clipPath: 'none' }, { clipPath: 'none' }], { duration: (PLUG_IN - 20) * OVER_SLOT });
+  };
   for (const value of options) {
-    const key = plate(value, () => {
+    const key = node('button', '', node('span', 'on-label', value));
+    key.type = 'button';
+    key.addEventListener('click', () => {
       clearTimeout(mountTimer);
       selected = value;
-      chip.textContent = value;
-      reader.append(chip);
-      chip.getAnimations().forEach(animation => animation.cancel());
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        chip.animate([{ transform: 'translateY(65%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }],
-          { duration: 360, easing: 'ease-out' });
-      }
+      seated.firstChild.textContent = value;
+      if (!slot.isConnected) reader.append(slot);
       phase('mounting', '꽂는 중');
-      for (const other of bay.children) other.setAttribute('aria-pressed', String(other === key));
-      mountTimer = setTimeout(mounted, 380);
+      flyFrom(key);
+      for (const other of row.children) other.setAttribute('aria-pressed', String(other === key));
+      mountTimer = setTimeout(mounted, PLUG_IN);
     });
     key.setAttribute('aria-pressed', 'false');
-    bay.append(key);
+    row.append(key);
   }
-  return { bay, commit: node('div', 'plates', commit), into: scene => { reader = scene; return scene; } };
+  return { row, commit: node('div', 'plates', commit), into: scene => { reader = scene; return scene; } };
 }
 
 const yearOf = record => `「${record.title}」 ${record.year}년${record.yearNote ? ` ${record.yearNote}` : ''}`;
 const WRONG = {
-  upload: '흠... 이 키워드가 아니다. 다른 칩을 꽂자.',
+  upload: '흠... 이 키워드가 아니다. 다른 것을 꽂자.',
   truth: '흠... 아니다. 작품과 지은이를 다시 보자.',
   mail: '흠... 이 시대가 아니다. 다른 우편함에 넣자.',
   cooking: '흠... 순서가 아니다. 맨 처음 사건부터 다시 고르자.',
@@ -111,7 +124,7 @@ function storyBoard(round, send) {
     card.disabled = round.picked.includes(index);
     return card;
   }));
-  return wide('optics', film, cards);
+  return wide('film-bench', film, cards);
 }
 
 function puzzleBoard(round, send) {
@@ -134,8 +147,8 @@ export function renderExtraMission(root, round, submit) {
     if (round.stage) showHint(status, `정답 · ${yearOf(recordById(round.order[round.stage - 1]))}`);
     board = engineBoard(work, send);
   } else if (round.type === 'upload') {
-    const { bay, commit, into } = chipReader(uploadOptions(round), send);
-    board = into(station('reader', workName(work), bay, commit));
+    const { row, commit, into } = cartridgeReader(uploadOptions(round), send);
+    board = into(station('reader', workName(work), row, commit));
   } else if (round.type === 'truth') {
     // Say what the last answer was, so a lucky guess still teaches the right pair.
     const before = round.stage && recordById(round.claims[round.stage - 1].id);

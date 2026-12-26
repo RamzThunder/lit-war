@@ -59,9 +59,7 @@
 /* What rests goes dark, not transparent: the machine stands right behind it. */
 #terminal.resting .dialog-body button,#terminal .plates button:disabled{opacity:1;filter:brightness(.42) saturate(.7)}
 #terminal .plates{gap:calc(11*var(--s))}
-#terminal :is(.plates button,.port){min-height:calc(66*var(--s));border-width:calc(14*var(--s));font-size:calc(20*var(--t))}
-#terminal .plates.chips button{min-height:calc(60*var(--s))}
-#terminal :is(.plates.chips button,.port){border-image-width:calc(10*var(--s)) calc(14*var(--s)) calc(16*var(--s)) calc(14*var(--s))}
+#terminal .plates button{min-height:calc(66*var(--s));border-width:calc(14*var(--s));font-size:calc(20*var(--t))}
 #terminal .work{--most:calc(38*var(--t))}#terminal .work .long{--most:calc(30*var(--t))}
 #terminal .work span{font-size:calc(20*var(--t))}#terminal .console>.work :is(strong,span){text-shadow:0 2px 6px #000,0 0 3px #000}#terminal .console>.work span{color:#d5dde2}
 #terminal .console>.work{margin-inline:calc(-14*var(--s));padding:calc(8*var(--s)) 0 calc(9*var(--s));background:linear-gradient(90deg,#05080b00,#05080bd9 18% 82%,#05080b00)}
@@ -82,7 +80,7 @@
 #terminal .moving-field{width:min(calc(var(--room)*1.504),60vw);height:auto}
 #terminal .moving-field .moving-target{font-size:calc(20*var(--t));min-height:calc(46*var(--s))}
 #terminal .aquarium .moving-target{min-width:calc(178*var(--s));padding:0 calc(34*var(--s))}
-#terminal .field:has(.aquarium){--art:url('../assets/instruments/aquarium.jpg')}#terminal .field:has(.tracking-radar){--art:url('../assets/instruments/optics.jpg')}
+#terminal .field:has(.aquarium){--art:url('../assets/instruments/aquarium-hd.webp')}#terminal .field:has(.tracking-radar){--art:url('../assets/instruments/optics-hd.webp')}
 #terminal .field::before{background:linear-gradient(#05080ba6,#05080be6),var(--art) center/cover}
 /* The card and its reader */
 #terminal .art-identity{padding:var(--head) calc(34*var(--s)) var(--foot);--lift:calc(var(--h)*.05)}
@@ -91,7 +89,6 @@
 #terminal .art-identity .plates button{--title-h:calc((var(--h)*.45 - var(--foot))/3 - 14*var(--s));font-size:clamp(15px,calc(var(--title-h)*.4),calc(27*var(--t)))}
 #terminal .badge-slot{font:800 calc(24*var(--t))/1 var(--face)}
 #terminal .swipe-badge strong{font-size:calc(var(--card)*.15)}#terminal .swipe-badge span{font-size:calc(var(--card)*.083)}
-#terminal .reader-chip{font-size:calc(21*var(--t))}
 /* Trays, stamps, letters */
 #terminal .plates :is(.tray-green,.tray-red,.yes,.no){min-height:calc(86*var(--s));gap:calc(12*var(--s));font-size:calc(24*var(--t))}
 #terminal .mark{width:calc(34*var(--s));height:calc(34*var(--s))}
@@ -120,15 +117,12 @@
 #terminal .slots.title.long li{font-size:calc(21*var(--t))}
 #terminal .slots.title b{right:auto;bottom:auto;width:calc(38*var(--s));height:calc(28*var(--s));font-size:calc(18*var(--t))}
 #terminal .slots.title .filled{background:url('../assets/instruments/scrap-1.webp') center/270% auto;color:#2c2318}
-#terminal .art-bay{--art:url('../assets/instruments/receiver.jpg')}
 #terminal .scraps{gap:calc(12*var(--s))}#terminal .scraps button:nth-child(odd):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 6*var(--s))}#terminal .scraps button{font-size:calc(32*var(--t))}
-/* Year, wave, wires */
+/* Year and wave (the board of the cords: switchboard.css) */
 #terminal .year{font:800 calc(66*var(--t))/1 var(--number);color:var(--gold);text-shadow:0 2px 8px #000}
 #terminal .ticks span{font-size:calc(15*var(--t))}#terminal .ticks .now{color:var(--gold)}
 #terminal .wave-legend{margin:0;font-size:calc(18*var(--t));color:#d5dde2}
 #terminal #frequency-wave{height:calc(210*var(--s));border-color:#6b5a35}
-#terminal #wiring-board{--row:min(calc((100dvh - var(--head) - var(--foot))/3.6),calc(150*var(--s)));width:min(calc(980*var(--s)),100%);justify-self:center}
-#terminal .port{font-size:calc(26*var(--t));--jack:calc(40*var(--s));--edge:calc(14*var(--s))}
 
 /* ── Done: the machine runs again, and what it was worth stands large beside it ── */
 #terminal .dialog-body:has(.done-word){justify-content:center;gap:calc(18*var(--k));padding:calc(70*var(--k)) calc(44*var(--s)) calc(20*var(--k)) calc(50vw + 10*var(--s))}
@@ -175,7 +169,7 @@
   #terminal :is(#mission-type,#mission-bonus){padding:calc(4*var(--k)) calc(12*var(--k)) calc(5*var(--k));font-size:calc(13*var(--k))}
   #terminal .mission-task{gap:calc(8*var(--k));padding-top:calc(6*var(--k))}
   #terminal .mission-task>div:first-child{display:grid;justify-items:center;gap:calc(2*var(--k))}
-  #terminal .task-say{max-width:calc(366*var(--k));font-size:calc(26*var(--k))}#terminal .task-note{font-size:calc(13*var(--k))}
+  #terminal .task-say{max-width:calc(366*var(--k));font-size:calc(26*var(--k))}#terminal .task-note{padding:calc(2*var(--k)) calc(26*var(--k));font-size:calc(13*var(--k));color:#e3eaef;background:linear-gradient(90deg,#05080b00,#05080bc2 16% 84%,#05080b00)}
   #terminal .task-steps span{width:calc(26*var(--k));height:calc(6*var(--k))}
   #terminal .mission{width:min(100vw,700px);margin-inline:auto}
   #terminal .stage{--tall:max(calc(100vw/1.5/var(--cut,.62)),46dvh);height:100dvh;min-height:0;align-content:end;gap:calc(13*var(--k));padding:var(--head) var(--side) var(--foot);overflow:visible}
@@ -219,8 +213,6 @@
   #terminal .slots.title.long li{font-size:calc(16*var(--k))}
   #terminal .ticks span{font-size:calc(11*var(--k))}
   #terminal #frequency-wave{height:calc(160*var(--k))}
-  #terminal #wiring-board{--row:calc(108*var(--k));width:100%;grid-template-columns:minmax(0,1fr) calc(50*var(--k)) minmax(0,1fr)}
-  #terminal .port{--jack:calc(30*var(--k));--edge:calc(10*var(--k));border-width:calc(10*var(--k));font-size:calc(18*var(--k))}
   /* The voice of the exercise stands between the words and the pieces. */
   #terminal .voice.small{bottom:auto;top:calc(140*var(--k));width:calc(362*var(--k))}
   #terminal .dialog-body:has(.voice.small){--foot:calc(58*var(--k) + var(--safe))}

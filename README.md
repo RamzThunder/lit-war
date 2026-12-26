@@ -197,6 +197,7 @@ src/tv/
   cues.js, kit.js                  효과음 악보와 악기 (영상 효과음과 같은 제작법)
   sound.js                         Web Audio 재생, 박자에 맞추기
 scripts/dev-multi.js                프런트/서버 동시 로컬 실행
+scripts/instruments/                미션 기계 그림에서 교환대 부품과 모터 톱니바퀴를 떼고 레이더 유리를 밝히는 스크립트
 scripts/test-multiplayer.js         실제 WebSocket 다중 클라이언트 검사
  tests/                            상태·서버 판정 단위 테스트
 ```

@@ -5,7 +5,7 @@ import { MISSION_LABEL } from '../minigames/missionTypes.js';
 import { ART } from './missionFrame.js';
 
 // On a card the thing that is played with says more than the machine behind it.
-const CARD = { ...ART, shooter: 'radar', cooking: 'film', wiring: 'cables' };
+const CARD = { ...ART, shooter: 'radar' };
 
 export function bindPractice(state) {
   const $ = selector => document.querySelector(selector);
