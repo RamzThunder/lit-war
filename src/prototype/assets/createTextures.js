@@ -11,7 +11,8 @@ import ludditeIdle from './luddite-idle.webp';
 
 const ACTIONS = {
   sit: { poses: [0, 1], fps: 7 },
-  type: { poses: [2, 3], fps: 4 },
+  // One hand, a rest, the other hand: two and a half seconds of calm work.
+  type: { poses: [[1, 1100], [2, 550], [1, 750], [3, 550]] },
   // A blow begins with its strongest drawing: thrown back, and the arm out in full. [drawing, milliseconds]
   hit: { poses: [[5, 170], [6, 100], [5, 80], [6, 110], [7, 170]] },
   cast: { poses: [[10, 260], [9, 90], [11, 80]] },
@@ -20,7 +21,6 @@ const ACTIONS = {
 // Every motion has a row of eleven drawings in the idle sheet, in this order; drawing 0 is the figure standing.
 // The drawings and their order are those of scripts/characters/idle.py.
 const IDLE_DRAWINGS = 11;
-const SPIN = [[5, 90], [6, 70], [7, 130], [8, 70]];
 const IDLE_MOTIONS = {
   blue: {
     stretch: [[0, 300], [1, 90], [2, 90], [3, 100], [4, 90], [5, 650], [6, 110], [7, 650], [6, 110], [5, 350], [8, 90], [9, 90], [10, 750], [11, 140], [0, 700]],
@@ -30,7 +30,7 @@ const IDLE_MOTIONS = {
   red: {
     lookout: [[0, 300], [1, 90], [2, 100], [3, 90], [4, 150], [5, 100], [6, 850], [7, 110], [8, 850], [7, 110], [4, 120], [9, 100], [10, 350], [11, 110], [0, 700]],
     bag: [[0, 300], [1, 100], [2, 100], [3, 180], [4, 110], [5, 110], [6, 450], [7, 110], [8, 1500], [9, 110], [6, 120], [5, 100], [10, 110], [11, 500], [2, 110], [1, 100], [0, 700]],
-    spanner: [[0, 300], [1, 100], [2, 110], [3, 100], [4, 250], ...SPIN, ...SPIN, ...SPIN, [9, 850], [10, 120], [1, 110], [11, 110], [0, 700]],
+    spanner: [[0, 300], [1, 120], [2, 140], [3, 140], [4, 550], [5, 110], [6, 120], [7, 180], [8, 90], [9, 950], [10, 140], [1, 120], [11, 120], [0, 700]],
   },
 };
 const WALK_FRAMES = 8;
