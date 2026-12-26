@@ -122,7 +122,9 @@ body[data-team=blue] .event.attacker{--edge:#56aaff;--ground:#0c1626}
 .s-game #interaction{z-index:3;bottom:calc(var(--foot) + 34px);display:flex;align-items:center;gap:11px;padding:10px 26px 10px 20px;border:0;box-shadow:none;color:#fff;background:#0b1119ee;font:800 17px/1.2 var(--face);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);pointer-events:none}
 .s-game #interaction kbd{min-width:28px;height:28px;padding:0 8px;border:0;border-radius:4px;box-shadow:none;background:#e9f0f6;color:#142433;font:800 16px/1 var(--face)}
 .s-game #interaction.shock-prompt{top:54%;bottom:auto;transform:translate(-50%,-50%);color:#231a05;background:var(--gold)}
-.tip{position:absolute;z-index:3;left:18px;bottom:80px;max-width:38%;padding-left:11px;border-left:3px solid var(--side);font-size:13px;font-weight:600;line-height:1.35;color:#dbe6ee;text-shadow:0 1px 3px #000,0 0 6px #000}
+.tip{position:absolute;z-index:3;left:18px;bottom:78px;display:flex;align-items:center;gap:9px;height:30px;padding-right:34px;white-space:nowrap;background:linear-gradient(90deg,#0b1119f2 70%,transparent);font:600 14px/1 var(--plain);color:#dbe6ee}
+.tip b{padding:7px 12px 8px;margin-left:-2px;font:800 14px/1 var(--face);color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.tip strong{font:800 17px/1 var(--face);color:#fff}
 
 /* ── Bottom: progress to the next right, and the slots ── */
 .s-missions{position:absolute;z-index:3;left:18px;bottom:16px;width:290px;text-shadow:0 1px 3px #000}

@@ -3,16 +3,19 @@ import { GameState } from './prototype/state/GameState.js';
 import { map, doorFor, validPosition } from './prototype/map.js';
 import { wiringRecords } from './prototype/minigames/wiring.js';
 import { TEAM_INFO } from './prototype/teams.js';
-import { FLAWLESS_POINTS, RAID_EVERY, RAID_FIRST, WRONG_PAUSE_MS } from './shared/rules.js';
+import { linesFor } from './tutorial/lines.js';
+import { createVoice } from './tutorial/voice.js';
 import './tutorial-preview.css';
 
 export function startTraining(state) {
   const params = new URLSearchParams(location.search);
   const red = params.get('team') === 'red';
+  // The page that opened the exercise knows the student's name. It is handed over on the frame, never in the address.
+  const who = window.frameElement?.dataset.who ?? '';
   const room = new RoomEngine();
   const joinBot = () => room.join('bot', '연습 상대', 'bot');
   if (red) joinBot();
-  room.join('student', '기록원', 'student');
+  room.join('student', who || '기록원', 'student');
   if (!red) joinBot();
   const student = room.sessions.get('student');
   const bot = room.sessions.get('bot');
@@ -26,20 +29,11 @@ export function startTraining(state) {
     me: room.me('student'), scores: room.scores, players: room.sessions });
   state.setRemote(room.state('student'));
   state.correction = { x: 218, y: firstTerminal.y };
-  const guide = document.createElement('aside');
-  guide.className = 'training-guide';
-  guide.setAttribute('role','status');
-  document.querySelector('.top-news').append(guide);   // One column with the news: neither can cover the other.
-  const heading = document.createElement('strong');
-  const instruction = document.createElement('span');
-  guide.append(heading, instruction);
-  function say(title, text = '') {
-    heading.textContent = title;
-    instruction.textContent = text;
-    guide.getAnimations().forEach(animation => animation.cancel());
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      guide.animate([{ transform: 'translateY(24vh)', opacity: .5 }, { transform: 'translateY(24vh)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 2400 });
-  }
+  const lines = linesFor(mine, { who, era: firstTerminal.era, gap: 5 });
+  const voice = createVoice(mine), inMission = createVoice(mine, { small: true });
+  document.querySelector('.top-news').append(voice.root);   // One column with the news: neither can cover the other.
+  document.querySelector('#terminal .dialog-body').prepend(inMission.root);
+  const say = id => voice.scene(lines.scenes[id]);
   let phase = 'move';
   const start = { ...state.correction };
   state.training = {
@@ -53,30 +47,17 @@ export function startTraining(state) {
       phase = 'terminal';
       this.goal = firstTerminal;
       this.recommendEra = firstTerminal.era;
-      say('② 표식을 따라 추천 단말기로', `표식은 우리 진영이 밀리는 시대의 단말기를 가리킨다. ${firstTerminal.era}년대는 5점 차라 한 판이면 역전! 다가가 E를 눌러라. 터치 화면에서는 「기록 열기」를 누른다.`);
+      say('terminal');
     },
   };
-  say('① 기록실을 걸어라', '방향키나 WASD를 잠깐 눌러 이동하라. 터치 화면에서는 왼쪽 조이스틱을 민다.');
-  const miniHint = document.createElement('p');
-  miniHint.className = 'training-mini-hint';
-  document.querySelector('#terminal .dialog-body').prepend(miniHint);
-  const updateMiniHint = round => {
-    if (phase === 'alert-mission') {
-      miniHint.textContent = '⑦ 오염 경보 · 세 쌍을 연결하면 미끼를 심을 기회가 생긴다.';
-      return;
-    }
-    if (round.complete) {
-      const score = room.scores[firstTerminal.era], lead = score[mine] - score[theirs];
-      const flipped = lead > 0 ? `${firstTerminal.era}년대를 ${lead}점 차로 되찾았다! 실전에서는 표식이 다음 추천 단말기로 옮겨 간다. ` : '';
-      miniHint.textContent = `④ 다섯 번째 미션 완료! ${flipped}「기록실로 돌아가 권한 쓰기」를 누르면 방해 공작을 쓸 수 있다.`;
-    }
-    else {
-      const count = round.matched.length;
-      // The pause hint belongs to the mistake just made. The next right answer brings the usual one back.
-      miniHint.textContent = round.pausedUntil > Date.now() ? `③ 틀려도 점수는 깎이지 않는다. 버튼이 ${WRONG_PAUSE_MS / 1000}초 쉬는 동안 안내를 읽고 다시 연결하라.` :
-        count ? `③ ${count} / 3쌍 연결! 남은 작가와 작품도 연결하라.` :
-        `③ 배선 복원 · 왼쪽에서 작가 한 명을 누르고, 오른쪽에서 그 작가의 작품을 눌러라. 세 쌍을 연결하면 완료다.${round.mistakes ? '' : ` 실수 없이 깨면 +${FLAWLESS_POINTS}점을 더 받는다.`}`;
-    }
+  say('move');
+  const talkThrough = round => {
+    const { wiring, pair, wrong, won, bait } = lines.mission, done = round.matched.length;
+    if (phase === 'alert-mission') return bait;
+    if (round.complete) { const score = room.scores[firstTerminal.era]; return won(score[mine] - score[theirs]); }
+    // What is said about a mistake belongs to that mistake. The next right answer brings the usual words back.
+    if (round.pausedUntil > Date.now()) return wrong;
+    return done ? pair(done, round.order.length - done) : wiring;
   };
   // The exercise is short and has its own way out: no menu, no full screen.
   const nav = document.querySelector('.keys');
@@ -109,14 +90,14 @@ export function startTraining(state) {
     button('연습 나가기', exit);
   }
 
-  function startContamination() {
+  function startContamination(id = 'alert') {
     state.correction = { ...start };
     state.training.goal = firstTerminal;
     // Keep the classroom event open while the learner reads or retries the exercise.
     room.lesson.event = { endsAt: Infinity };
+    say(id);
     if (red) {
       phase = 'alert-mission';
-      say('⑦ 오염 경보 · 미끼 심기', '실전 경보는 1분이다. 왼쪽 단말기에서 미션을 마치고 작가나 시대를 틀린 값으로 바꿔라.');
       return;
     }
     phase = 'cleanse';
@@ -124,16 +105,15 @@ export function startTraining(state) {
     const fake = Object.values(wiringRecords).flat().find(other => other.author !== record.author);
     bot.bait = { era: firstTerminal.era, recordId: record.id, field: 'author', truth: record.author, options: [record.author, fake.author] };
     deliver(room.command('bot', { type: 'bait', value: fake.author }));
-    say('⑦ 오염 경보 · 진짜 기록 되찾기', '러다이트가 경보 중 미션을 끝내고 가짜 작가를 심었다. 왼쪽 보라색 단말기에서 E 또는 「정화」를 누르고 진짜 작가를 골라라.');
   }
 
   function completeTraining() {
     phase = 'done';
     room.lesson.event = null;
     state.training.goal = null;
-    say('훈련 완료!', red ? '가짜 기록을 상대 방에 심는 데 성공했다.' : '가짜 정보를 찾아 기록을 정화했다.');
-    if (parent !== window) button('준비 완료', () => parent.postMessage('training-finished', location.origin));
-    else button('다시 연습', () => location.reload());
+    say('done');
+    if (parent !== window) voice.end('준비 완료', () => parent.postMessage('training-finished', location.origin));
+    else voice.end('다시 연습', () => location.reload());
   }
 
   function deliver(messages) {
@@ -141,12 +121,12 @@ export function startTraining(state) {
       if (to !== 'student' && to !== '*') continue;
       if (data.type === 'error') state.notice(data.message, 'warn');
       else state.applyGameEvent(data);
-      if (data.type === 'state' && data.state.round?.type === 'wiring') updateMiniHint(data.state.round);
+      if (data.type === 'state' && data.state.round?.type === 'wiring') inMission.speak(talkThrough(data.state.round));
       if (data.type === 'state' && phase === 'mission' && !data.state.terminalOpen) {
         phase = 'terminal';
         state.training.goal = firstTerminal;
         state.training.recommendEra = firstTerminal.era;
-        say('② 추천 단말기를 다시 열어라', '표식이 가리키는 단말기에서 E 또는 「기록 열기」를 눌러라.');
+        say('back');
       }
       if (data.type === 'bait-offer' && phase === 'alert-mission') {
         // The offer opens over the completed terminal. Return to the map under it.
@@ -155,19 +135,16 @@ export function startTraining(state) {
       }
       if ((phase === 'bait' && data.type === 'bait-result') || (phase === 'cleanse' && data.type === 'cleanse-result')) {
         if (data.ok || data.correct) completeTraining();
-        else {
-          startContamination();
-          say('⑦ 다시 도전하라', red ? '방금 본 진짜 기록을 기억하라. 왼쪽 단말기의 미션을 다시 마치면 새 미끼를 심을 수 있다.' : '방금 확인한 진짜 작가를 기억하고, 보라색 단말기에서 E를 눌러 다시 정화하라.');
-        }
+        else startContamination('retry');
       }
       if (data.type === 'right' && phase === 'mission') {
         phase = 'sabotage';
-        say('④ 미션 5개 · 방해 공작', '보상이 두 개다! 먼저 방해 공작부터. 숫자 1 또는 아래 「' + TEAM_INFO[mine].tool + '」를 누르고, 상대 지도에서 방해할 위치를 골라라.');
+        say('sabotage');
       }
       if (data.type === 'sabotage-done' && phase === 'sabotage') {
         // The fifth mission also gave the first live-raid right.
         phase = 'raid';
-        say('⑤ 두 번째 보상 · 실시간 공격', `「실시간 공격」을 누르거나 숫자 2를 두 번 눌러 상대 방에 들어가라. 다음 공격 권한은 미션 ${RAID_FIRST + RAID_EVERY}개, ${RAID_FIRST + RAID_EVERY * 2}개에서 받는다.`);
+        say('raid');
       }
       if (data.type === 'state' && phase === 'repair' && data.result === 'repaired') {
         phase = 'repaired';
@@ -179,7 +156,7 @@ export function startTraining(state) {
         queueMicrotask(() => deliver(room.command('bot', { type: 'raid' })));
       }
       if (data.type === 'raid') {
-        say(data.role === 'attacker' ? '⑤ 상대에게 다가가라' : '⑥ 상대의 실시간 침입', data.role === 'attacker' ? '가까워지면 SPACE 또는 「감전」을 눌러라.' : '이번에는 상대가 실시간 공격으로 들어왔다! 15초 동안 침입자에게서 멀리 달아나라.');
+        say(data.role === 'attacker' ? 'chase' : 'flee');
         if (data.role === 'defender') state.correction = { x: map.entry.x, y: map.entry.y - 90 };
       }
       if (data.type === 'raid-end') {
@@ -198,7 +175,7 @@ export function startTraining(state) {
             student.game.addSabotage({ kind, era: firstTerminal.era, by: bot.name, until: null });
             state.setRemote(room.state('student'));
           }
-          say('⑥ 상대의 방해 공작을 수리하라', red ? '상대가 5개 보상으로 왼쪽 통로를 막았다. 빛나는 바리케이드 앞에서 E 또는 「수리」를 눌러라.' : '상대가 5개 보상으로 단말기를 고장 냈다. 빛나는 단말기 앞에서 E 또는 「수리」를 눌러라.');
+          say('repair');
         } else if (phase === 'defend') {
           startContamination();
         }
@@ -207,7 +184,7 @@ export function startTraining(state) {
     state.sessionChanged();
   }
   state.send = message => {
-    if (message.type === 'raid' && phase !== 'raid') { state.notice('공격은 바로 다음 순서다. 먼저 방해 공작을 써라.'); return; }
+    if (message.type === 'raid' && phase !== 'raid') { if (phase === 'sabotage') voice.remark(lines.order); return; }
     if (message.type === 'next' || message.type === 'trap' || message.type === 'sabotage-start' && phase !== 'sabotage') return;
     if (message.type === 'open') {
       if ((phase !== 'terminal' && phase !== 'alert-mission') || message.era !== firstTerminal.era) return;

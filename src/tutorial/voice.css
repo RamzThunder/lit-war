@@ -1,0 +1,88 @@
+/* The voice of the exercise. HUMAN speaks from a clean white panel, as on the guardians' plate; the commander of the
+   Luddites from the red screen of their opening film, over a line that hisses. */
+.voice{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;position:relative;width:min(660px,100%);filter:drop-shadow(0 4px 10px #000a);animation:voice-in .26s ease-out}
+.voice :is(p,button){margin:0}
+.voice-card{display:grid;grid-template-columns:84px minmax(0,1fr);min-height:92px;color:var(--ink);background:var(--paper);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.voice.blue{--ink:#10202f;--soft:#2a6fb8;--edge:#2b83e0;--paper:linear-gradient(100deg,#fbfdff,#dde8f2);--strip:#12345c}
+.voice.red{--ink:#ffe9e4;--soft:#ff9a8b;--edge:#ff5c42;--paper:repeating-linear-gradient(0deg,#ff5c4212 0 1px,transparent 1px 3px),linear-gradient(100deg,#2a0c0d,#150809);--strip:#3d100d}
+.voice-face{position:relative;display:grid;place-items:center;overflow:hidden}
+.voice.blue .voice-face{background:linear-gradient(160deg,#3c93ee,#174f9c)}
+.voice.red .voice-face{background:repeating-linear-gradient(0deg,#ff5c421c 0 1px,transparent 1px 3px),radial-gradient(circle,#7c1518,#230708 72%)}
+.voice-mark{z-index:1;width:52px;height:52px;background:#fff;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
+.voice.blue{--own:url('../prototype/assets/mark-human.webp')}
+.voice.red{--own:var(--mark-red)}.voice.red .voice-mark{width:58px;height:58px;background:#ff4b3a}
+/* Loudspeaker rings behind HUMAN's symbol */
+.voice.blue .voice-face::before,.voice.blue .voice-face::after{content:'';position:absolute;width:64px;height:64px;border:2px solid #fff;border-radius:50%;opacity:0}
+.voice.blue.speaking .voice-face::before{animation:voice-ring 1.4s ease-out infinite}
+.voice.blue.speaking .voice-face::after{animation:voice-ring 1.4s .7s ease-out infinite}
+.voice-body{padding:11px 22px 15px 18px;min-width:0}
+.voice-who{display:flex;align-items:center;gap:9px;height:20px;font:700 13px/1 var(--face);color:var(--soft);white-space:nowrap}
+.voice-who b{font:800 17px/1 var(--face);color:var(--ink)}
+.voice.red .voice-who b{color:#ff6a55}
+.voice-wave{display:flex;align-items:center;gap:2px;height:16px}
+.voice-wave span{width:2px;height:100%;background:var(--edge);transform:scaleY(.14)}
+.voice.blue .voice-wave span{width:3px;border-radius:2px;transform:scaleY(.25)}
+.voice.speaking .voice-wave span{animation:voice-wave .62s calc(var(--i)*-137ms) ease-in-out infinite alternate}
+.voice-steps{display:flex;gap:3px;margin-left:auto}
+.voice-steps span{width:15px;height:8px;background:color-mix(in srgb,var(--ink) 20%,transparent);clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.voice-steps .done{background:var(--edge)}.voice-steps .now{background:var(--gold,#ffd46b)}.voice.blue .voice-steps .now{background:#f0a400}
+.voice .voice-words{margin-top:7px;color:var(--ink);font:600 17px/1.45 var(--plain);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.voice-rest{visibility:hidden}
+.voice .voice-task{position:relative;display:flex;align-items:center;gap:12px;width:fit-content;max-width:calc(100% - 24px);min-height:38px;margin:-7px 0 0 24px;padding:5px 24px 6px 6px;color:#fff;background:var(--strip);font:600 16px/1.3 var(--plain);word-break:keep-all;box-shadow:inset 0 -2px 0 var(--edge);clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.voice-order{flex:none;padding:6px 11px 7px;font:800 14px/1 var(--face);color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.voice-task kbd{display:inline-grid;place-items:center;min-width:25px;height:25px;margin:0 2px;padding:0 7px;border:0;border-radius:4px;box-shadow:none;background:#e9f0f6;color:#142433;font:800 14px/1 var(--face);vertical-align:middle}
+.voice-task span b{color:var(--gold,#ffd46b);font-weight:inherit}
+.for-touch,body.touch .for-keys{display:none}body.touch .for-touch{display:inline}
+.voice-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.voice .voice-end{display:block;margin:-10px 26px 0 auto;height:46px;padding:0 34px 2px;border:0;position:relative;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);font:800 19px/1 var(--face);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);cursor:pointer;pointer-events:auto}
+.voice-end:hover{background:#fff0bd}.voice-end:focus-visible{outline:0;box-shadow:inset 0 0 0 3px #231a05}
+
+/* In a chase: one flat line, and after it only the order. */
+.voice.flat{width:fit-content;max-width:min(660px,100%)}
+.voice.flat .voice-card{grid-template-columns:44px minmax(0,1fr);min-height:0}
+.voice.flat .voice-mark{width:28px;height:28px}.voice.flat.red .voice-mark{width:33px;height:33px}
+.voice.flat .voice-who{display:none}
+.voice.flat .voice-body{padding:8px 24px 12px 14px}
+.voice.flat .voice-words{margin:0;font-size:15px;line-height:1.35}
+.voice.flat .voice-task{margin-inline:auto}
+.voice-card[hidden]+.voice-task{margin-top:0}
+/* With keys it goes to the foot of the screen, which is empty then: whoever runs starts right under the clock. */
+body:not(.touch) .voice.flat{position:absolute;top:calc(100dvh - var(--top) - 22px);translate:0 -100%}
+@media(min-width:1700px) and (min-height:900px){body:not(.touch) .voice.flat{top:calc((100dvh - var(--top))/1.25 - 22px)}}
+
+/* Inside the mission window: a band over the plates, always two lines high so that the buttons below stay in place. */
+.voice.small{flex:none;width:auto;filter:none;animation:none}
+.voice.small .voice-card{grid-template-columns:64px minmax(0,1fr);min-height:0;clip-path:none}
+.voice.small .voice-mark{width:36px;height:36px}.voice.small.red .voice-mark{width:42px;height:42px}
+.voice.small .voice-body{padding:8px 24px 9px 16px}
+.voice.small .voice-who{height:16px;font-size:12px}.voice.small .voice-who b{font-size:14px}.voice.small .voice-wave{height:12px}
+.voice.small .voice-words{margin-top:4px;font-size:16px;line-height:1.4;min-height:2.8em}
+
+@keyframes voice-in{from{opacity:0;transform:translateY(-14px)}}
+@keyframes voice-ring{from{transform:scale(.75);opacity:.5}to{transform:scale(1.5);opacity:0}}
+@keyframes voice-wave{to{transform:scaleY(var(--h))}}
+
+@media(max-width:600px){
+  .voice-card{grid-template-columns:54px minmax(0,1fr);min-height:0}
+  .voice-mark{width:36px;height:36px}.voice.red .voice-mark{width:40px;height:40px}
+  .voice-body{padding:8px 12px 12px 12px}
+  .voice-who{height:17px;gap:7px;font-size:12px}.voice-who b{font-size:15px}
+  .voice-wave{height:12px}.voice.red .voice-wave span:nth-child(n+13){display:none}
+  .voice-steps{gap:2px}.voice-steps span{width:10px;height:7px;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+  .voice .voice-words{margin-top:4px;font-size:15px;line-height:1.4}
+  .voice .voice-task{margin-left:10px;max-width:calc(100% - 14px);min-height:34px;padding-right:18px;gap:9px;font-size:14.5px}
+  .voice-order{padding:5px 9px 6px;font-size:13px}
+  .voice.small .voice-card{grid-template-columns:46px minmax(0,1fr)}
+  .voice.small .voice-mark{width:28px;height:28px}.voice.small.red .voice-mark{width:33px;height:33px}
+  .voice.small .voice-body{padding:7px 12px 8px}.voice.small .voice-words{font-size:14.5px;min-height:4.2em}
+}
+@media(max-height:480px){
+  .voice{width:min(600px,100%)}
+  .voice-card{grid-template-columns:52px minmax(0,1fr);min-height:0}
+  .voice-mark{width:34px;height:34px}.voice.red .voice-mark{width:38px;height:38px}
+  .voice-body{padding:6px 16px 9px 13px}.voice-who{height:15px;font-size:11.5px}.voice-who b{font-size:14px}.voice-wave{height:11px}
+  .voice .voice-words{margin-top:3px;font-size:14px;line-height:1.35}
+  .voice .voice-task{min-height:29px;padding-block:3px 4px;font-size:13.5px}.voice-order{padding:4px 9px 5px;font-size:12.5px}
+  .voice.small .voice-body{padding:5px 16px 6px 13px}.voice.small .voice-words{font-size:14px;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){.voice,.voice *,.voice *::before,.voice *::after{animation:none!important}}

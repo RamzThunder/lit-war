@@ -28,11 +28,11 @@ export function reasonFor(score, team) {
   const diff = score[team] - score[other];
   switch (eraTier(score, team)) {
     // Exactly one mission behind: a clean win brings the bonus and turns the era over.
-    case 1: return `${-diff}점 차로 밀린다 · 한 판이면 ${-diff === CLOSE_GAP ? '동점, 실수 없으면 역전' : '역전'}`;
-    case 2: return `${-diff}점 차로 밀린다 · 따라잡아라`;
-    case 3: return score[team] ? '동점 · 한 판이면 앞선다' : '아직 아무도 점령하지 않았다';
-    case 4: return `${diff}점 차로 앞선다 · 지켜라`;
-    default: return '모든 시대에서 앞선다 · 차이를 벌려라';
+    case 1: return `${-diff}점 차 열세 · 한 판이면 ${-diff === CLOSE_GAP ? '동점, 실수 없으면 역전' : '역전'}`;
+    case 2: return `${-diff}점 차 열세 · 추격 필요`;
+    case 3: return score[team] ? '동점 · 한 판이면 우위' : '빈 시대 · 한 판이면 점령';
+    case 4: return `${diff}점 차 우위 · 방어 필요`;
+    default: return '전 시대 우위 · 격차 벌리기';
   }
 }
 

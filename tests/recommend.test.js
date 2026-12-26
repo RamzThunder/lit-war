@@ -24,9 +24,9 @@ test('pickEra prefers the flippable era over a larger deficit, random within the
 });
 
 test('reason text explains the gap', () => {
-  assert.equal(reasonFor({ blue: 20, red: 25 }, 'blue'), '5점 차로 밀린다 · 한 판이면 역전');
-  assert.equal(reasonFor({ blue: 20, red: 30 }, 'blue'), '10점 차로 밀린다 · 한 판이면 동점, 실수 없으면 역전');
-  assert.equal(reasonFor({ blue: 0, red: 0 }, 'red'), '아직 아무도 점령하지 않았다');
+  assert.equal(reasonFor({ blue: 20, red: 25 }, 'blue'), '5점 차 열세 · 한 판이면 역전');
+  assert.equal(reasonFor({ blue: 20, red: 30 }, 'blue'), '10점 차 열세 · 한 판이면 동점, 실수 없으면 역전');
+  assert.equal(reasonFor({ blue: 0, red: 0 }, 'red'), '빈 시대 · 한 판이면 점령');
 });
 
 test('Recommender keeps its pick until finished, blocked or already won back', () => {
