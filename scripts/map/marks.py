@@ -5,7 +5,7 @@
     python3 scripts/map/marks.py --build assets/map/mark-sheet-a.png    # writes src/prototype/assets/way-marks.webp
 
 Checks the sheet, and shows the badges on the floor of the game at the size they have there, beside the ones drawn
-by code (assets/map/guide/mark-sheet.png). Exit code 1 if anything is off. See docs/ART-ORDER-MARK.md. (needs Pillow)
+by code (assets/map/guide/mark-sheet.png). Exit code 1 if anything is off. See docs/archive/art-orders/ART-ORDER-MARK.md. (needs Pillow)
 """
 import sys
 from pathlib import Path

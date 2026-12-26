@@ -6,7 +6,7 @@
 Prints one line for every measure, writes a picture of how it would look in the game, and ends with exit code 1
 if anything is off. With --templates it draws the guides: the approved figure enlarged to the size of the cut-in.
 With --build it cuts the approved pictures (PICTURES) out for the game, into src/shared/cutins/.
-See docs/ART-ORDER-CUTIN-5.md. (needs Pillow)
+See docs/archive/art-orders/ART-ORDER-CUTIN-5.md. (needs Pillow)
 """
 import sys
 from pathlib import Path
@@ -26,7 +26,7 @@ PICTURES = {
     'luddite-sabotage': '29-luddite-cut-sabotage-9a', 'luddite-dodge': '32-luddite-cut-dodge',
     'luddite-taint': '43-luddite-cut-taint-a', 'luddite-taintwon': '46-luddite-cut-taintwon-d', 'luddite-taintlost': '47-luddite-cut-taintlost-a-logo',
 }
-# The upright pictures (docs/ART-ORDER-CONTAM-2.md) reach down to the thighs: the game shows them to here, like the others.
+# The upright pictures (docs/archive/art-orders/ART-ORDER-CONTAM-2.md) reach down to the thighs: the game shows them to here, like the others.
 WAIST = {'guardian-taint': 1030, 'guardian-taintwon': 1030, 'luddite-taintwon': 870}
 GAME = ROOT / 'src/shared/cutins'
 CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the model, and where the hair begins.
@@ -34,7 +34,7 @@ CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the
 # never mirrored: that would turn the emblems and the strap.
 LINES = {'attack': '침입 개시', 'hit': '침입당함', 'win': '침입 성공', 'trap': '함정 작동', 'dodge': '회피 성공',
          'sabotage': {'guardian': '통로 봉쇄', 'luddite': '장비 파괴'},
-         # The window of the contaminated record (docs/ART-ORDER-CONTAM.md)
+         # The window of the contaminated record (docs/archive/art-orders/ART-ORDER-CONTAM.md)
          'taint': {'guardian': '기록 정화', 'luddite': '미끼 심기'}, 'taintwon': {'guardian': '정화 성공', 'luddite': '미끼 성공'},
          'taintlost': {'guardian': '정화 실패', 'luddite': '미끼 실패'}}
 COLOURS = {'guardian': ((14, 30, 54), (86, 170, 255)), 'luddite': ((48, 16, 16), (255, 92, 66))}  # Band and its edges.

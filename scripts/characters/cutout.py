@@ -5,9 +5,9 @@
     python3 scripts/characters/cutout.py assets/title/title-2a.png
 
 The spanner is put behind the fist of 29-luddite-cut-sabotage-8a-straight.png, the title into the entry screen;
-both end up in output/work/character-look/. See docs/ART-ORDER-SPANNER-TITLE.md and, for title-2a, 2b and 2c,
-docs/ART-ORDER-TITLE-CYBER.md, for title-2c-cut1 to 4 docs/ART-ORDER-TITLE-CUTS.md, for title-2c-clean
-docs/ART-ORDER-TITLE-CLEAN.md. (needs Pillow)
+both end up in output/work/character-look/. See docs/archive/art-orders/ART-ORDER-SPANNER-TITLE.md and, for title-2a, 2b and 2c,
+docs/archive/art-orders/ART-ORDER-TITLE-CYBER.md, for title-2c-cut1 to 4 docs/archive/art-orders/ART-ORDER-TITLE-CUTS.md, for title-2c-clean
+docs/archive/art-orders/ART-ORDER-TITLE-CLEAN.md. (needs Pillow)
 With --build it cuts the untouched title (CLEAN) out for the game, into src/shared/title/. With --cuts and the pictures of
 the same letters, in the order they are shown, it makes the disturbance of the title out of them.
 """

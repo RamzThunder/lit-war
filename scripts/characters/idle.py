@@ -1,7 +1,7 @@
 """The idle motions as flip-books: which drawing stands in which cell of a sheet, templates and checks.
 
 15/16-...-idle-front hold the key poses, numbered 1 to 11. Every motion has a sheet of its own (4 x 3), in which
-the approved key poses stand and the cells between them are to be drawn. See docs/ART-ORDER-IDLE.md.
+the approved key poses stand and the cells between them are to be drawn. See docs/archive/art-orders/ART-ORDER-IDLE.md.
 """
 from PIL import Image, ImageChops
 

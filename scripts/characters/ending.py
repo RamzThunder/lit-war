@@ -6,7 +6,7 @@
 Prints one line for every measure, writes a picture of how it would look on a laptop and on a phone, and ends with
 exit code 1 if anything is off. With --templates it draws the guides: the approved figure in the size it has to have.
 With --build it cuts the approved pictures (PICTURES) out for the game, into src/shared/endings/.
-See docs/ART-ORDER-RESULT.md. (needs Pillow)
+See docs/archive/art-orders/ART-ORDER-RESULT.md. (needs Pillow)
 """
 import sys
 from pathlib import Path

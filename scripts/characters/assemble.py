@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cut the drawn character pictures into the two sheets each team needs.
 
-Reads the green-screen pictures in assets/characters/v2/ (see docs/ART-ORDER-CHARACTERS.md and, for the
-actions, docs/ART-ORDER-ACT.md, for the idle motions docs/ART-ORDER-IDLE-2.md) and writes
+Reads the green-screen pictures in assets/characters/v2/ (see docs/archive/art-orders/ART-ORDER-CHARACTERS.md and, for the
+actions, docs/archive/art-orders/ART-ORDER-ACT.md, for the idle motions docs/archive/art-orders/ART-ORDER-IDLE-2.md) and writes
 assets/characters/{team}-{painted,actions,idle}.webp. Then light them for the game:
 
     python3 scripts/characters/assemble.py && python3 scripts/characters/light.py

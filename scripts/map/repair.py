@@ -4,7 +4,7 @@
     python3 scripts/map/repair.py
 
 Both pictures of a pair are cut by the same box, because one takes the place of the other. src/prototype/ui/repair.css
-places everything in dots of the doorway and the terminal, 1536 wide. See docs/ART-ORDER-REPAIR.md. (needs Pillow)
+places everything in dots of the doorway and the terminal, 1536 wide. See docs/archive/art-orders/ART-ORDER-REPAIR.md. (needs Pillow)
 """
 from pathlib import Path
 from PIL import Image
