@@ -1,5 +1,5 @@
 import { GameState } from '../src/prototype/state/GameState.js';
-import { map, ERAS, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
+import { map, ERAS, clearWay, validPosition, terminalFor, doorFor, isNearTerminal, isNearDoor } from '../src/prototype/map.js';
 import { wiringRecords, samePeriod, shuffle } from '../src/prototype/minigames/wiring.js';
 import { eraOwner, heldCount, teamTotal } from '../src/shared/eras.js';
 import { checkNames, findName, twinsOf } from '../src/shared/names.js';
@@ -34,6 +34,8 @@ const recordOf = (era, id) => wiringRecords[era].find(r => r.id === id);
 // The film for everybody (`prologue`) belongs to the lobby: only the classroom TV plays it. Of a class list the
 // students there are told no more than its length (`seats`).
 export const PHASES = ['free', 'lobby', 'opening', 'playing', 'paused', 'ended'];
+// World units: how far a student gets in a second at most (they walk 130), and how much of it a late message may make up for.
+const WALK = 150, SPARE = 45;
 const ACTIVE = new Set(['free', 'playing']);
 const UNSEALED = Object.freeze({ sealed: false, sealedScores: null, ending: null, results: null, awardTokens: null });
 // The emergency record check. `quiz`: the one going on. `quizDue`: one that waits for raids or the
@@ -842,7 +844,7 @@ export class RoomEngine {
     const actor = x => ({ name: x.name, team: x.profile.team });
     this.raidTracks.set(raid.id, newTrack({ attacker: actor(s), defender: actor(target), room: this.#roomOf(target, now), entry: map.entry, now }));
     this.#closeTerminal(s); this.#closeTerminal(target);
-    s.player = { ...map.entry, direction: 'up', moving: false }; s.lastMove = now;
+    s.player = { ...map.entry, direction: 'up', moving: false }; s.lastMove = now; s.spare = target.spare = 0;
     target.player = null; // learned from the defender's first raid move
     const base = { type: 'raid', ms: RULES.raidMs, maxShocks: RULES.maxShocks, counter };
     return [...this.#feed(`${counter ? '🪤 반격! ' : '⚡ '}${s.name} → ${target.name}의 방 침입!`, s.profile.team, now), ...this.teacherUpdate(), ...this.#toTeachers({ type: 'watch-start', raid: this.watchView(raid.id, now) }),
@@ -861,12 +863,11 @@ export class RoomEngine {
     const extra = this.#raidSolids(raid, now);
     if (!validPosition(x, y, extra)) return correction();
     if (s.player) {
-      const distance = Math.hypot(x - s.player.x, y - s.player.y);
-      const allowed = 150 * Math.min((now - s.lastMove) / 1000, 1) + 12;
-      if (distance > allowed) return correction();
-      // Sample the swept path as well, so a delayed packet cannot cross thin solids.
-      const steps = Math.max(1, Math.ceil(distance / 4));
-      for (let step = 1; step <= steps; step++) if (!validPosition(s.player.x + (x - s.player.x) * step / steps, s.player.y + (y - s.player.y) * step / steps, extra)) return correction();
+      // On a poor network two positions arrive at once: what the first left unused counts for the next.
+      const distance = Math.hypot(x - s.player.x, y - s.player.y), allowed = Math.min(WALK * (now - s.lastMove) / 1000 + (s.spare ?? 0), WALK) + 12;
+      // The way there as well, so a delayed packet cannot cross thin solids.
+      if (distance > allowed || !clearWay(s.player, { x, y }, extra)) return correction();
+      s.spare = Math.min(allowed - 12 - distance, SPARE);
     }
     s.player = { x, y, direction, moving }; s.lastMove = now;
     const track = this.raidTracks.get(raid.id);

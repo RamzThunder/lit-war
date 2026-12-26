@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoomEngine, RULES, endingFilm } from '../server/RoomEngine.js';
-import { map, terminalFor, terminalRoute, doorFor, validPosition, isNearTerminal } from '../src/prototype/map.js';
+import { map, solids, terminalFor, terminalRoute, doorFor, validPosition, isNearTerminal } from '../src/prototype/map.js';
 import { wiringRecords, recordById, createWiringRound } from '../src/prototype/minigames/wiring.js';
 import { createRepairRound, repairAnswer } from '../src/prototype/minigames/repair.js';
 import { createMissionRound } from '../src/prototype/minigames/missionTypes.js';
@@ -162,6 +162,34 @@ test('sabotage reaches offline enemies through their stored profile', () => {
   assert.equal(room.profiles.get(token).game.sabotages.length, 1);
   room.join('back', target.name, token, 12);
   assert.equal(room.state('back', 12).sabotages[0].era, '1930');
+});
+// A raid with student A standing at `from`, and what the server answers to their next positions.
+function walker(from, now = 1000) {
+  const room = setup(); room.sessions.get('a').profile.raidRights = 1; room.command('a', { type: 'raid' }, now);
+  Object.assign(room.sessions.get('a'), { player: { ...from, direction: 'down', moving: false }, lastMove: now });
+  return (x, y, at) => !data(room.command('a', { type: 'move', x, y, direction: 'down', moving: true }, now + at), 'correction');
+}
+test('live raid: whoever turns a corner is not sent back, but nobody gets through a wall', () => {
+  // Down along the hall side of a wall and in at the door: the straight line between the two positions cuts the corner.
+  const door = doorFor('1930'), hall = door.x + door.width + 7, edge = door.y - 5;
+  assert.equal(validPosition((hall + hall - 7) / 2, edge - 2), false, 'the corner is in the way');
+  assert.ok(walker({ x: hall, y: edge - 5 })(hall - 7, edge + 2, 100), 'round the corner');
+  assert.ok(walker({ x: hall - 7, y: edge + 2 })(hall, edge - 5, 100), 'and back');
+  const other = door.x - 7;
+  assert.ok(validPosition(hall, door.y - 30) && validPosition(other, door.y - 30));
+  assert.equal(walker({ x: hall, y: door.y - 30 })(other, door.y - 30, 1000), false, 'the other side of the wall');
+});
+test('live raid: a late position counts for the time it was late, and no more', () => {
+  const { x, y } = map.entry, step = 13;
+  const move = walker({ x, y });
+  assert.ok(move(x, y - step, 200), 'held up on the way'); assert.ok(move(x, y - 2 * step, 203), 'and the next one right behind it');
+  assert.equal(move(x, y - 8 * step, 210), false, 'too far for that');
+  const run = walker({ x, y }); let far = 0;
+  for (let i = 1; i <= 20; i++) if (run(x, y - far - 20, i * 100)) far += 20;
+  assert.ok(far <= 330, `${far} in two seconds: nobody runs faster than the walk for long`);
+});
+test('map: no two pieces of a wall leave a seam that a figure could be caught on', () => {
+  for (const a of solids) for (const b of solids) assert.ok(a === b || a.x !== b.x || a.width !== b.width || a.y + a.height !== b.y, JSON.stringify([a, b]));
 });
 test('live raid: positions relayed only between the pair, shock range/cooldown/stun/limit, steal, end', () => {
   const room = setup();
