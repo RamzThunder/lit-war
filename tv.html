@@ -28,13 +28,14 @@
         <h1 id="lobby-logo" class="title flat" aria-label="2030 현대문학사 데이터 점령전"></h1>
         <span class="lobby-clock clock-now"></span>
         <div class="lobby-door">
+          <h2 id="lobby-reveal" class="lobby-reveal" hidden>진영<br>공개</h2>
           <div class="qr" id="lobby-qr"></div>
           <p class="lobby-how">QR 스캔 또는 주소 입력</p>
           <p id="lobby-address"><b id="lobby-host"></b><span id="lobby-code"></span></p>
           <div class="lobby-state" id="lobby-state" role="status"><b id="lobby-title"></b><span id="lobby-foot"></span></div>
         </div>
-        <div class="team blue"><h2><span class="team-name" data-team="blue"></span><b><span id="count-blue">0</span>명</b></h2><div class="names" id="names-blue"></div></div>
-        <div class="team red"><h2><span class="team-name" data-team="red"></span><b><span id="count-red">0</span>명</b></h2><div class="names" id="names-red"></div></div>
+        <div class="team blue"><h2><span class="team-name" data-team="blue"></span><span class="team-secret">입장한 학생</span><b><span id="count-blue">0</span>명</b></h2><div class="names" id="names-blue"></div></div>
+        <div class="team red"><h2><span class="team-name" data-team="red"></span><span class="team-secret">진영 공개 전</span><b><span id="count-red">0</span>명</b></h2><div class="names" id="names-red"></div></div>
       </section>
 
       <!-- 진행 중 · 멈춤 -->

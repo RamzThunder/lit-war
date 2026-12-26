@@ -91,22 +91,29 @@ function renderJoin() {
   $('#lobby-qr').innerHTML = svg; $('#board-qr').innerHTML = svg;
   $('#lobby-code').textContent = view.room; $('#board-code').textContent = view.room;
   $('#lobby-host').textContent = host; $('#board-host').textContent = host;
-  shrink($('#lobby-address'), 112, 980);
+  shrink($('#lobby-address'), $('#lobby').classList.contains('reveal') ? 62 : 112, $('#lobby').classList.contains('reveal') ? 700 : 980);
   for (const el of document.querySelectorAll('.sector')) el.textContent = view.room;
 }
 
 // ---- lobby / opening ---------------------------------------------------------------------
+let wide = false, wasSecret = null;
 function renderLobby() {
   const opening = view.lesson?.phase === 'opening' ? view.lesson.opening : null;
-  const here = view.roster.filter(p => p.online).length, all = view.names?.length, ready = Boolean(opening?.ready);
-  $('#lobby-title').textContent = opening ? (ready ? '전원 준비 완료' : '영상 · 튜토리얼') : '입장 대기';
-  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : view.lesson?.prologue ? `${here}${all ? ` / ${all}` : ''}명 입장 · 곧 진영별 영상 시작` : all && here >= all ? `${here} / ${all}명 입장 · 곧 오프닝 시작` : `${here}${all ? ` / ${all}` : ''}명 입장 · 입장 마감 후 오프닝 시작`;
+  // Before the students' own films nobody knows a side: one list, in the order of the names, over both places. (The order
+  // of arrival would give it away: the server fills the sides in turn.)
+  const secret = view.lesson?.phase === 'lobby', reveal = Boolean(opening || view.lesson?.prologue);
+  const here = view.roster.filter(p => p.online).length, all = view.names?.length, ready = Boolean(opening?.ready), came = `${here}${all ? ` / ${all}` : ''}명 입장`;
+  $('#lobby-title').textContent = opening ? (ready ? '전원 준비 완료' : '영상 · 튜토리얼') : reveal ? '학생 화면 주목' : '입장 대기';
+  $('#lobby-foot').textContent = opening ? (ready ? '곧 게임 시작' : `준비 완료 ${opening.done} / ${opening.total}명`) : reveal ? `${came} · 곧 공개` : all && here >= all ? `${came} · 곧 오프닝 시작` : `${came} · 입장 마감 후 오프닝 시작`;
+  $('#lobby').classList.toggle('secret', secret); $('#lobby').classList.toggle('reveal', reveal); $('#lobby-reveal').hidden = !reveal;
+  if (reveal !== wide) { wide = reveal; renderJoin(); }
   $('#lobby-state').classList.toggle('ready', ready);
   $('#lobby-state').style.setProperty('--done', opening?.total && !ready ? `${opening.done / opening.total * 100}%` : '0%');
-  const names = new Set();
+  if (secret !== wasSecret) { wasSecret = secret; if (!secret && knownNames) knownNames = new Set(); } // Everybody arrives at the own side.
+  const names = new Set(), sorted = [...view.roster].sort((a, b) => a.name.localeCompare(b.name, 'ko')), half = Math.ceil(sorted.length / 2);
   for (const team of ['blue', 'red']) {
-    const list = view.roster.filter(p => p.team === team).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    $(`#count-${team}`).textContent = list.filter(p => p.online).length;
+    const list = secret ? (team === 'blue' ? sorted.slice(0, half) : sorted.slice(half)) : sorted.filter(p => p.team === team);
+    $(`#count-${team}`).textContent = secret ? here : list.filter(p => p.online).length;
     const place = $(`#names-${team}`);
     place.replaceChildren(...list.map(p => {
       names.add(p.name);

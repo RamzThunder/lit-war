@@ -1,5 +1,6 @@
 import './cutnote.css';
 import './cutin.css';
+import { FACES } from './faces.js';
 import blueAttack from './cutins/guardian-attack.webp';
 import blueHit from './cutins/guardian-hit.webp';
 import blueWin from './cutins/guardian-win.webp';
@@ -25,6 +26,7 @@ const PICTURES = {
 export const pictureOf = (team, face) => PICTURES[team]?.[face];
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
 const GATHER_MS = 80;
+const FACE = .42; // The size of every face, as a part of the height of the scene (before --zoom).
 
 // Where there is no room for all of it, the name is shortened and the era stays: '가나의 1930년대' → '가나', '의 1930년대'.
 const parts = sub => { const at = sub.search(/(의| ·) \d{4}년대$/); return at < 0 ? [sub, ''] : [sub.slice(0, at), sub.slice(at)]; };
@@ -54,7 +56,9 @@ export function createCutIn(host, { ms = 1250, allowed = () => true, missed = ()
     root.className = `cutin ${cut.team} ${cut.face === 'hit' ? 'hit' : 'attack'}`; // Which way it comes in.
     root.dataset.face = cut.face;
     const picture = image(cut);
-    if (picture.naturalWidth) root.style.setProperty('--w', (picture.naturalWidth / picture.naturalHeight).toFixed(3));
+    const [size, crown] = FACES[`cut/${cut.team === 'red' ? 'luddite' : 'guardian'}-${cut.face}`], fit = FACE / size;
+    root.style.setProperty('--fit', fit.toFixed(3)); root.style.setProperty('--crown', crown);
+    if (picture.naturalWidth) root.style.setProperty('--w', (picture.naturalWidth / picture.naturalHeight * fit).toFixed(3));
     face.replaceChildren(picture); line.textContent = cut.line; tag.textContent = cut.tag;
     [who.textContent, era.textContent] = parts(cut.sub);
     root.hidden = false; void root.offsetWidth; root.classList.add('on');

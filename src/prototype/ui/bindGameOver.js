@@ -2,6 +2,7 @@ import './opening.css';
 import './ending.css';
 import { iconNode } from '../../shared/icons.js';
 import { TEAM_INFO, teamName, teamShort } from '../teams.js';
+import { fitFace } from '../../shared/faces.js';
 import guardianWait from '../../shared/endings/guardian-wait.webp';
 import guardianDraw from '../../shared/endings/guardian-draw.webp';
 import guardianWon from '../../shared/endings/guardian-win.webp';
@@ -28,10 +29,10 @@ const el = (tag, className, ...inside) => {
   node.append(...inside.filter(part => part != null));
   return node;
 };
-const figure = src => el('div', 'over-figure', Object.assign(el('img', 'film-who'), { src, alt: '' }));
+const figure = (team, how) => el('div', 'over-figure', fitFace(Object.assign(el('img', 'film-who'), { src: how === 'wait' ? FACING[team] : WHO[team][how], alt: '' }), `end/${team === 'red' ? 'luddite' : 'guardian'}-${how}`));
 
 function waiting() {
-  const half = team => el('div', `over-half ${team}`, el('div', 'over-band', el('div', 'film-mark')), figure(FACING[team]));
+  const half = team => el('div', `over-half ${team}`, el('div', 'over-band', el('div', 'film-mark')), figure(team, 'wait'));
   return el('div', 'over-wait', el('div', 'film-hall'), half('blue'), half('red'),
     el('div', 'over-call', el('p', 'film-tag', '게임 종료'), el('h2', '', '교실 TV 주목'), el('p', 'over-sub', '최종 결과는 TV에서 공개')));
 }
@@ -47,7 +48,7 @@ function card({ winner, teams }, mine, team) {
   })));
   if (mine) words.append(el('dl', 'over-stats', ...statsOf(mine).map(([label, value, unit]) => el('div', '', el('dt', '', label), el('dd', '', el('b', '', value), unit)))));
   words.append(el('p', 'over-tv', el('b', '', 'TV'), '전체 결과와 수상자 공개'));
-  const box = el('div', `over-card ${team}`, el('div', 'film-hall'), el('div', 'film-side', el('div', 'film-mark'), figure(WHO[team][verdict])), words);
+  const box = el('div', `over-card ${team}`, el('div', 'film-hall'), el('div', 'film-side', el('div', 'film-mark'), figure(team, verdict)), words);
   box.dataset.verdict = verdict;
   return box;
 }

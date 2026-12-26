@@ -17,7 +17,8 @@ const phrase = (team, gap, gain, { steps = PHRASE[team], at = 0 } = {}) => steps
 
 export const CUES = {
   // ---- before the game
-  join: { step: .5, score: ({ team, count }) => [['pluck', (count % 4) + (team === 'blue' ? 4 : 0), 0, .22, PAN[team]]] },
+  // The same for everybody: which side somebody is on is still a secret.
+  join: { step: .5, score: ({ count }) => [['pluck', (count % 4) + (count % 2 ? 0 : 4), 0, .22, 0]] },
   ready: { step: 1, score: () => run([0, 2, 4, 5, 6], .5, .26) },
   // ---- the course of the game
   start: { step: 4, swell: 1.2, score: () => [['swell', 1.2, 0, .4, 0], ['boom', -8, 0, .5, 0], ...chord([0, 2, 4, 6], .24)] },

@@ -1,14 +1,15 @@
 /* The team's opening film (bindOpening.js) plays on a screen that hangs in the hall of the archive.
-   data-show says what is seen. The student's own side in front of the hall, with: lobby (who has come in so far), tv
-   (look at the classroom TV), card (only the name), load, click,
-   error, wait. film: the side goes, the screen lights up and the view moves into it. back: out of it again, and the
+   data-show says what is seen. Both sides in the dark, as nobody knows the own one yet, and between them: lobby (who has
+   come in so far), tv (look at the classroom TV). They give way to the student's own side in front of the hall, with: card
+   (only the name; data-told: the student learns it now), load, click, error, wait. film: the side goes, the screen lights up and the view moves into it. back: out of it again, and the
    screen goes dark. '': the hall alone (the tutorial lies over it).
    --u is a hundredth of the height, or less where the window is narrow. */
 /* The end of the game (ending.css) takes the side, the hall and the tag from here. */
 .opening,.over{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--gold:#ffd46b;--u:min(1dvh,.6dvw)}
 .opening{position:fixed;inset:0;z-index:50;overflow:hidden;color:#fff;background:#05080b;font-family:var(--plain);transition:opacity .35s}
-.opening.blue,.over .blue{--lit:#5db0ff;--deep:#12386b;--own:var(--mark-blue);--band:linear-gradient(200deg,#2f86e4,#174a8c 55%,#0d2a50)}
-.opening.red,.over .red{--lit:#ff7a63;--deep:#4a120b;--own:var(--mark-red);--band:linear-gradient(200deg,#d8452f,#87200f 55%,#3d0e08)}
+.opening{--lit:#8ff6ff;--deep:#0d3a45}
+.opening.blue,.film-half.blue,.over .blue{--lit:#5db0ff;--deep:#12386b;--own:var(--mark-blue);--band:linear-gradient(200deg,#2f86e4,#174a8c 55%,#0d2a50)}
+.opening.red,.film-half.red,.over .red{--lit:#ff7a63;--deep:#4a120b;--own:var(--mark-red);--band:linear-gradient(200deg,#d8452f,#87200f 55%,#3d0e08)}
 .opening.gone{opacity:0;pointer-events:none}
 
 /* The hall and its screen. --part: how much of the window the screen takes; the view goes in by 1/--part, so that the
@@ -56,8 +57,32 @@
 .film-side::before{background:#fff;translate:calc(.7*var(--u))}
 .film-side::after{background:var(--band)}
 .film-mark{position:absolute;z-index:1;left:4%;top:5%;width:calc(64*var(--u));height:calc(64*var(--u));background:#fff;opacity:.13;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
-.film-who{position:absolute;z-index:1;left:10%;bottom:0;height:min(95%,60vw);max-width:none;filter:drop-shadow(0 0 calc(2.6*var(--u)) #0009);animation:film-who .5s cubic-bezier(.2,.8,.3,1)}
-.red .film-who{left:2%;height:min(90%,55vw)} /* by the width too: clear of the words on a 4:3 screen */
+/* --size is that of the face and --head where the head begins, both as parts of --room, the height there is for the figure;
+   --face-part and --crown are measured in its picture (shared/faces.js). A picture too short for this stands on the edge. */
+.film-who{--size:.4;--head:.15;--room:min(100dvh,60vw);--tall:calc(var(--size)/var(--face-part,.4)*var(--room));position:absolute;z-index:1;left:10%;bottom:min(0px,(1 - var(--head))*var(--room) - (1 - var(--crown,.06))*var(--tall));height:var(--tall);max-width:none;filter:drop-shadow(0 0 calc(2.6*var(--u)) #0009);animation:film-who .5s cubic-bezier(.2,.8,.3,1)}
+.red .film-side .film-who{left:-3%} /* by the width too: clear of the words on a 4:3 screen */
+
+/* Nobody knows the own side: two sheets with a dark figure each, that open like a door. */
+.film-half{position:absolute;inset:0 auto 0 0;width:35%;transition:transform .55s cubic-bezier(.5,0,.2,1),visibility 0s;animation:film-half .5s cubic-bezier(.2,.8,.3,1)}.film-half.red{inset:0 0 0 auto;animation-name:film-half-red}
+.film-half::before,.film-sheet{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}.film-half.red::before,.film-half.red .film-sheet{clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}
+.film-half::before{content:'';background:#fff;translate:calc(.7*var(--u))}.film-half.red::before{translate:calc(-.7*var(--u))}
+.film-sheet{background:var(--band)}
+.film-half .film-who{--size:.44;--head:.17;left:calc(-.12*var(--room));filter:brightness(0) drop-shadow(0 0 calc(1.6*var(--u)) var(--lit));animation:none}
+.film-half.red .film-who{left:auto;right:calc(-.15*var(--room))}.film-half.red .film-mark{left:auto;right:4%}
+.opening:not([data-show=lobby],[data-show=tv]) .film-half{transform:translateX(-112%);visibility:hidden;transition-delay:0s,.6s}.opening:not([data-show=lobby],[data-show=tv]) .film-half.red{transform:translateX(112%)}
+.opening:is([data-show=lobby],[data-show=tv]){
+  & .film-side{transform:translateX(-115%);visibility:hidden;transition-delay:0s}
+  & .film-words{left:50%;right:auto;top:46%;translate:-50% -50%;width:33%;max-width:none;justify-items:center}
+  & .film-words h2{font-size:max(36px,calc(10.4*var(--u)));transform-origin:50% 50%}
+  & .film-tip{left:46%;right:auto;translate:-50%;width:max-content;max-width:35%} /* the gap leans to the left */
+}
+/* The student learns it now: the door opens, then the side comes in and the name slams down. */
+.opening[data-told][data-show=card]{
+  & .film-side{transition-delay:.3s}& .film-tip{animation:film-in .4s .9s backwards}
+  & .film-tag{animation:film-in .25s .55s backwards}& h2{animation:film-told .34s .75s cubic-bezier(.2,.8,.3,1) backwards}
+}
+@keyframes film-in{from{opacity:0}}@keyframes film-told{from{opacity:0;transform:scale(1.7)}}
+@keyframes film-half{from{transform:translateX(-40%)}}@keyframes film-half-red{from{transform:translateX(40%)}}
 @keyframes film-side{from{transform:translateX(-30%)}}@keyframes film-who{from{transform:translateX(-12%);opacity:0}}
 
 .film-words{position:absolute;left:51%;right:5%;top:47%;translate:0 -50%;display:grid;justify-items:start;max-width:calc(78*var(--u))}
@@ -96,8 +121,19 @@
   .film-side{inset:0 0 auto;width:auto;height:54%;animation-name:film-side-up}.film-side::before,.film-side::after{clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}.film-side::before{translate:0 5px}
   @keyframes film-side-up{from{transform:translateY(-30%)}}
   .film-mark{left:50%;top:6%;translate:-50%;width:min(80%,44dvh);height:88%}
-  .film-who,.red .film-who{left:50%;height:93%;translate:-50%;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
-  .red .film-who{height:88%}
+  .film-half,.film-half.red{width:auto;height:29%}.film-half{inset:0 0 auto}.film-half.red{inset:auto 0 0}
+  .film-half::before,.film-sheet{clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}.film-half.red::before,.film-half.red .film-sheet{clip-path:polygon(0 16%,100% 0,100% 100%,0 100%)}
+  .film-half::before{translate:0 5px}.film-half.red::before{translate:0 -5px}
+  .film-half .film-who,.film-half.red .film-who{--size:.8;--head:.08;--room:29dvh;left:36%;right:auto;translate:-50%}.film-half.red .film-who{--head:.2;left:62%}
+  .film-half .film-mark{left:auto;right:4%;top:6%;translate:none;width:44%}.film-half.red .film-mark{left:4%;right:auto}
+  .opening:not([data-show=lobby],[data-show=tv]) .film-half{transform:translateY(-112%)}.opening:not([data-show=lobby],[data-show=tv]) .film-half.red{transform:translateY(112%)}
+  .opening:is([data-show=lobby],[data-show=tv]){
+    & .film-side{transform:translateY(-110%)}
+    & .film-words{left:24px;right:24px;top:47%;translate:0 -50%;width:auto}& .film-words h2{margin:12px 0 calc(2.6*var(--u));font-size:min(6.4dvh,12.4dvw)}
+    & .film-tip{left:24px;right:24px;bottom:31.5dvh;translate:none;width:auto;max-width:none;justify-content:center}
+  }
+  @keyframes film-half{from{transform:translateY(-40%)}}@keyframes film-half-red{from{transform:translateY(40%)}}
+  .film-side .film-who,.red .film-side .film-who{--size:.4;--head:.13;--room:54dvh;left:50%;translate:-50%;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
   .film-words{left:24px;right:24px;top:55%;translate:none;max-width:none}
   .film-words h2{font-size:min(6.8dvh,13.6dvw);margin:14px 0 calc(3.4*var(--u))}
   #opening-act{width:100%;justify-content:center}.opening:not([data-show=tv]) .film-note{width:100%;text-align:center}
@@ -106,8 +142,8 @@
 }
 /* Nothing moves: the film fades in where it is going to stay, and out again. */
 @media(prefers-reduced-motion:reduce){
-  .film-hall,.film-side,.film-who{animation:none}.opening{transition:none}
-  .opening :is(.film-cam,.film-lid,.film-side,.film-words,.film-tip){transition:opacity .3s,visibility 0s!important}
+  .film-hall,.film-side,.film-who,.film-half,.opening :is(.film-tag,h2,.film-tip){animation:none!important}.opening{transition:none}
+  .opening :is(.film-cam,.film-lid,.film-side,.film-half,.film-words,.film-tip){transition:opacity .3s,visibility 0s!important}
   .opening:is([data-show=film],[data-show=back]){& .film-cam{transform:translateY(calc(50% - var(--y))) scale(calc(1/var(--part)))}& .film-lid{transform:none;opacity:0;transition-delay:.7s!important}& .film-void{opacity:1;transition:none}}
   .opening[data-show=back] .film-lid{opacity:1;transition-delay:.9s!important}
 }

@@ -34,34 +34,29 @@ export function bindSession(state) {
     state.join(room, name);
   });
   const TEAM = { blue: '인류유산 보존관', red: '러다이트' };
-  // The side is given: the name goes over to its figure, then the door opens. Only while the class waits for the start;
-  // whoever comes in later goes straight to the game.
+  // In: the name lights up, then the door opens. Only while the class waits for the start, and without a word of the side,
+  // which the students learn with its film (bindOpening.js); whoever comes in later goes straight to the game.
   const waiting = () => state.lesson?.phase === 'lobby';
   let steps = [];
-  const close = () => { if (dialog.open) dialog.close(); };
-  const enter = team => {
-    const plate = dialog.querySelector('.entry-name'), figure = dialog.querySelector(`.entry-who.${team}`);
-    if (!waiting() || !figure) return close();
-    const from = plate.getBoundingClientRect(), head = figure.getBoundingClientRect(), centre = head.left + head.width / 2 - from.left - from.width / 2;
-    const x = Math.max(8 - from.left, Math.min(dialog.clientWidth - 8 - from.right, centre));
+  const close = () => { if (dialog.open) dialog.close(); }, word = text => { dialog.querySelector('.entry-in').textContent = text; };
+  const enter = () => {
+    if (!waiting()) return close();
     document.activeElement?.blur(); // The keyboard of a phone goes away.
-    dialog.querySelector('.entry-team').textContent = TEAM[team];
-    dialog.classList.add('won', `won-${team}`);
-    plate.style.translate = `calc(-50% + ${x}px) calc(-50% + ${head.top - from.bottom + 4}px)`;
-    steps = [setTimeout(() => dialog.classList.add('go'), 1500), setTimeout(close, 2480)];
+    word('입장 완료'); dialog.classList.add('won');
+    steps = [setTimeout(() => dialog.classList.add('go'), 1100), setTimeout(close, 2080)];
   };
-  const settle = () => { steps.forEach(clearTimeout); steps = []; dialog.classList.remove('won', 'won-blue', 'won-red', 'go'); dialog.querySelector('.entry-name').style.translate = ''; dialog.querySelector('.entry-team').textContent = ''; };
+  const settle = () => { steps.forEach(clearTimeout); steps = []; dialog.classList.remove('won', 'go'); word(''); };
   dialog.addEventListener('close', settle);
   let wasConnected = false, wasRefused = false;
   state.subscribeSession(session => {
     const inside = session.online && Boolean(session.me);
     $('#leave-room').hidden = !inside; $('#join-submit').textContent = inside ? '다시 입장' : '입장';
-    $('#join-side').textContent = inside ? TEAM[session.me.team] : '진영 자동 배정';
+    $('#join-side').textContent = !inside ? '진영 자동 배정' : waiting() ? '진영 공개 전' : TEAM[session.me.team];
     say(session.online ? session.status : '', session.connected || /…$/.test(session.status));
     // Sent out by the teacher, or by a new class list: back to the door, with the reason and the name to correct.
     if (session.refused && !wasRefused && wasConnected) { settle(); if (!dialog.open) open(); nickname.select(); }
     wasRefused = Boolean(session.refused);
-    if (session.connected && !wasConnected && dialog.open) enter(session.me?.team);
+    if (session.connected && !wasConnected && dialog.open) enter();
     else if (steps.length && !(session.connected && waiting())) close();
     wasConnected = session.connected;
   });

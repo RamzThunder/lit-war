@@ -1,9 +1,9 @@
 /* The way into the class (bindSession.js): the hall of the archive, its eight rooms the eight decades. The door shows the
-   code of the room; before it stand the two sides, and between them the student's own name. Once the server has given a
-   side, the name goes over to it, that figure steps into the light and the door opens.
+   code of the room; before it stand the two sides, and between them the student's own name. Once the server has let the
+   student in, the name lights up and the door opens. Which side it is stays a secret until the films (opening.css).
    The painting is 1672 × 941 and covers the window; --p is one dot of it, so that things stand where they are in it.
    The button for closing and the line for errors are those of aim.css.
-   Only what calls out leans (--face): the button and the name of the side. All that is read or typed stands upright (--plain), large
+   Only what calls out leans (--face): the button and the word on the way in. All that is read or typed stands upright (--plain), large
    numbers in a squarer face still (--number; shared/plain.css). */
 #join-room.entry{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--p:calc(max(100dvh,56.28vw)/941);--gold:#ffd46b;--act:var(--gold);
   inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;background:#05080b;font-family:var(--plain)}
@@ -37,7 +37,7 @@
 #join-room .entry-code input:placeholder-shown{font-family:var(--plain);font-size:calc(27*var(--p))}
 .entry-code input::placeholder{letter-spacing:0;color:#a7e9f0;opacity:.75;text-shadow:none}
 /* The name, as over a figure's head in the game */
-#join-room .entry-name{z-index:1;left:calc(835*var(--p));top:calc(var(--name,560)*var(--p));display:flex;align-items:center;gap:calc(9*var(--p));padding:calc(7*var(--p)) calc(20*var(--p)) calc(8*var(--p)) calc(12*var(--p));font-size:max(19px,calc(32*var(--p)));line-height:1.25;white-space:nowrap;background:linear-gradient(90deg,transparent,#05090dc9 12% 88%,transparent);transition:translate .55s cubic-bezier(.2,.8,.2,1)}
+#join-room .entry-name{z-index:1;left:calc(835*var(--p));top:calc(var(--name,560)*var(--p));display:flex;align-items:center;gap:calc(9*var(--p));padding:calc(7*var(--p)) calc(20*var(--p)) calc(8*var(--p)) calc(12*var(--p));font-size:max(19px,calc(32*var(--p)));line-height:1.25;white-space:nowrap;background:linear-gradient(90deg,transparent,#05090dc9 12% 88%,transparent)}
 #join-room .entry-name.long{font-size:max(16px,calc(25*var(--p)))}
 .entry-name::after{content:'';position:absolute;left:12%;right:12%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 15% 85%,transparent);opacity:.55}
 .entry-name:focus-within::after{opacity:1;height:3px}
@@ -63,21 +63,17 @@
 .entry-rules{display:flex;gap:0;margin:0;padding:0;list-style:none;font-size:max(12px,1.85vh);font-weight:700;white-space:nowrap;color:#a9bac4}
 .entry-rules li+li::before{content:'·';margin:0 .45em}
 
-/* The side is given: its name beside the figure, or below it on upright screens */
-.entry-team{position:absolute;left:0;right:0;bottom:13vh;margin:0;text-align:center;font:800 min(12vh,13vw)/1 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;rotate:-1.7deg;text-shadow:0 3px 10px #000;opacity:0;pointer-events:none}
+/* In: a word for it before both figures */
+.entry-in{position:absolute;left:0;right:0;bottom:13vh;margin:0;text-align:center;font:800 min(12vh,13vw)/1 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;rotate:-1.7deg;text-shadow:0 3px 10px #000;opacity:0;pointer-events:none}
 .entry-flood{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 42%,#e4fdff,#56cfdd 40%,#0a3b45)}
 .entry.won{pointer-events:none}
 .entry.won :is(.title,.entry-foot,.aim-close){opacity:0;transition:opacity .25s}
-.won-blue .entry-team{left:calc(50% - 52*var(--p));text-align:left}.won-red .entry-team{right:calc(50% - 60*var(--p));text-align:right}
-.entry.won-blue{--own:var(--mark-blue);--side:#1767c4;--lit:#5db0ff}.entry.won-red{--own:var(--mark-red);--side:#c23422;--lit:#ff7a63}
-.entry.won-blue .entry-who.blue,.entry.won-red .entry-who.red{filter:brightness(2.5) saturate(1.15) drop-shadow(0 0 14px #fff6);scale:1.06}
-.entry.won-blue .entry-who.red,.entry.won-red .entry-who.blue{opacity:.12}
-#join-room.won .entry-name{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--side) 90%,transparent) 12% 88%,transparent)}.entry.won .entry-name::after{opacity:0}
-.entry.won .entry-name i{background:var(--lit)}.entry.won .entry-name i::before{content:'';width:.86em;height:.86em;background:#fff;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
-.entry.won .entry-team{opacity:1;color:#fff;animation:entry-team .3s cubic-bezier(.2,.8,.3,1) .25s backwards}
-@keyframes entry-team{from{transform:scale(1.9);opacity:0}}
+.entry.won .entry-who{filter:brightness(1.7) drop-shadow(0 0 14px #8ff6ff66)}
+#join-room.won .entry-name{background:linear-gradient(90deg,transparent,#176a7ae6 12% 88%,transparent)}.entry.won .entry-name::after{opacity:0}
+.entry.won .entry-in{opacity:1;color:#fff;animation:entry-in .3s cubic-bezier(.2,.8,.3,1) .25s backwards}
+@keyframes entry-in{from{transform:scale(1.9);opacity:0}}
 .entry.go{opacity:0;transition:opacity .35s .6s}.entry.go .entry-stage{transform:scale(3.2);transition:transform .7s cubic-bezier(.6,0,.9,.4)}
-.entry.go .entry-flood{opacity:1;transition:opacity .5s .12s}.entry.go :is(.entry-name,.entry-code,.entry-team){opacity:0;transition:opacity .2s}
+.entry.go .entry-flood{opacity:1;transition:opacity .5s .12s}.entry.go :is(.entry-name,.entry-code,.entry-in){opacity:0;transition:opacity .2s}
 
 /* Upright screens: the title in three lines, and the figures close together */
 @media(orientation:portrait){
@@ -85,7 +81,7 @@
   #join-room.entry{--door:400;--name:534}.entry-who{--s:.72;--y:590}.entry-who.blue{--x:741}.entry-who.red{--x:937}
   .entry-foot{bottom:5vh}.entry-rules li:last-child{display:none}
   #join-room #leave-room:not([hidden])+#join-submit{min-width:0}#join-room #leave-room{padding:0 22px;white-space:nowrap}
-  .entry .entry-team{left:0;right:0;bottom:7vh;text-align:center}
+  .entry .entry-in{bottom:7vh}
 }
 /* Phones on their side */
 @media(max-height:480px){
@@ -99,4 +95,4 @@
 /* On wide screens the way out sits in the dark corner, clear of the sign of 1980 */
 @media(orientation:landscape){#join-room.entry .aim-close{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}}
 @media(min-width:1700px) and (min-height:900px){.entry .aim-close{zoom:1.3}}
-@media(prefers-reduced-motion:reduce){.entry[open],.entry[open] :is(.entry-hall,.entry-hall i),.entry.won .entry-team{animation:none}.entry :is(.entry-who,.entry-name),.entry.go .entry-stage{transition:none!important}.entry.go .entry-stage{transform:none}}
+@media(prefers-reduced-motion:reduce){.entry[open],.entry[open] :is(.entry-hall,.entry-hall i),.entry.won .entry-in{animation:none}.entry .entry-who,.entry.go .entry-stage{transition:none!important}.entry.go .entry-stage{transform:none}}

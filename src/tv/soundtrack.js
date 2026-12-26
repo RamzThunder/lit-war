@@ -52,7 +52,7 @@ export function createSoundtrack(room, sound, { now = () => performance.now() } 
     roster() {
       const fresh = online().filter(student => !names.has(student.name));
       for (const student of fresh) names.add(student.name);
-      if (scene() === 'lobby') for (const { team } of fresh.slice(0, MAX_JOINS)) sound.cue('join', { team, count: joined++ });
+      if (scene() === 'lobby') for (let i = 0; i < Math.min(fresh.length, MAX_JOINS); i++) sound.cue('join', { count: joined++ });
     },
     // Baits and cleansings show as 🧪 marks on the scoreboard.
     contam() {

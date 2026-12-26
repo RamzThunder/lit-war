@@ -177,7 +177,7 @@ test('soundtrack: a lesson from the lobby to the last second', t => {
   assert.deepEqual(since(), ['♪lobby/lobby']);
   const student = (name, team) => ({ name, team, online: true });
   receive({ type: 'roster', roster: [student('가', 'blue')] }); receive({ type: 'roster', roster: [student('가', 'blue'), student('나', 'red')] });
-  assert.deepEqual(since(), ['join:blue', 'join:red']);
+  assert.deepEqual(since(), ['join', 'join'], 'the same for both: nobody is to hear a side before it is told');
   lesson({ phase: 'opening', left: null, opening: { ready: false, total: 2 } });
   receive({ type: 'roster', roster: [student('가', 'blue'), student('나', 'red'), student('다', 'blue')] });
   assert.deepEqual(since(), ['♪lobby/silent'], 'students are watching their films');

@@ -441,7 +441,7 @@ $('#prologue').addEventListener('click', async () => {
 });
 $('#opening').addEventListener('click', async () => {
   const again = view.lesson?.phase === 'opening', cut = view.lesson?.prologue?.on ? '교실 TV의 공통 오프닝은 중단\n' : '';
-  if (!await ask(again ? '진영별 영상 다시' : '진영별 영상', `${cut}모든 학생 화면에서 ${again ? '처음부터 다시 재생' : '자기 진영 영상과 튜토리얼 시작'}`, '재생')) return;
+  if (!await ask(again ? '진영별 영상 다시' : '진영별 영상', `${cut}모든 학생 화면에서 ${again ? '처음부터 다시 재생' : '진영 공개 뒤 자기 진영 영상과 튜토리얼 시작'}`, '재생')) return;
   if (!tell({ type: 'opening' })) return;
   $('#opening').disabled = true; label('#opening', '보내는 중…');
 });

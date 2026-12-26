@@ -12,8 +12,8 @@
 .over-half.red::before,.over-half.red .over-band{clip-path:polygon(28% 0,100% 0,100% 100%,0 100%)}.over-half.red::before{translate:calc(-.7*var(--u))}
 .over-band{background:var(--band)}
 .over-figure{position:absolute;z-index:1;inset:0}
-.over .film-who,.over .red .film-who{left:44%;bottom:0;height:96%;translate:-50%;-webkit-mask:none;mask:none}
-.over .over-half .film-who{left:43%;height:min(94%,62vw);animation:none}.over .over-half.red .film-who{left:57%;height:min(90%,58vw)}
+.over .film-who,.over .red .film-who{--size:.248;--head:.08;--room:100dvh;left:44%;translate:-50%;-webkit-mask:none;mask:none}
+.over .over-half .film-who{--size:.26;--head:.16;--room:min(100dvh,64vw);left:43%;animation:none}.over .over-half.red .film-who{left:57%}
 .over-half.red .film-mark{left:auto;right:4%}
 @keyframes over-blue{from{transform:translateX(-40%)}}@keyframes over-red{from{transform:translateX(40%)}}
 .over-call{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center;text-align:center;animation:over-call .35s .3s cubic-bezier(.2,.8,.3,1) backwards}
@@ -47,8 +47,8 @@
   .over-half::before{translate:0 5px}.over-half.red::before{translate:0 -5px}
   /* Only the upper part: the slanted edge of the band cuts the figure as well, the lower one ends with the screen. */
   .over-half.blue .over-figure{clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}.over-card .over-figure{clip-path:polygon(0 0,100% 0,100% 86%,0 100%)}
-  .over .film-who,.over .red .film-who{left:50%;top:3%;bottom:auto;height:160%}
-  .over .over-half .film-who{left:36%;top:4%;height:158%}.over .over-half.red .film-who{left:66%;top:9%;height:155%}
+  .over .film-who,.over .red .film-who{--size:.41;--head:.12;--room:39dvh;left:50%}
+  .over .over-half .film-who{--size:.41;--head:.12;--room:37dvh;left:36%}.over .over-half.red .film-who{--head:.2;left:66%}
   .over-half .film-mark{left:auto;right:4%;translate:none;width:46%}.over-half.red .film-mark{left:4%;right:auto}
   @keyframes over-blue{from{transform:translateY(-40%)}}@keyframes over-red{from{transform:translateY(40%)}}
   .over-call{top:50%;width:90%}

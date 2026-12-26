@@ -1,20 +1,24 @@
 import './opening.css';
 import { teamName } from '../teams.js';
 import { tipsFor } from './tips.js';
+import { fitFace } from '../../shared/faces.js';
 import guardian from '../../shared/cutins/guardian-attack.webp';
 import guardianDone from '../../shared/cutins/guardian-win.webp';
 import luddite from '../../shared/cutins/luddite-attack.webp';
 import ludditeDone from '../../shared/cutins/luddite-win.webp';
 // The screen before the game. Whoever comes in waits here with the rest of the class; while the classroom TV plays the
-// film for everybody it only points there.
+// film for everybody it only points there. Nobody knows the own side yet: both stand there in the dark. The film of the
+// side begins with telling it.
 // Then the team opening video. When the teacher starts the opening, every student plays their own
 // team's film full screen; when it ends the server is told, and the student waits until the
 // teacher starts the game. The lesson timer does not run during this phase.
 // The film is downloaded in the background as soon as the student is in a room, so the
 // opening usually starts instantly; otherwise a progress bar shows the download.
-const WHO = { blue: [guardian, guardianDone], red: [luddite, ludditeDone] };  // Before the film, and when all is done.
+const WHO = { blue: [[guardian, 'cut/guardian-attack'], [guardianDone, 'cut/guardian-win']], red: [[luddite, 'cut/luddite-attack'], [ludditeDone, 'cut/luddite-win']] };  // Before the film, and when all is done.
 const TIP_MS = 7000;
-const CARD_MS = 1500;                    // The side with its name stands this long at least before the film.
+const CARD_MS = 1500;                    // The side with its name stands this long at least before the film,
+const TOLD_MS = 3200;                    // longer when the student learns it now,
+const START_MS = 2600;                   // and this long when the game begins without any film.
 const BACK_S = { blue: 2.4, red: 1.8 };  // So long before its end the view leaves the film: the guardians' ends in white.
 const BACK_MS = 2200;                    // The way out with a moment of the dark screen; then the tutorial.
 const MIRROR_MS = 80;                    // How often the floor shows a new picture of the lit screen.
@@ -58,10 +62,10 @@ function download(file) {
 
 export function bindOpening(state, tutorial) {
   const $ = selector => document.querySelector(selector);
-  const root = $('#opening'), video = $('#opening-video'), act = $('#opening-act'), note = $('.film-note'), tip = $('.film-tip span'), floor = $('.film-floor');
+  const root = $('#opening'), figure = root.querySelector('.film-side .film-who'), video = $('#opening-video'), act = $('#opening-act'), note = $('.film-note'), tip = $('.film-tip span'), floor = $('.film-floor');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let source = '', job = null, reported = '', tutorialId = null, team = null;
-  let learning = false, on = false, leaving = 0, tipTimer = 0, cardTimer = 0, mirror = 0, since = 0, tipAt = Math.floor(Math.random() * 9);
+  let learning = false, on = false, told = false, leaving = 0, telling = 0, tipTimer = 0, cardTimer = 0, mirror = 0, since = 0, tipAt = Math.floor(Math.random() * 9);
   // Tell the teacher what this student is doing (loading %, waiting for a click, watching).
   const report = (status, pct) => {
     const key = `${status}:${pct ?? ''}`;
@@ -70,7 +74,9 @@ export function bindOpening(state, tutorial) {
   };
   // ---- what is seen (opening.css): lobby, tv; card, load, click, error, wait; film, back; '' under the tutorial ----
   const TAG = { tv: '공통 오프닝', card: '오프닝 영상', load: '오프닝 영상', click: '오프닝 영상', error: '영상 재생 불가' };
-  const inside = what => what === 'film' || what === 'back';
+  const inside = what => what === 'film' || what === 'back', secret = what => what === 'lobby' || what === 'tv';
+  const picture = (node, [src, name]) => { node.src = src; fitFace(node, name); };
+  for (const half of ['blue', 'red']) picture(root.querySelector(`.film-half.${half} .film-who`), WHO[half][0]);
   function show(what) {
     const shown = root.dataset.show;
     if (shown === what) return;
@@ -79,11 +85,12 @@ export function bindOpening(state, tutorial) {
     clearInterval(mirror);
     if (inside(what) && !still.matches) { mirror = setInterval(reflect, MIRROR_MS); setTimeout(() => { if (root.dataset.show === what) clearInterval(mirror); }, 3000); }
     if (inside(what) || !what) return;
-    const done = what === 'wait';
-    $('.film-tag').textContent = TAG[what] ?? teamName(team);
-    $('.film-words h2').textContent = { lobby: '입장 완료', tv: '교실 TV 주목', wait: '준비 완료' }[what] ?? teamName(team);
+    if (what === 'card') root.toggleAttribute('data-told', !told);
+    if (!shown || what === 'card' || secret(what) !== secret(shown)) nextTip();
+    $('.film-tag').textContent = what === 'card' && !told ? '진영 공개' : TAG[what] ?? teamName(team);
+    $('.film-words h2').textContent = { tv: '교실 TV 주목', wait: '준비 완료' }[what] ?? teamName(team);
     if (what === 'tv') note.textContent = 'TV에서 영상 재생 중';
-    $('.film-who').src = WHO[team][done ? 1 : 0];
+    if (!secret(what)) picture(figure, WHO[team][what === 'wait' ? 1 : 0]);
     if (what === 'click') { act.textContent = '영상 보기'; tellLength(); }
     if (what === 'error') { act.textContent = '건너뛰기'; note.textContent = '조작 연습으로 바로 이동'; }
     if (what === 'click' || what === 'error') act.focus({ preventScroll: true });
@@ -95,29 +102,29 @@ export function bindOpening(state, tutorial) {
     if (root.dataset.show === 'click') note.textContent = `소리 포함${length}`;
   }
   function nextTip() {
-    const tips = tipsFor(team); tip.textContent = tips[tipAt++ % tips.length];
+    const tips = tipsFor(secret(root.dataset.show) ? null : team); tip.textContent = tips[tipAt++ % tips.length];
     tip.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
   }
   function enter() {
     clearTimeout(leaving); leaving = 0; root.classList.remove('gone');
     if (on) return;
-    on = true; root.hidden = false; nextTip(); tipTimer = setInterval(nextTip, TIP_MS);
+    on = true; root.hidden = false; tipTimer = setInterval(nextTip, TIP_MS);
   }
   // The game comes in under it.
   function leave() {
     if (!on) return;
-    on = false; clearInterval(tipTimer); clearTimeout(cardTimer);
+    on = false; clearInterval(tipTimer); clearTimeout(cardTimer); clearTimeout(telling); telling = 0;
     const gone = () => { leaving = 0; root.hidden = true; root.classList.remove('gone'); show(''); };
     if (still.matches) gone(); else { root.classList.add('gone'); leaving = setTimeout(gone, 350); }
   }
   function showClass({ done = 0, total = 0, ready = false } = {}) {
     count(done, total, '명 준비', ready, ready ? '곧 게임 시작' : '전원 준비 후 게임 시작');
   }
-  // Only a class list says how many are still to come.
+  // Only a class list says how many are still to come. After the film for everybody the sides are next.
   function showEntry({ seats = 0, prologue }) {
     const here = state.players.size, all = seats > 0 && here >= seats;
-    $('.film-tag').textContent = `${teamName(team)} · ${state.name}`;
-    count(here, seats, '명 입장', all, prologue ? '곧 영상 시작' : all ? '전원 입장' : '시작 대기');
+    $('.film-tag').textContent = state.name; $('.film-words h2').textContent = prologue ? '진영 공개' : '입장 완료';
+    count(here, seats, '명 입장', all, prologue ? '곧 공개' : all ? '전원 입장' : '시작 대기');
   }
   function count(done, total, unit, ready, say) {
     root.toggleAttribute('data-ready', ready);
@@ -146,6 +153,8 @@ export function bindOpening(state, tutorial) {
       if (error?.name !== 'AbortError') { show('click'); report('click'); }
     }
   }
+  // How long the card has still to stand.
+  const cardLeft = () => (root.dataset.show !== 'card' ? 0 : Math.max(0, (!told ? TOLD_MS : still.matches ? 0 : CARD_MS) - (performance.now() - since)));
   function gauge() { root.style.setProperty('--done', job.pct / 100); $('.film-load b').textContent = job.pct; }
   function showProgress() {
     if (!watching() || !job) return;
@@ -153,37 +162,53 @@ export function bindOpening(state, tutorial) {
       if (source !== job.url) {
         source = job.url; video.src = job.url; video.currentTime = 0;
         // Behind the gate of the full screen the film waits: the way back starts it (bindFocus.js).
-        clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (watching() && source && !state.gated) play(); }, still.matches ? 0 : Math.max(0, CARD_MS - (performance.now() - since)));
+        clearTimeout(cardTimer); cardTimer = setTimeout(() => { told = true; if (watching() && source && !state.gated) play(); }, cardLeft());
       }
       if (root.dataset.show === 'load') gauge();
       return;
     }
-    show('load'); gauge();
     report('loading', Math.floor(job.pct / 10) * 10);
+    // Still on its way: the side first, then how far it is.
+    if (root.dataset.show === 'card' && cardLeft()) { clearTimeout(cardTimer); cardTimer = setTimeout(showProgress, cardLeft()); return; }
+    told = true; show('load'); gauge();
   }
+  // The colours of a side; of none, as long as it is a secret.
+  function paint(known) { for (const side of ['blue', 'red']) root.classList.toggle(side, known === side); }
   function render() {
-    const lesson = state.online ? state.lesson : null, side = state.online && state.connected ? state.me?.team : null;
+    const lesson = state.online ? state.lesson : null, mine = state.online && state.connected ? state.me?.team : null;
     // Start downloading as soon as the team is known, long before the teacher presses play.
-    if (VIDEO[side]) {
-      const next = download(fileFor(side));
+    if (VIDEO[mine]) {
+      const next = download(fileFor(mine));
       if (next !== job) { job?.listeners.delete(showProgress); job = next; job.listeners.add(showProgress); }
     }
-    const active = lesson?.phase === 'opening' && Boolean(VIDEO[side]), lobby = lesson?.phase === 'lobby' && Boolean(VIDEO[side]);
+    // A line that drops for a moment must not show the game, which tells the side.
+    if (on && lesson?.phase === 'lobby' && !state.connected) { $('.film-class .film-say').textContent = '재접속 중'; return; }
+    const active = lesson?.phase === 'opening' && Boolean(VIDEO[mine]), lobby = lesson?.phase === 'lobby' && Boolean(VIDEO[mine]);
     if (learning && (!active || tutorialId !== lesson?.opening?.id)) { learning = false; source = ''; tutorial.cancel(); }
     if (!active) { if (!video.paused) video.pause(); source = ''; reported = ''; }
-    if (!active && !lobby) { leave(); return; }
-    team = side; root.classList.toggle('blue', team === 'blue'); root.classList.toggle('red', team === 'red');
-    enter();
-    if (lobby) { video.hidden = true; show(lesson.prologue?.on ? 'tv' : 'lobby'); if (!lesson.prologue?.on) showEntry(lesson); return; }
+    if (!active && !lobby) {
+      // The game begins and nobody has told the student the side: a moment for that, over the game.
+      if (on && !telling && !told && lesson?.phase === 'playing' && VIDEO[mine]) { video.hidden = true; paint(team); show('card'); told = true; telling = setTimeout(leave, START_MS); }
+      if (!telling) leave();
+      return;
+    }
+    clearTimeout(telling); telling = 0;
+    if (lobby) {
+      told = false; team = mine; paint(null); video.hidden = true;
+      show(lesson.prologue?.on ? 'tv' : 'lobby'); enter();
+      if (!lesson.prologue?.on) showEntry(lesson);
+      return;
+    }
+    team = mine; paint(team); enter();
     if (learning) return;
     video.hidden = Boolean(state.openingWatched);
     if (!state.openingWatched) {
-      if (!source && job.url) show('card');
+      if (!source && (!told || job.url)) show('card');
       showProgress();
     } else {
       // Clearing the source lets a replay from the teacher start the film again.
       if (source) { source = ''; video.pause(); }
-      reported = ''; show('wait'); showClass(lesson.opening);
+      told = true; reported = ''; show('wait'); showClass(lesson.opening);
     }
   }
   // However it was started: by itself, with the button, or by the way back to full screen (bindFocus.js).

@@ -67,10 +67,11 @@
     <label class="entry-name"><i></i><span class="entry-fit"><b aria-hidden="true"></b><input id="nickname" maxlength="12" placeholder="이름" aria-label="이름" autocomplete="off" spellcheck="false" enterkeyhint="go" required></span></label></div>
   <h2 id="join-title" class="title" tabindex="-1" aria-label="2030 현대문학사 데이터 점령전"></h2>
   <div class="entry-foot"><p id="join-feedback" class="aim-say" role="status"></p><div class="entry-act"><button type="button" id="leave-room" hidden>방 나가기</button><button type="submit" id="join-submit">입장</button></div><ul class="entry-rules"><li id="join-side">진영 자동 배정</li><li>최대 35명</li><li>같은 기기 · 같은 이름이면 기록 유지</li></ul></div>
-  <p class="entry-team" role="status"></p><div class="entry-flood"></div></form><button type="button" id="cancel-join" class="aim-close">취소 <kbd>ESC</kbd></button></dialog>
+  <p class="entry-in" role="status"></p><div class="entry-flood"></div></form><button type="button" id="cancel-join" class="aim-close">취소 <kbd>ESC</kbd></button></dialog>
 <div id="opening" class="opening" data-show="" hidden role="dialog" aria-label="입장 대기 · 오프닝 영상"><div class="film-cam" aria-hidden="true"><div class="film-hall"></div><div class="film-glow"></div><canvas class="film-floor" width="64" height="36"></canvas>
     <div class="film-tv"><span class="film-arm"></span><span class="film-arm"></span><span class="film-bezel"></span><span class="film-void"></span><div class="film-pic"><video id="opening-video" playsinline preload="auto"></video><span class="film-lines"></span><span class="film-lid"></span><span class="film-lid"></span></div></div></div>
-  <div class="film-veil"></div><div class="film-side"><div class="film-mark"></div><img class="film-who" alt=""></div>
+  <div class="film-veil"></div><div class="film-half blue" aria-hidden="true"><div class="film-sheet"><div class="film-mark"></div><img class="film-who" alt=""></div></div><div class="film-half red" aria-hidden="true"><div class="film-sheet"><div class="film-mark"></div><img class="film-who" alt=""></div></div>
+  <div class="film-side"><div class="film-mark"></div><img class="film-who" alt=""></div>
     <div class="film-words"><p class="film-tag"></p><h2></h2>
       <div class="film-gauge film-load"><p class="film-line"><b>0</b><small>%</small><span class="film-say">영상 불러오는 중</span></p><div class="film-bar"><span></span></div></div>
       <button id="opening-act" type="button"></button><p class="film-note"></p>
