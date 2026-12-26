@@ -29,7 +29,10 @@ CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the
 # An attacker stands on the left of the screen and looks right, a victim the other way round. The pictures are
 # never mirrored: that would turn the emblems and the strap.
 LINES = {'attack': '침입 개시', 'hit': '침입당함', 'win': '침입 성공', 'trap': '함정 작동', 'dodge': '회피 성공',
-         'sabotage': {'guardian': '통로 봉쇄', 'luddite': '장비 파괴'}}
+         'sabotage': {'guardian': '통로 봉쇄', 'luddite': '장비 파괴'},
+         # The window of the contaminated record (docs/ART-ORDER-CONTAM.md)
+         'taint': {'guardian': '기록 정화', 'luddite': '미끼 심기'}, 'taintwon': {'guardian': '정화 성공', 'luddite': '미끼 성공'},
+         'taintlost': {'guardian': '정화 실패', 'luddite': '미끼 실패'}}
 COLOURS = {'guardian': ((14, 30, 54), (86, 170, 255)), 'luddite': ((48, 16, 16), (255, 92, 66))}  # Band and its edges.
 OUT = ROOT / 'output/work/character-look'
 
