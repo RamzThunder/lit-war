@@ -8,14 +8,18 @@ const REPAIRS = { broken: '단말기 수리', barricade: '바리케이드 해체
 function list(current) {
   const nav = document.createElement('nav');
   nav.setAttribute('aria-label', '시안 목록');
-  nav.style.cssText = 'position:fixed;left:14px;top:50%;translate:0 -50%;display:grid;gap:4px;width:170px;font-size:14px';
+  nav.style.cssText = 'display:grid;gap:3px;width:170px;font-size:14px';
   for (const [type, label] of [...Object.entries(MISSION_LABEL), ...Object.entries(REPAIRS)]) {
     const link = document.createElement('a');
     link.href = `?game=${type}`; link.textContent = label;
     link.style.cssText = `padding:7px 12px;color:${type === current ? '#241a08' : '#d8d2c2'};background:${type === current ? '#d9b768' : '#1b2328'};text-decoration:none`;
     nav.append(link);
   }
-  return nav;
+  const fold = document.createElement('details'), name = document.createElement('summary');
+  name.textContent = '시안 목록'; name.style.cssText = 'width:max-content;padding:7px 12px;color:#d8d2c2;background:#1b2328e0;font-size:13px;cursor:pointer';
+  fold.style.cssText = 'position:fixed;z-index:9;left:10px;bottom:10px;display:flex;flex-direction:column-reverse';
+  fold.append(name, nav);
+  return fold;
 }
 
 export function previewGames(state, params) {

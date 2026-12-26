@@ -1,4 +1,3 @@
-.guided-training #terminal .stage { --h:clamp(280px,calc(min(704px,100dvh - 24px) - 290px),430px); }
 .guided-training #next-round,.guided-training #use-trap { display:none; }
 .training-team { display:flex; gap:4px; }
 .training-team button[aria-pressed=false] { opacity:.55; }

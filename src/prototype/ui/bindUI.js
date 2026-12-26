@@ -148,9 +148,10 @@ export function bindUI(state) {
     // Sabotage or bait can republish the state while the result is on screen; draw it once.
     if (!complete) finished = null;
     else if (!finished) {
-      showHint(feedback, `${state.me?.team === 'red' ? '원본 탈취 완료' : `${MISSION_LABEL[missionRound.type]} 완료`} · ${eraLabel(era)} +${missionRound.points}점`);
+      showHint(feedback);
+      feedback.append(node('strong', 'done-word', state.me?.team === 'red' ? '탈취 완료' : '복원 완료'), ' ', node('span', 'done-points', `+${missionRound.points}점`));
       if (!missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
-      $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => node('p', '', line)));
+      $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => { const [name, about] = line.split(' — '); return node('p', '', node('b', '', name), node('span', '', about.replaceAll(' · ', '\u00a0· '))); }));
       finished = { era, earned: showEarned() };
       nextKey = ''; showNext(null);
     }

@@ -1,0 +1,270 @@
+/* The mission window over the whole screen, in the forms of the repair window (repair.css): the machine of the mission stands
+   there lit, the words lie on top of it, and what is pressed lies where the thumbs are.
+   --s: one dot of the pieces (missionStage.css was drawn for a stage 498 high), --t: one of their letters,
+   --head and --foot: what the title and the line at the bottom need. */
+#terminal.framed{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--gold:#ffd46b;
+  --s:min(100dvh/664,100vw/1180);--t:var(--s);--k:min(100vw/1180,100dvh/864);--head:calc(150*var(--k));--foot:calc(66*var(--k));
+  inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;background:#05080b;--ui:var(--plain);font-family:var(--plain)}
+#terminal[open]{animation:aim-in .16s ease-out}
+#terminal .dialog-body{position:absolute;inset:0;z-index:0;overflow:hidden}
+#terminal::before{content:'';position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--head) + 30*var(--k));background:linear-gradient(180deg,#05080bf5 30%,#05080bb8 66%,transparent);pointer-events:none}
+#terminal:has(.done-word)::before{height:calc(90*var(--k))}
+
+/* ── On top: time and score, the name of the mission with its bonus, and what to do ── */
+#terminal .mission-strip{position:absolute;z-index:3;left:24px;top:10px;display:flex;flex-wrap:nowrap;align-items:center;gap:14px;max-width:min(33vw,480px);height:36px;padding:0;overflow:visible;background:none;box-shadow:none;font-size:15px;font-weight:600;line-height:1.3;color:#c4d0da;white-space:nowrap}
+#terminal .strip-label,#terminal .strip-next{display:none}
+#terminal .strip-time{font:800 29px/1 var(--face);color:#fff}
+#terminal .strip-line{display:flex;flex:none}
+#terminal .strip-line>:first-child{flex:none;order:0}
+#terminal .strip-score b{font:800 19px/1 var(--face)}
+#terminal .strip-say:empty{display:none}
+#terminal .strip-say:not(:empty){flex:0 1 auto;padding:7px 14px;white-space:normal;color:#fff;background:#0b1119e6;border-left:3px solid #8fa3b5}
+#terminal .mission-strip.alert .strip-clock{animation:none}#terminal .mission-strip.alert .strip-time{color:var(--gold)}#terminal .mission-strip.alert .strip-say{border-color:var(--gold)}
+#terminal .mission-strip.good .strip-say{border-color:#6fd3ae}#terminal .mission-strip.warn .strip-say{border-color:#f0c65d}#terminal .mission-strip.bad .strip-say{border-color:#ff6f61}
+#terminal .mission-top{position:relative;z-index:2;display:flex;flex-wrap:nowrap;justify-content:center;gap:0;margin-top:calc(20*var(--k));padding:0;border:0;background:none;pointer-events:none}
+#terminal .mission-top .aim-close{position:fixed;pointer-events:auto;font:800 16px/1 var(--face);color:#fff;background:#223140}
+#terminal .mission-top .aim-close:is(:hover,:focus-visible){background:#3a5064}
+#terminal-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#terminal :is(#mission-type,#mission-bonus){order:0;width:auto;margin:0;padding:calc(5*var(--k)) calc(17*var(--k)) calc(6*var(--k));border:0;border-radius:0;font:800 max(14px,calc(19*var(--k)))/1.1 var(--face);letter-spacing:0;white-space:nowrap}
+#terminal #mission-type{color:#231a05;background:var(--gold);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#terminal #mission-bonus{margin-left:-3px;color:#ffe7a8;background:#1d2a36f5;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#terminal #mission-bonus.lost{color:#9fb0bd;background:#1a242df0}
+#terminal .mission-task{position:relative;z-index:2;display:grid;justify-content:center;justify-items:center;gap:calc(9*var(--k));padding:calc(9*var(--k)) 0 0;border:0;background:none;text-align:center;pointer-events:none}
+#terminal .mission-task[hidden]{display:none}
+#terminal .mission-task>div:first-child{display:flex;flex-wrap:nowrap;align-items:baseline;justify-content:center;gap:calc(14*var(--k))}
+#terminal .task-say{font:800 max(24px,min(calc(43*var(--k)),3vw))/1.16 var(--face);letter-spacing:0;color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000}
+#terminal .task-say em{color:var(--gold)}
+#terminal .task-note{font-size:max(13px,calc(18*var(--k)));color:#c4d0da;text-shadow:0 1px 4px #000}
+#terminal .task-steps{gap:calc(5*var(--k))}
+#terminal .task-steps span{width:calc(40*var(--k));height:max(6px,calc(9*var(--k)));border:0;background:#4a5661;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+#terminal .task-steps .now{background:#fff}#terminal .task-steps .done{background:var(--gold)}
+
+/* ── The stage is the screen. A machine wider than half of it steps out to the left. ── */
+#terminal .mission{color:#f3efe4}
+#terminal .stage{--h:100dvh;--m:calc(var(--h)*1.5*var(--cut,.6));--shown:min(var(--m),51vw);--off:calc(var(--shown) - var(--m));gap:calc(16*var(--s));padding:var(--head) calc(34*var(--s)) var(--foot);background:none}
+#terminal .stage::before{background-position:var(--off) 0}
+#terminal .stage.wide::before{inset:0;background:linear-gradient(#05080b66,#05080bd9),var(--art) center/cover;filter:none}
+#terminal .station{padding-left:calc(var(--shown) + 30*var(--s))}
+#terminal .station::after{background:linear-gradient(90deg,#05080b00 calc(var(--shown) - 60px),#05080bd9 calc(var(--shown) + 20px),#05080b calc(var(--shown) + var(--h)*.5))}
+#terminal .motor-drive{left:var(--off)}
+#terminal .console{gap:calc(16*var(--s))}
+/* The line at the bottom answers the student; after a mistake it also counts the seconds. */
+#terminal .mission-line{position:absolute;z-index:2;inset:auto 0 0;flex:none;display:grid;align-content:center;justify-items:center;gap:calc(5*var(--k));min-height:0;height:var(--foot);margin:0;padding:0 16px;border:0;font-size:max(16px,calc(22*var(--k)));font-weight:600;line-height:1.3;color:#d5e0e8;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000}
+#terminal .mission-line.wrong{color:#ffb27a}
+#terminal.resting .wrong{display:grid;justify-content:stretch;gap:calc(5*var(--k))}
+#terminal.resting .wrong::before{position:static;order:1;width:calc(150*var(--k));height:max(4px,calc(5*var(--k)));background:linear-gradient(90deg,var(--gold) calc(var(--rest)*100%),#3a4650 0);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+#terminal.resting .wrong::after{content:none}
+
+/* ── The pieces, all in --s and --t ── */
+/* What rests goes dark, not transparent: the machine stands right behind it. */
+#terminal.resting .dialog-body button,#terminal .plates button:disabled{opacity:1;filter:brightness(.42) saturate(.7)}
+#terminal .plates{gap:calc(11*var(--s))}
+#terminal :is(.plates button,.port){min-height:calc(66*var(--s));border-width:calc(14*var(--s));font-size:calc(20*var(--t))}
+#terminal .plates.chips button{min-height:calc(60*var(--s))}
+#terminal :is(.plates.chips button,.port){border-image-width:calc(10*var(--s)) calc(14*var(--s)) calc(16*var(--s)) calc(14*var(--s))}
+#terminal .work{--most:calc(38*var(--t))}#terminal .work .long{--most:calc(30*var(--t))}
+#terminal .work span{font-size:calc(20*var(--t))}#terminal .console>.work :is(strong,span){text-shadow:0 2px 6px #000,0 0 3px #000}#terminal .console>.work span{color:#d5dde2}
+#terminal .console>.work{margin-inline:calc(-14*var(--s));padding:calc(8*var(--s)) 0 calc(9*var(--s));background:linear-gradient(90deg,#05080b00,#05080bd9 18% 82%,#05080b00)}
+#terminal .paper{width:min(calc(400*var(--s)),100%)}#terminal .paper small{font-size:calc(16*var(--t))}#terminal .paper .by{font-size:calc(32*var(--t))}
+/* Places that fill up: a dark plate with a slanted number, golden where the next one goes */
+#terminal .slots{gap:calc(9*var(--s))}
+#terminal .slots li{min-height:calc(60*var(--s));padding:calc(6*var(--s)) calc(14*var(--s)) calc(6*var(--s)) calc(58*var(--s));border:0;border-radius:0;font-size:calc(23*var(--t));color:#fff;background:linear-gradient(90deg,#141d26f7,#0c1219f2);clip-path:polygon(calc(9*var(--s)) 0,100% 0,calc(100% - 9*var(--s)) 100%,0 100%)}
+#terminal .slots b{left:0;top:0;bottom:0;display:grid;place-items:center;width:calc(48*var(--s));font:800 calc(24*var(--t))/1 var(--face);color:#8fa0ae;background:#25323e;clip-path:polygon(0 0,100% 0,calc(100% - 9*var(--s)) 100%,0 100%)}
+#terminal .slots .next{background:linear-gradient(var(--gold),var(--gold)) 0 100%/100% calc(4*var(--s)) no-repeat,linear-gradient(90deg,#24323ff7,#121b24f7)}
+#terminal .slots :is(.next,.filled) b{color:#231a05;background:var(--gold)}
+#terminal .slots .filled{background:linear-gradient(90deg,#24323ff7,#16202af7)}
+#terminal .recall.showing::after{bottom:calc(-12*var(--s));height:calc(5*var(--s));background:var(--gold)}
+#terminal .side h4{margin:0;font:700 calc(18*var(--t))/1.2 var(--plain);color:#fff;text-shadow:0 1px 4px #000}
+#terminal .safe{gap:calc(9*var(--s))}
+#terminal .safe li{padding:calc(14*var(--s)) calc(20*var(--s));border:0;font-size:calc(21*var(--t));color:#d8ffe2;background:linear-gradient(90deg,#1d5236f2,#12321ff2);clip-path:polygon(calc(9*var(--s)) 0,100% 0,calc(100% - 9*var(--s)) 100%,0 100%)}
+/* The pond and the radar */
+#terminal .field{--room:calc(100dvh - var(--head) - var(--foot));grid-template-columns:auto minmax(0,calc(330*var(--s)));justify-content:center;gap:calc(30*var(--s))}
+#terminal .moving-field{width:min(calc(var(--room)*1.504),60vw);height:auto}
+#terminal .moving-field .moving-target{font-size:calc(20*var(--t));min-height:calc(46*var(--s))}
+#terminal .aquarium .moving-target{min-width:calc(178*var(--s));padding:0 calc(34*var(--s))}
+#terminal .field:has(.aquarium){--art:url('../assets/instruments/aquarium.jpg')}#terminal .field:has(.tracking-radar){--art:url('../assets/instruments/optics.jpg')}
+#terminal .field::before{background:linear-gradient(#05080ba6,#05080be6),var(--art) center/cover}
+/* The card and its reader */
+#terminal .art-identity{padding:var(--head) calc(34*var(--s)) var(--foot);--lift:calc(var(--h)*.05)}
+#terminal .art-identity .badge-track{left:calc(34*var(--s));right:calc(var(--h)*.41 + var(--off) - var(--card)*.752)}
+#terminal .art-identity>.plates{width:calc(100% - var(--shown) + 14*var(--s))}
+#terminal .art-identity .plates button{--title-h:calc((var(--h)*.45 - var(--foot))/3 - 14*var(--s));font-size:clamp(15px,calc(var(--title-h)*.4),calc(27*var(--t)))}
+#terminal .badge-slot{font:800 calc(24*var(--t))/1 var(--face)}
+#terminal .swipe-badge strong{font-size:calc(var(--card)*.15)}#terminal .swipe-badge span{font-size:calc(var(--card)*.083)}
+#terminal .reader-chip{font-size:calc(21*var(--t))}
+/* Trays, stamps, letters */
+#terminal .plates :is(.tray-green,.tray-red,.yes,.no){min-height:calc(86*var(--s));gap:calc(12*var(--s));font-size:calc(24*var(--t))}
+#terminal .mark{width:calc(34*var(--s));height:calc(34*var(--s))}
+#terminal .art-sorter{--drawer:min(calc((100dvh - var(--head) - var(--foot))*.25),calc((100vw - 120px)/7.2))}
+#terminal .letter{width:min(calc(470*var(--s)),100%)}
+#terminal .drawers{gap:calc(10*var(--s))}#terminal .drawers button{width:calc(var(--drawer)*1.7);font-size:calc(20*var(--t))}
+/* Books */
+#terminal .library{--book:min(calc((100dvh - var(--head) - var(--foot) - 90*var(--s))*.465),calc((100vw - 180*var(--s))/6.4));grid-template-columns:auto auto auto;justify-content:center;align-content:center}
+#terminal .library-row{grid-template-columns:repeat(3,var(--book))}
+#terminal .library h4{font:700 calc(18*var(--t))/1.2 var(--plain);color:#fff;text-shadow:0 1px 4px #000}
+#terminal .library-ends{font-size:calc(17*var(--t));color:#c4d0da}
+#terminal .library-slot{border:0;font:800 calc(40*var(--t))/1 var(--face);color:#c9ae7a;background:#0006}
+#terminal .library-slot.next{color:var(--gold);background:#ffd46b1f;box-shadow:inset 0 0 0 calc(3*var(--s)) var(--gold)}
+#terminal .library-slot.filled{background:none}
+#terminal .library-arrow{color:var(--gold)}
+#terminal .tome strong{font-size:min(calc(31*var(--t)),98cqw/var(--word,5))}#terminal .tome span{font-size:calc(21*var(--t))}
+/* Film and cards */
+#terminal :is(.film,.sheets){--frame:min(calc((100dvh - var(--head) - var(--foot))*.56),calc((100vw - 90px)/var(--n,4)))}
+#terminal .film li{font-size:calc(19*var(--t))}#terminal .film li span{font-size:calc(17*var(--t))}
+#terminal .film b{font:800 calc(24*var(--t))/1 var(--face)}
+#terminal .film .next{color:var(--gold)}#terminal .film .next::after{border-color:var(--gold);background:#ffd46b1f}
+#terminal .sheets{gap:calc(8*var(--s))}#terminal .sheets button{font-size:calc(20*var(--t))}
+/* Torn titles */
+#terminal .slots.title{gap:calc(7*var(--s))}
+#terminal .slots.title li{min-height:calc(108*var(--s));padding:calc(34*var(--s)) calc(8*var(--s)) calc(8*var(--s));font-size:calc(28*var(--t))}
+#terminal .slots.title.long li{font-size:calc(21*var(--t))}
+#terminal .slots.title b{right:auto;bottom:auto;width:calc(38*var(--s));height:calc(28*var(--s));font-size:calc(18*var(--t))}
+#terminal .slots.title .filled{background:url('../assets/instruments/scrap-1.webp') center/270% auto;color:#2c2318}
+#terminal .art-bay{--art:url('../assets/instruments/receiver.jpg')}
+#terminal .scraps{gap:calc(12*var(--s))}#terminal .scraps button:nth-child(odd):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 6*var(--s))}#terminal .scraps button{font-size:calc(32*var(--t))}
+/* Year, wave, wires */
+#terminal .year{font:800 calc(66*var(--t))/1 var(--number);color:var(--gold);text-shadow:0 2px 8px #000}
+#terminal .ticks span{font-size:calc(15*var(--t))}#terminal .ticks .now{color:var(--gold)}
+#terminal .wave-legend{margin:0;font-size:calc(18*var(--t));color:#d5dde2}
+#terminal #frequency-wave{height:calc(210*var(--s));border-color:#6b5a35}
+#terminal #wiring-board{--row:min(calc((100dvh - var(--head) - var(--foot))/3.6),calc(150*var(--s)));width:min(calc(980*var(--s)),100%);justify-self:center}
+#terminal .port{font-size:calc(26*var(--t));--jack:calc(40*var(--s));--edge:calc(14*var(--s))}
+
+/* ── Done: the machine runs again, and what it was worth stands large beside it ── */
+#terminal .dialog-body:has(.done-word){justify-content:center;gap:calc(18*var(--k));padding:calc(70*var(--k)) calc(44*var(--s)) calc(20*var(--k)) calc(50vw + 10*var(--s))}
+#terminal #mission-done{display:flex;flex-direction:column;gap:calc(14*var(--s));margin:0}
+#terminal #mission-done[hidden]{display:none}
+#terminal #mission-done::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 30%,#05080be0 56%,#05080b),var(--art) left center/auto 100% no-repeat}
+#terminal #terminal-feedback.done{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:calc(8*var(--k)) calc(18*var(--k));height:auto;margin:0;padding:0;color:#fff;font-size:calc(20*var(--k))}
+#terminal .done-word{flex:none;font:800 calc(84*var(--k))/1.05 CutTitle,var(--face);letter-spacing:-.01em;white-space:nowrap;color:var(--gold);text-shadow:0 .04em .14em #000,0 0 .3em #0009}
+#terminal .done-points{font:800 calc(50*var(--k))/1 var(--face);color:#fff}
+#terminal .bonus-sum{padding:calc(5*var(--k)) calc(15*var(--k)) calc(6*var(--k));border:0;border-radius:0;font:800 max(13px,calc(17*var(--k)))/1.1 var(--face);color:#ffe7a8;background:#1d2a36f5;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#terminal #restored-records{display:grid;gap:calc(6*var(--s));margin:0;padding:0;border:0;background:none}
+#terminal #restored-records p{display:grid;grid-template-columns:calc(104*var(--s)) minmax(0,1fr);align-items:center;margin:0;padding:calc(9*var(--s)) calc(18*var(--s)) calc(9*var(--s)) 0;font-size:calc(17*var(--t));line-height:1.35;color:#e6ebee;background:linear-gradient(90deg,#141d26f2,#0c1219d9);clip-path:polygon(calc(8*var(--s)) 0,100% 0,calc(100% - 8*var(--s)) 100%,0 100%)}
+#terminal #restored-records span{text-wrap:balance}
+#terminal #restored-records b{padding-left:calc(20*var(--s));color:var(--gold);font-weight:700}
+#terminal #next-terminal{margin:0;font-size:calc(18*var(--t));color:#d5dde2}#terminal #next-terminal b{color:var(--gold)}
+#terminal .done-actions{gap:calc(10*var(--s))}
+#terminal .done-actions button{min-height:max(46px,calc(62*var(--s)));padding:calc(4*var(--s)) calc(20*var(--s));border:0;color:#dfe8ef;background:#223140;font:800 max(16px,calc(21*var(--t)))/1.2 var(--face);word-break:keep-all;text-wrap:balance;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+#terminal .done-actions button.primary{color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540)}
+#terminal .done-actions button:is(:hover,:focus-visible){outline:0;filter:brightness(1.18)}
+#terminal .earned{gap:calc(8*var(--s));margin:0;padding:calc(13*var(--s)) calc(20*var(--s));border-radius:0;background:linear-gradient(var(--gold),var(--gold)) 0 0/100% calc(4*var(--s)) no-repeat,linear-gradient(90deg,#1d2a36f7,#121b24f7);box-shadow:none;clip-path:polygon(calc(10*var(--s)) 0,100% 0,calc(100% - 10*var(--s)) 100%,0 100%)}
+#terminal .earned-title{font:800 calc(22*var(--t))/1.25 var(--face);color:var(--gold)}
+#terminal .earned-list{gap:calc(10*var(--s))}
+#terminal .earned-right{gap:calc(4*var(--s));padding:calc(10*var(--s)) calc(8*var(--s));border-radius:0;background:#0b1119cc}
+#terminal .earned-right b{font:800 calc(22*var(--t))/1.2 var(--face)}#terminal .earned-right>span,#terminal .earned small{font-size:calc(15*var(--t))}
+#terminal .earned-key{margin:0}#terminal .earned-key kbd{min-width:calc(32*var(--s));height:calc(32*var(--s));border-radius:4px;font:800 calc(18*var(--t))/1 var(--face);color:#142433;background:#e9f0f6;display:grid;place-items:center}
+
+/* ── The exercise: the voice (tutorial/voice.css) has its place under the pieces ── */
+#terminal .voice.small{position:absolute;z-index:3;left:50%;bottom:12px;translate:-50%;width:min(720px,calc(100% - 32px))}
+#terminal .dialog-body:has(.voice.small){--foot:calc(58*var(--k) + 100px)}
+#terminal .voice.small~* .mission-line,#terminal .voice.small~.mission-line{bottom:100px;height:calc(58*var(--k))}
+#terminal .dialog-body:has(.voice.small):has(.done-word){padding-bottom:110px}
+
+@media(min-width:1700px) and (min-height:900px){#terminal .mission-strip,#terminal .mission-top .aim-close{zoom:1.35}}
+
+/* ── Upright phones and tablets: the machine above, the pieces at the thumbs ── */
+@media(max-width:900px) and (orientation:portrait){
+  #terminal.framed{--k:min(100vw/390,100dvh/700);--s:calc(.88*var(--k));--t:calc(.86*var(--k));--safe:env(safe-area-inset-bottom,0px);--head:calc(172*var(--k));--foot:calc(58*var(--k) + var(--safe));--side:calc(50% - 181*var(--k))}
+  #terminal::before{height:calc(146*var(--k))}
+  #terminal .mission-strip{left:calc(14*var(--k));top:10px;max-width:calc(100vw - 130px);gap:10px;font-size:max(13px,calc(11*var(--k)))}
+  #terminal .strip-time{font-size:max(23px,calc(19*var(--k)))}#terminal .strip-score b{font-size:1.25em}
+  #terminal .strip-say:not(:empty){padding:5px 10px;font-size:12.5px;line-height:1.25}
+  #terminal .mission-top .aim-close{right:10px;top:12px;height:38px;padding:0 16px}
+  #terminal .mission-top{margin-top:calc(16*var(--k) + 42px)}
+  #terminal :is(#mission-type,#mission-bonus){padding:calc(4*var(--k)) calc(12*var(--k)) calc(5*var(--k));font-size:calc(13*var(--k))}
+  #terminal .mission-task{gap:calc(8*var(--k));padding-top:calc(6*var(--k))}
+  #terminal .mission-task>div:first-child{display:grid;justify-items:center;gap:calc(2*var(--k))}
+  #terminal .task-say{max-width:calc(366*var(--k));font-size:calc(26*var(--k))}#terminal .task-note{font-size:calc(13*var(--k))}
+  #terminal .task-steps span{width:calc(26*var(--k));height:calc(6*var(--k))}
+  #terminal .mission{width:min(100vw,700px);margin-inline:auto}
+  #terminal .stage{--tall:max(calc(100vw/1.5/var(--cut,.62)),46dvh);height:100dvh;min-height:0;align-content:end;gap:calc(13*var(--k));padding:var(--head) var(--side) var(--foot);overflow:visible}
+  #terminal .stage::before,#terminal .stage.wide::before{inset:calc(74*var(--k)) calc(50% - 50vw) auto;height:var(--tall);background:var(--art) left top/auto 100% no-repeat;-webkit-mask:linear-gradient(#0000,#000 18%,#000 62%,#0000);mask:linear-gradient(#0000,#000 18%,#000 62%,#0000)}
+  #terminal .motor-drive{display:block;left:calc(50% - 50vw);top:calc(74*var(--k));height:var(--tall);-webkit-mask:linear-gradient(#0000,#000 18%,#000 62%,#0000);mask:linear-gradient(#0000,#000 18%,#000 62%,#0000)}
+  #terminal .station::after{display:none}
+  #terminal .mission-line{padding:0 calc(14*var(--k)) var(--safe);font-size:calc(15.5*var(--k))}
+  /* Fields: the pond is the whole lower screen */
+  #terminal .field{grid-template-columns:minmax(0,1fr);gap:calc(10*var(--k))}
+  #terminal .moving-field{width:100%}
+  #terminal .field:has(.aquarium)::before{inset:calc(118*var(--k)) calc(50% - 50vw) 0;height:auto;background:linear-gradient(#0000 60%,#05080be0),var(--art) center/cover;-webkit-mask:linear-gradient(#0000,#000 14%);mask:linear-gradient(#0000,#000 14%)}
+  #terminal .aquarium{aspect-ratio:auto;height:min(calc(100dvh - var(--head) - var(--foot) - 92*var(--k)),calc(440*var(--k)));padding:0;overflow:visible;background:none}
+  #terminal .tracking-radar .moving-target{padding:4px calc(10*var(--k))}
+  #terminal .side{gap:calc(7*var(--k))}#terminal .side h4{text-align:center;font-size:calc(15*var(--k))}
+  #terminal .safe{gap:calc(5*var(--k))}#terminal .safe li{display:grid;place-items:center;min-height:calc(46*var(--k));padding:calc(4*var(--k)) calc(10*var(--k));font-size:calc(15*var(--k));line-height:1.2;text-align:center}
+  #terminal .slots.column{gap:calc(5*var(--k))}#terminal .slots.column li{min-height:calc(50*var(--k));padding:calc(4*var(--k)) calc(8*var(--k)) calc(4*var(--k)) calc(32*var(--k));font-size:calc(14.5*var(--k));line-height:1.2}
+  #terminal .slots.column b{width:calc(26*var(--k));font-size:calc(16*var(--k))}
+  /* The card goes from the left into the reader */
+  #terminal .art-identity{--card:calc(122*var(--k));padding:var(--head) var(--side) var(--foot)}
+  #terminal .art-identity::before{transform:none;translate:none}
+  #terminal .art-identity .badge-track{left:auto;right:auto}#terminal .badge-slot{width:calc(104*var(--k));font-size:calc(19*var(--k));background:#05080b99}
+  #terminal .badge-way{inset-inline:calc(184*var(--k)) calc(104*var(--k));font-size:calc(13*var(--k));color:#c4d0da;text-shadow:0 1px 3px #000}
+  #terminal .art-identity>.plates{width:100%}
+  #terminal .art-identity .plates button{--title-h:calc(58*var(--k));font-size:calc(19*var(--k))}
+  #terminal .swipe-badge strong{font-size:calc(21*var(--k))}#terminal .swipe-badge span{font-size:calc(12.5*var(--k))}
+  #terminal .paper{width:calc(312*var(--k))}
+  #terminal .plates :is(.tray-green,.tray-red){flex-direction:row;gap:calc(6*var(--k));padding-inline:0;font-size:calc(16*var(--k))}#terminal :is(.tray-green,.tray-red)::before{width:calc(25*var(--k));height:calc(18*var(--k))}
+  /* Letters and drawers */
+  #terminal .letter{width:calc(340*var(--k))}
+  #terminal .drawers{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(6*var(--k))}
+  #terminal .drawers button{width:100%;height:calc(75*var(--k));padding:calc(16*var(--k)) 4px calc(13*var(--k));background-size:100% 100%;font-size:calc(17*var(--k))}
+  /* Books: two shelves, one above the other */
+  #terminal .library{--book:calc(80*var(--k));grid-template-columns:minmax(0,1fr);gap:calc(8*var(--k))}
+  #terminal .library-row{justify-content:space-evenly}#terminal .library h4{margin-bottom:calc(3*var(--k));font-size:calc(14*var(--k))}
+  #terminal .library-ends{margin-top:calc(4*var(--k));font-size:calc(13*var(--k))}#terminal .tome span{font-size:calc(17*var(--k))}
+  /* Film and cards, two by two */
+  #terminal .film{grid-template-columns:repeat(2,calc(150*var(--k)));width:auto}
+  #terminal .sheets{grid-template-columns:repeat(2,calc(177*var(--k)));gap:calc(6*var(--k));width:auto}
+  #terminal .film li{font-size:calc(13.5*var(--k))}#terminal .film li span{font-size:calc(13*var(--k))}#terminal .film b{font-size:calc(17*var(--k))}
+  #terminal .sheets button{padding:0 calc(10*var(--k));font-size:calc(14.5*var(--k));line-height:1.3}
+  #terminal .slots.title.long li{font-size:calc(16*var(--k))}
+  #terminal .ticks span{font-size:calc(11*var(--k))}
+  #terminal #frequency-wave{height:calc(160*var(--k))}
+  #terminal #wiring-board{--row:calc(108*var(--k));width:100%;grid-template-columns:minmax(0,1fr) calc(50*var(--k)) minmax(0,1fr)}
+  #terminal .port{--jack:calc(30*var(--k));--edge:calc(10*var(--k));border-width:calc(10*var(--k));font-size:calc(18*var(--k))}
+  /* The voice of the exercise stands between the words and the pieces. */
+  #terminal .voice.small{bottom:auto;top:calc(140*var(--k));width:calc(362*var(--k))}
+  #terminal .dialog-body:has(.voice.small){--foot:calc(58*var(--k) + var(--safe))}
+  #terminal .voice.small~* .mission-line,#terminal .voice.small~.mission-line{bottom:0;height:var(--foot)}
+  #terminal .dialog-body:has(.voice.small):has(.done-word){padding-bottom:calc(18*var(--k) + var(--safe))}
+  #terminal .dialog-body:has(.done-word) .voice.small{top:calc(192*var(--k))}#terminal .voice.small~* .earned small{display:none}
+  /* Done */
+  #terminal .dialog-body:has(.done-word){justify-content:space-between;padding:calc(94*var(--k)) calc(50vw - 181*var(--k)) calc(18*var(--k) + var(--safe))}
+  #terminal #terminal-feedback.done{justify-content:center;gap:calc(5*var(--k)) calc(12*var(--k))}
+  #terminal .done-word{flex-basis:100%;font-size:calc(58*var(--k))}#terminal .done-points{font-size:calc(34*var(--k))}#terminal .bonus-sum{font-size:calc(13*var(--k))}
+  #terminal #mission-done{gap:calc(10*var(--k))}
+  #terminal #mission-done::before{background:linear-gradient(#05080b66,transparent 24% 40%,#05080be6 60%,#05080b 66%),var(--art) left 0/auto 66dvh no-repeat}
+  #terminal #restored-records p{grid-template-columns:calc(80*var(--k)) minmax(0,1fr);padding:calc(6*var(--k)) calc(14*var(--k)) calc(6*var(--k)) 0;font-size:calc(14.5*var(--k))}
+  #terminal #restored-records b{padding-left:calc(14*var(--k))}
+  #terminal #next-terminal{text-align:center;font-size:calc(14.5*var(--k))}
+  #terminal .done-actions button{min-height:calc(56*var(--k));padding:calc(4*var(--k)) calc(14*var(--k));font-size:calc(17*var(--k))}
+  #terminal .earned{padding:calc(9*var(--k)) calc(14*var(--k))}
+}
+/* ── Phones on their side ── */
+@media(max-height:480px){
+  #terminal.framed{--k:min(100vw/844,100dvh/390);--s:calc(.62*var(--k));--t:calc(.78*var(--k));--head:calc(74*var(--k));--foot:calc(34*var(--k))}
+  #terminal:has(.done-word)::before{height:calc(50*var(--k))}
+  #terminal .mission-strip{left:auto;right:112px;top:8px;height:36px;max-width:calc(100vw - 480*var(--k));gap:9px;font-size:12px}
+  #terminal .strip-time{font-size:20px}#terminal .strip-score b{font-size:14px}#terminal .strip-say:not(:empty){padding:3px 9px;font-size:11.5px;line-height:1.2}
+  #terminal .mission-top .aim-close{right:10px;top:8px;height:36px;padding:0 14px}#terminal .aim-close kbd{display:none}
+  #terminal .mission-top{justify-content:flex-start;margin:9px 0 0 14px}
+  #terminal :is(#mission-type,#mission-bonus){padding:4px 11px 5px;font-size:12.5px}
+  #terminal .mission-task{display:flex;align-items:center;justify-content:flex-start;gap:16px;padding:5px 0 0 14px}
+  #terminal .task-say{font-size:calc(22*var(--k));white-space:nowrap}
+  #terminal .task-steps span{width:22px;height:6px}
+  #terminal .stage{--shown:min(var(--m),44vw);gap:calc(9*var(--k))}
+  #terminal .mission-line{font-size:calc(14.5*var(--k))}
+  #terminal .library{--book:calc(90*var(--k))}
+  #terminal .scraps button{aspect-ratio:640/262}#terminal .slots.title li{min-height:calc(62*var(--k))}
+  #terminal .drawers button{font-size:calc(14.5*var(--k))}
+  #terminal .voice.small{bottom:6px}
+  #terminal .dialog-body:has(.voice.small){--foot:calc(24*var(--k) + 78px)}
+  #terminal .voice.small~* .mission-line,#terminal .voice.small~.mission-line{bottom:78px;height:calc(24*var(--k))}
+  #terminal .dialog-body:has(.voice.small):has(.done-word){padding-bottom:calc(10*var(--k))}
+  #terminal .dialog-body:has(.done-word) .voice.small{left:calc(14*var(--k));top:calc(50*var(--k));bottom:auto;translate:none;width:calc(45vw - 10*var(--k))}
+  /* The right just won stands on the machine, so the works and the buttons keep their room. */
+  #terminal .dialog-body:has(.done-word){gap:calc(9*var(--k));padding:calc(48*var(--k)) calc(16*var(--k)) calc(10*var(--k)) calc(47vw + 8*var(--k))}
+  #terminal .done-word{font-size:calc(52*var(--k))}#terminal .done-points{font-size:calc(32*var(--k))}
+  #terminal #terminal-feedback.done{gap:calc(4*var(--k)) calc(12*var(--k))}
+  #terminal .earned{position:absolute;left:calc(14*var(--k));bottom:calc(12*var(--k));width:calc(45vw - 10*var(--k))}
+}
+@media(prefers-reduced-motion:reduce){#terminal[open]{animation:none}}

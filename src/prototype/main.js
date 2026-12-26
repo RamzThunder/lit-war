@@ -5,6 +5,7 @@ import './ui/hud.css';
 import './ui/aim.css';
 import './ui/contam.css';
 import './ui/repair.css';
+import './ui/missionWindow.css';
 import './ui/gate.css';
 import '../shared/plain.css';
 import './ui/entry.css';

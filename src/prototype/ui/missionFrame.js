@@ -23,6 +23,8 @@ const TASKS = {
   frequency: () => ['*두 파형을 겹쳐* 신호를 복구하자', '점선은 목표, 실선은 내 신호 · 방향키로도 조정'],
   repair: () => ['*먼저 나온 작품*부터 누르자'],
 };
+// The painting (missionStage.css) that stays on the screen when the mission is done.
+const ART = { memory: 'memory', shooter: 'optics', identity: 'identity', filter: 'sort-chutes', chronology: 'shelf', engine: 'motor', upload: 'reader', truth: 'inspection', mail: 'sorter', cooking: 'optics', fishing: 'optics', puzzle: 'tools', wiring: 'receiver', frequency: 'receiver' };
 export const missionTask = round => TASKS[round.type](round);
 export const plainTask = round => missionTask(round)[0].replaceAll('*', '');
 
@@ -47,6 +49,9 @@ export function showTask(dialog, round) {
 }
 
 export function bindMissionFrame(state) {
-  const dialog = document.querySelector('#terminal');
-  state.subscribe(({ round }) => showTask(dialog, round?.type === 'repair' ? null : round));
+  const dialog = document.querySelector('#terminal'), done = document.querySelector('#mission-done');
+  state.subscribe(({ round }) => {
+    showTask(dialog, round?.type === 'repair' ? null : round);
+    if (ART[round?.type]) done.className = `art-${ART[round.type]}`;
+  });
 }
