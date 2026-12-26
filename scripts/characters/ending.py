@@ -105,6 +105,12 @@ def check(path):
     report(.015 <= top <= .12, f'room above: {top:.0%} of the height, 2% to 12%')
     foot = mask.crop((0, tall - 3, wide, tall - 2)).histogram()[255] / wide
     report(foot >= .25, f'the body runs out of the bottom edge: {foot:.0%} of the width there, at least 25%')
+    if team == 'guardian' and moment != 'lose':  # The coat falls straight in the original: 1.6 times. In the defeat it hangs over the arm.
+        rows = [mask.crop((0, y, wide, y + 1)).getbbox() for y in range(int(tall * .55), int(tall * .78), 4)]
+        belt = min(row[2] - row[0] for row in rows if row)
+        hem = mask.crop((0, tall - 3, wide, tall - 2)).getbbox()
+        flare = (hem[2] - hem[0]) / belt if hem else 9
+        report(flare <= 1.8, f'hem of the coat: {flare:.2f} times as wide as the belt, at most 1.80 (a straight coat, not a skirt)')
     loose = strays(mask)
     report(loose <= .01, f'things apart from the figure: {loose:.1%} of it, at most 1%')
     inner = mask.filter(ImageFilter.MinFilter(9))
