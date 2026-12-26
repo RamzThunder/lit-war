@@ -16,7 +16,7 @@ export function extraProgress(round) {
 // A cartridge has to stand in the slot of the reader before it can be sent.
 const PLUG_IN = 560, OVER_SLOT = .62;
 function cartridgeReader(options, send) {
-  const seated = node('span', 'seated', node('span', 'on-label')), slot = node('span', 'slot', seated), row = node('div', 'cartridges');
+  const seated = node('span', 'seated', node('span', 'on-label')), slot = node('span', 'reader-slot', seated), row = node('div', 'cartridges');
   slot.setAttribute('aria-hidden', 'true');
   let reader, selected, mountTimer;
   const phase = (name, label) => { reader.dataset.phase = name; commit.textContent = label; commit.disabled = name !== 'mounted'; };

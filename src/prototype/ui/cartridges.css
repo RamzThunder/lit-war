@@ -11,7 +11,7 @@
 #terminal .cartridges button:disabled{cursor:default}
 #terminal .cartridges button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 /* The slot in the painting: its front edge is 85.6% down and its middle 41.45% of the height from the left. Nothing shows below that edge. */
-.slot{--tall:calc(var(--art-h)*.42);position:absolute;z-index:1;left:calc(var(--art-x) + var(--art-h)*.4145 - var(--tall)*var(--slim)/2);top:calc(var(--art-y) + var(--art-h)*.856 - var(--tall));width:calc(var(--tall)*var(--slim));height:var(--tall);clip-path:inset(-100vh -100vw 0);pointer-events:none}
+.reader-slot{--tall:calc(var(--art-h)*.42);position:absolute;z-index:1;left:calc(var(--art-x) + var(--art-h)*.4145 - var(--tall)*var(--slim)/2);top:calc(var(--art-y) + var(--art-h)*.856 - var(--tall));width:calc(var(--tall)*var(--slim));height:var(--tall);clip-path:inset(-100vh -100vw 0);pointer-events:none}
 .seated{position:absolute;inset:33.5% 0 -33.5%}
 .station[data-phase=mounted] .seated{filter:drop-shadow(0 0 calc(7*var(--s)) #000) drop-shadow(0 0 calc(10*var(--s)) #ffb84a99)}
 .station[data-phase=sending] .seated::after{content:'';position:absolute;left:10%;right:10%;top:12%;height:calc(var(--tall)*.03);background:#ffce6b;box-shadow:0 0 calc(10*var(--s)) #ffae2e;animation:send-down .52s linear both}
