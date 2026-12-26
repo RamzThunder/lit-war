@@ -47,12 +47,14 @@ export function previewPlay(state, preview, radio) {
   const team = preview.get('play') === 'red' ? 'red' : 'blue';
   const room = new RoomEngine(), names = { student: '기록원', bot: '연습 상대' };
   for (const id of team === 'blue' ? ['student', 'bot'] : ['bot', 'student']) room.join(id, names[id], id);   // The first to come is blue.
+  room.lesson.closed = (preview.get('closed') ?? '').split(',').filter(era => ERAS.includes(era));   // &closed=1980: as in a class that does not play it.
   const student = room.sessions.get('student'), bot = room.sessions.get('bot');
-  ERAS.forEach((era, i) => Object.assign(room.scores[era], i % 2 ? { blue: 30, red: 20 } : { blue: 20, red: 30 }));
+  room.openEras.forEach((era, i) => Object.assign(room.scores[era], i % 2 ? { blue: 30, red: 20 } : { blue: 20, red: 30 }));
   const fill = () => { student.profile.raidRights = student.profile.sabotageRights = RIGHTS; };
   fill();
   Object.assign(state, { online: true, connected: true, id: 'student', name: names.student, room: '연습', status: '연습 방', me: room.me('student'), scores: room.scores, players: new Map(room.players().map(player => [player.id, player])) });
   state.setRemote(room.state('student'));
+  if (room.lesson.closed.length) state.setLesson(room.lessonView(), false);
 
   const deliver = messages => {
     for (const { to, data } of messages) {
@@ -72,7 +74,7 @@ export function previewPlay(state, preview, radio) {
     const raid = room.raids.get(bot.raid);
     if (!raid) return;
     if (raid.id !== seen) { seen = raid.id; hiding = null; wakesAt = now + 1300; }   // The cut-in first.
-    const hunts = raid.attacker === 'bot', blocked = room.sessions.get(raid.defender).game.activeSabotages(now).filter(x => x.kind === 'barricade').map(x => doorFor(x.era));
+    const hunts = raid.attacker === 'bot', blocked = room.sessions.get(raid.defender).game.activeSabotages(now).filter(x => x.kind === 'barricade').map(x => x.era).concat(room.lesson.closed).map(doorFor);
     if (!bot.player) return deliver(room.command('bot', { type: 'move', ...map.spawn, direction: 'down', moving: false }));
     if (!student.player || now < wakesAt || now < (hunts ? raid.recoveryUntil ?? 0 : raid.stunUntil)) return;
     const me = bot.player, other = student.player, gap = Math.hypot(me.x - other.x, me.y - other.y);
@@ -90,7 +92,7 @@ export function previewPlay(state, preview, radio) {
 
   const raid = () => { if (state.raid) return; bot.profile.raidRights = 1; deliver(room.command('bot', { type: 'raid' })); };
   const sabotage = () => {
-    const kind = team === 'red' ? 'barricade' : 'broken', open = ERAS.filter(era => !student.game.hasSabotage(kind, era, Date.now()));
+    const kind = team === 'red' ? 'barricade' : 'broken', open = room.openEras.filter(era => !student.game.hasSabotage(kind, era, Date.now()));
     // A trap of one's own is there to be walked into.
     const era = student.profile.trap ?? open[Math.floor(Math.random() * open.length)];
     bot.profile.sabotageRights = 1;
@@ -99,7 +101,7 @@ export function previewPlay(state, preview, radio) {
     deliver(done);
   };
   const trap = () => {
-    const era = ERAS[Math.floor(Math.random() * ERAS.length)];
+    const era = room.openEras[Math.floor(Math.random() * room.openEras.length)];
     deliver(room.command('bot', { type: 'trap', era })); state.notice(`연습 상대의 함정: ${era}년대`, 'info');
   };
   const panel = document.createElement('div');

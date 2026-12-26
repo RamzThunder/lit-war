@@ -6,13 +6,13 @@ import { QUIZ_ERAS, QUIZ_POINTS } from '../src/shared/rules.js';
 const TEAMS = ['blue', 'red'];
 
 // The closest eras of the team that holds more. With equal counts, or when that team holds too
-// few, the closest of the rest follow. Equal gaps are drawn at random.
-export function pickEras(scores, random = Math.random) {
-  const [blue, red] = TEAMS.map(team => heldCount(scores, ERAS, team));
+// few, the closest of the rest follow. Equal gaps are drawn at random. `open`: the eras being played.
+export function pickEras(scores, random = Math.random, open = ERAS) {
+  const [blue, red] = TEAMS.map(team => heldCount(scores, open, team));
   const ahead = blue > red ? 'blue' : red > blue ? 'red' : null;
   const rank = era => (ahead && eraOwner(scores[era]) !== ahead ? 1 : 0);
   const gap = era => Math.abs(scores[era].blue - scores[era].red);
-  return shuffle(ERAS, random).sort((a, b) => rank(a) - rank(b) || gap(a) - gap(b)).slice(0, QUIZ_ERAS).sort();
+  return shuffle(open, random).sort((a, b) => rank(a) - rank(b) || gap(a) - gap(b)).slice(0, QUIZ_ERAS).sort();
 }
 
 // `votes`: [{ team, choice }] of everyone who counts; no choice is a wrong one. A team earns its

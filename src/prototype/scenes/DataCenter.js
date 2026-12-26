@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { map, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
+import { map, roomFor, movementVector, nearestTerminal, isNearDoor, terminalSolid, doorFor, terminalFor } from '../map.js';
 import { CHARACTER_SCALE, animateCharacter, idleMotionDone, idleMotions, playShock, createTextures, loadIdleMotions, preloadCharacters, sizeCharacter } from '../assets/createTextures.js';
 import { createWaypoint } from './waypoint.js';
 import { drawArchive, drawSabotages, preloadArchive } from './drawArchive.js';
@@ -148,7 +148,7 @@ export class DataCenter extends Phaser.Scene {
     const barricade = sabotages.find(s => s.kind === 'barricade' && isNearDoor(this.player, doorFor(s.era)));
     if (barricade) return { action: 'repair', kind: 'barricade', era: barricade.era };
     const terminal = nearestTerminal(this.player);
-    if (!terminal) return null;
+    if (!terminal || this.state.closed.includes(terminal.era)) return null;
     if (sabotages.some(s => s.kind === 'broken' && s.era === terminal.era)) return { action: 'repair', kind: 'broken', era: terminal.era };
     const contam = sabotages.find(s => s.kind === 'contam' && s.era === terminal.era);
     if (contam) return { action: 'cleanse', era: terminal.era, item: contam };
@@ -167,10 +167,13 @@ export class DataCenter extends Phaser.Scene {
   renderSabotages() {
     // Team traps guard the same era in every Guardian's room, so each room shows all of them.
     const traps = this.state.raid?.role === 'attacker' ? [] : this.state.me?.traps ?? [];
-    const list = [...this.state.roomSabotages(), ...traps.map(({ era }) => ({ kind: 'trap', era }))];
+    const list = [...this.state.roomSabotages(), ...traps.map(({ era }) => ({ kind: 'trap', era })), ...this.state.closed.map(era => ({ kind: 'closed', era }))];
     const signature = list.map(s => `${s.kind}:${s.era}`).sort().join('|');
     if (signature === this.sabotageSignature) return;
     this.sabotageSignature = signature;
+    // Whoever is in a room that is being closed is let out.
+    const { x, y } = this.player, inside = era => { const r = roomFor(era), d = doorFor(era); return y > r.y && y < r.y + r.height && x > Math.min(r.x, d.x) - 8 && x < Math.max(r.x + r.width, d.x + d.width) + 8; };
+    if (this.state.closed.some(inside)) this.player.body.reset(map.spawn.x, map.spawn.y);
     this.blockers.clear(true, true);
     this.overlayLabels.forEach(text => text.destroy()); this.overlayLabels = [];
     this.overlayLabels = drawSabotages(this, list, d => {

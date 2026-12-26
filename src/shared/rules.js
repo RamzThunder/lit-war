@@ -8,6 +8,7 @@ export const ENGINE_TOLERANCE = 1; // years the engine dial may be off
 export const SABOTAGE_EVERY = 5; // sabotage right at 5, 10, 15 … missions
 export const RAID_FIRST = 5; // the first live raid comes early,
 export const RAID_EVERY = 10; // then every ten missions: 5, 15, 25 …
+export const MIN_OPEN_ERAS = 4; // eras a teacher has to leave open: repairing a terminal takes works of four
 export const MAX_TRAP_ERAS = 3; // eras the Guardians may have trapped at the same time
 export const BAIT_POINTS = 20;
 export const CLEANSE_POINTS = 30;

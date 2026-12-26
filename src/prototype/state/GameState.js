@@ -11,7 +11,8 @@ export class GameState {
   #listeners = new Set();
   // `parked`: the unfinished mission waiting at each terminal, by era.
   #state = { terminalOpen: false, terminal: null, round: null, missions: 0, progress: emptyProgress(), sabotages: [], parked: {} };
-  constructor(snapshot, random = Math.random) { if (snapshot) this.#state = { ...this.#state, ...structuredClone(snapshot) }; this.random = random; }
+  // `open`: the eras that can be entered. A teacher may have closed some (RoomEngine.js).
+  constructor(snapshot, random = Math.random, open = () => ERAS) { if (snapshot) this.#state = { ...this.#state, ...structuredClone(snapshot) }; this.random = random; this.open = open; }
   get snapshot() { return structuredClone(this.#state); }
   subscribe(listener) {
     this.#listeners.add(listener); listener(this.snapshot);
@@ -33,7 +34,7 @@ export class GameState {
     if (!type) type = MISSION_POOL[Math.floor(this.random() * MISSION_POOL.length)];
     if (type === 'frequency') return createFrequencyRound(era, this.random);
     if (type === 'wiring') return createWiringRound(era, this.random);
-    return createMissionRound(era, type, this.random, now);
+    return createMissionRound(era, type, this.random, now, this.open());
   }
   // The open mission if it can be answered now: this type, unfinished, not resting after a mistake.
   #answerable(now, ...types) {
@@ -54,7 +55,7 @@ export class GameState {
     return 'incorrect';
   }
   openTerminal(era, now = Date.now()) {
-    if (this.#state.terminalOpen || !ERAS.includes(era) || this.hasSabotage('broken', era, now)) return false;
+    if (this.#state.terminalOpen || !this.open().includes(era) || this.hasSabotage('broken', era, now)) return false;
     const { [era]: waiting, ...parked } = this.#state.parked;
     this.#publish({ terminalOpen: true, terminal: era, parked, round: waiting ? this.#resume(waiting, now) : this.#newRound(era, null, now) });
     return true;
@@ -77,7 +78,7 @@ export class GameState {
   }
   openRepair(kind, era, now = Date.now(), random = Math.random) {
     if (this.#state.terminalOpen || !this.hasSabotage(kind, era, now)) return false;
-    this.#publish({ terminalOpen: true, terminal: null, round: createRepairRound(kind, era, random) });
+    this.#publish({ terminalOpen: true, terminal: null, round: createRepairRound(kind, era, random, this.open()) });
     return true;
   }
   // Leaving keeps the unfinished mission: a raid must not cost the work done, and closing the

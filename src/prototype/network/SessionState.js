@@ -56,11 +56,13 @@ export class SessionState {
   // The same news twice over: `event` for a cut-in, `message` for everywhere the cut-in cannot go.
   tell(type, event, message, tone, options) { this.emit(type, event); this.notice(message, tone, { ...options, cut: Boolean(options?.cut || cutFor(type, event, { team: this.me?.team })) }); }
   send(message) { if (this.connected && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
+  // Eras the teacher has closed for this class.
+  get closed() { return (this.online && this.lesson?.closed) || []; }
   // Team points while online; personal progress in solo practice.
   get board() {
-    if (this.online && this.scores) return { teams: true, scores: this.scores, sealed: Boolean(this.lesson?.sealed) };
+    if (this.online && this.scores) return { teams: true, scores: this.scores, sealed: Boolean(this.lesson?.sealed), closed: this.closed };
     const { progress } = this.local.snapshot;
-    return { teams: false, scores: Object.fromEntries(ERAS.map(era => [era, { blue: progress[era] ?? 0, red: 0 }])) };
+    return { teams: false, closed: [], scores: Object.fromEntries(ERAS.map(era => [era, { blue: progress[era] ?? 0, red: 0 }])) };
   }
   // Sabotages of the room currently on screen: the raid target's while attacking, else mine.
   roomSabotages(now = performance.now()) {

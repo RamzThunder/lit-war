@@ -28,7 +28,7 @@ export function bindHud(state) {
   // colour of the leading team, underlined in a close match. Solo practice shows the student's own points instead.
   let recommended = null;
   const renderBoard = () => {
-    const { teams, scores, sealed } = state.board;
+    const { teams, scores, sealed, closed } = state.board;
     const versus = $('.versus'); versus.classList.toggle('solo', !teams); versus.classList.toggle('sealed', Boolean(sealed));
     for (const team of ['blue', 'red']) {
       const total = $(`#total-${team}`);
@@ -37,10 +37,10 @@ export function bindHud(state) {
     }
     $('.half.blue span').textContent = teams ? teamShort('blue') : '내 복원 점수';
     $('#board-rows').replaceChildren(...ERAS.map(era => {
-      const s = scores[era], cell = document.createElement('span'), owner = sealed ? 'empty' : teams ? eraOwner(s) : s.blue ? 'blue' : 'empty';
-      cell.className = `point ${owner}${teams && !sealed && isClose(s) ? ' close' : ''}${era === recommended ? ' recommended' : ''}`;
+      const s = scores[era], cell = document.createElement('span'), shut = closed.includes(era), owner = sealed ? 'empty' : teams ? eraOwner(s) : s.blue ? 'blue' : 'empty';
+      cell.className = shut ? 'point shut' : `point ${owner}${teams && !sealed && isClose(s) ? ' close' : ''}${era === recommended ? ' recommended' : ''}`;
       cell.append(Object.assign(document.createElement('i'), { textContent: era.slice(2) }));
-      cell.title = sealed ? `${eraLabel(era)} · 결과는 교실 TV에서 공개`
+      cell.title = shut ? `${eraLabel(era)} · 폐쇄` : sealed ? `${eraLabel(era)} · 결과는 교실 TV에서 공개`
         : teams ? `${eraLabel(era)} · ${teamShort('blue')} ${s.blue} : ${s.red} ${teamShort('red')}${isClose(s) ? ' · 접전' : ''}${era === recommended ? ' · 추천 단말기' : ''}` : `${eraLabel(era)} · ${s.blue}점`;
       return cell;
     }));

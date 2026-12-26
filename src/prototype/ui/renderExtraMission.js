@@ -155,7 +155,7 @@ export function renderExtraMission(root, round, submit) {
     if (before) showHint(status, `정답 · 「${before.title}」의 지은이는 ${before.author}`);
     board = truthBoard(round.claims[round.stage], send);
   } else if (round.type === 'mail') {
-    const boxes = node('div', 'drawers', ...ERAS.map(era => plate(eraLabel(era), () => send(era))));
+    const boxes = node('div', 'drawers', ...(round.drawers ?? ERAS).map(era => plate(eraLabel(era), () => send(era))));
     boxes.setAttribute('aria-label', '시대별 우편함');
     board = wide('sorter', node('div', 'letter', workName(work)), boxes);
   } else if (round.type === 'cooking') board = storyBoard(round, send);

@@ -16,14 +16,16 @@ export function startTraining(state) {
   // The page that opened the exercise knows the student's name. It is handed over on the frame, never in the address.
   const who = window.frameElement?.dataset.who ?? '';
   const room = new RoomEngine();
+  // Works of the eras the class does not play stay out of the exercise too. Its own era is the exercise.
+  const firstTerminal = map.terminals[4];
+  room.lesson.closed = (params.get('closed') ?? '').split(',').filter(era => era !== firstTerminal.era && map.terminals.some(t => t.era === era));
   const joinBot = () => room.join('bot', '연습 상대', 'bot');
   if (red) joinBot();
   room.join('student', who || '기록원', 'student');
   if (!red) joinBot();
   const student = room.sessions.get('student');
   const bot = room.sessions.get('bot');
-  student.game = new GameState({ missions: 4 });
-  const firstTerminal = map.terminals[4];
+  student.game = new GameState({ missions: 4 }, Math.random, () => room.openEras);
   // Practice scoreboard: my team leads everywhere except the exercise era, which it trails
   // by 5 points, so the real recommendation rule picks that terminal.
   const mine = student.profile.team, theirs = mine === 'blue' ? 'red' : 'blue';

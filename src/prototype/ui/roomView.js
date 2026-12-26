@@ -1,4 +1,4 @@
-import { map } from '../map.js';
+import { map, roomFor } from '../map.js';
 import { ERAS, eraLabel } from '../minigames/wiring.js';
 import { teamShort } from '../teams.js';
 import { eraOwner } from '../../shared/eras.js';
@@ -20,8 +20,10 @@ const LOOKS = {
 
 // `call`: the words on the flag beside the place aimed at. `pick`: called with the era that was chosen.
 export function createRoomView(host, { kinds, call, pick }) {
-  const inner = node('div', 'aim-map'), spots = {}, tags = {};
+  const inner = node('div', 'aim-map'), spots = {}, tags = {}, shut = {};
   host.append(inner);
+  // The lights of an era nobody plays are out.
+  for (const era of ERAS) { const { x, y, width, height } = roomFor(era); shut[era] = node('div', 'aim-shut'); place(shut[era], x, y, width, height); inner.append(shut[era]); }
   for (const t of map.terminals) {
     const tag = tags[t.era] = node('div', 'aim-era'), left = t.x < map.width / 2;
     tag.append(node('b', '', t.era), node('span', ''));
@@ -42,7 +44,7 @@ export function createRoomView(host, { kinds, call, pick }) {
     // `kind`: what is being placed. `state(era)`: { taken, locked, tag } for each place. `board`: whose era it is.
     render(kind, state, board) {
       for (const [other, buttons] of Object.entries(spots)) for (const [era, button] of Object.entries(buttons)) {
-        button.hidden = other !== kind;
+        button.hidden = other !== kind || board.closed.includes(era);
         if (button.hidden) continue;
         const { taken = false, locked = false, tag = '' } = state(era);
         button.disabled = locked; button.classList.toggle('taken', taken); button.classList.remove('placing');
@@ -50,8 +52,10 @@ export function createRoomView(host, { kinds, call, pick }) {
         button.setAttribute('aria-label', `${call(kind, era)}${tag ? ` (${tag})` : ''}`);
       }
       for (const era of ERAS) {
-        const score = board.scores[era], owner = board.sealed ? 'empty' : eraOwner(score), word = tags[era].querySelector('span');
+        const score = board.scores[era], owner = board.sealed ? 'empty' : eraOwner(score), word = tags[era].querySelector('span'), closed = board.closed.includes(era);
+        shut[era].hidden = !closed; tags[era].classList.toggle('shut', closed);
         word.className = owner;
+        if (closed) { word.textContent = '폐쇄'; continue; }
         word.replaceChildren(...(owner === 'empty' ? [] : [node('i', '', owner === 'tie' ? '동점 ' : `${teamShort(owner)} `), `${score.blue} : ${score.red}`]));
       }
       inner.dataset.kind = kind;

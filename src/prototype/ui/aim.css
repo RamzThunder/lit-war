@@ -44,6 +44,7 @@ body[data-team=red] #sabotage .aim-actor{left:14px} /* the whole spanner on the 
 .aim-era b{display:block;font:800 25px/1 var(--face)}
 .aim-era span{display:inline-block;min-height:18px;margin-top:4px;padding:3px 9px;font:700 12px/1 var(--face);text-shadow:none;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
 .aim-era i{all:unset}
+.aim-shut{position:absolute;background:#04070bbf}.aim-era.shut b{color:#8b9aa6}.aim-era.shut span{color:#0b0f16;background:#a9b8c5}
 .aim-era .blue{background:#2f7fdb}.aim-era .red{background:#d8452f}.aim-era .tie{background:linear-gradient(105deg,#2f7fdb 50%,#d8452f 50.5%)}
 .spot{--ring:#f2b632;position:absolute;padding:0;border:0;color:#ff4a30;background:none;cursor:pointer}
 .spot::after{content:'';position:absolute;inset:-9px}   /* Room for a finger. */

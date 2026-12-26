@@ -88,7 +88,7 @@
 .rs-row>b{font:800 40px/1 var(--number);text-align:left;color:#7cc0ff}.rs-row>b:nth-of-type(2){text-align:right;color:#ff8f7b}.rs-row>span{font-size:27px;color:#d5e0e8}
 .rs-bar{grid-column:1/-1;height:12px;background:#d8452f;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}.rs-bar div{height:100%;background:#3d97f5;box-shadow:3px 0 #05080b}
 .rs-eras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
-.rs-era{display:grid;gap:8px;padding:18px 26px 20px 30px;background:#22303c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.rs-era:is(.blue,.red){background:var(--plate)}
+.rs-era{display:grid;gap:8px;padding:18px 26px 20px 30px;background:#22303c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.rs-era:is(.blue,.red){background:var(--plate)}.rs-era.closed{background:repeating-linear-gradient(180deg,#ffffff12 0 2px,transparent 2px 12px,#00000059 12px 15px),#141d25}.rs-era.closed :is(b,span){color:#7d8d99}
 .rs-era b{font:800 42px/1 var(--number)}.rs-era span{font-size:29px;color:#e0e8ee;font-variant-numeric:tabular-nums}
 /* The course of the game (flowGraph.js) draws itself from start to end, then the winning blow shows. */
 .fg-note{fill:#a9bac6;font-size:24px}.fg-side{fill:#fff;font-size:26px}

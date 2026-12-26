@@ -6,9 +6,9 @@ export const EXTRA_TYPES = Object.freeze(['engine', 'upload', 'truth', 'mail', '
 // One four-event plot per era, taken from the class plan.
 export const COOKING = storyBank;
 
-const others = era => allRecords.filter(r => !samePeriod(r.era, era));
+const others = (era, open) => allRecords.filter(r => open.includes(r.era) && !samePeriod(r.era, era));
 const keywordOf = record => record.keyword.split(' · ')[0];
-const foreignWords = (era, own) => [...new Set(ERAS.filter(e => !samePeriod(e, era)).flatMap(e => frequencyRecords[e].map(r => r.word)))].filter(word => !own.includes(word));
+const foreignWords = (era, own, open) => [...new Set(open.filter(e => !samePeriod(e, era)).flatMap(e => frequencyRecords[e].map(r => r.word)))].filter(word => !own.includes(word));
 const squeeze = text => text.replace(/\s/g, '');
 // How many orders of the pieces spell the title. With two, a right-looking answer would be judged wrong.
 const spellings = (title, pieces) => pieces.length
@@ -29,7 +29,8 @@ export function makePieces(title) {
 // The engine dial covers the ten years of the work's own decade.
 export const decadeOf = year => Math.floor(year / 10) * 10;
 
-export function createExtraRound(era, type, random = Math.random) {
+// `open`: the eras this room has open. Nothing of a closed one is shown.
+export function createExtraRound(era, type, random = Math.random, open = ERAS) {
   const concepts = drawConcepts(era, random);
   const works = drawWorks(era, random, { dated: type === 'engine', minTitle: type === 'puzzle' ? 3 : 0 });
   const records = works.map(recordById);
@@ -39,7 +40,7 @@ export function createExtraRound(era, type, random = Math.random) {
     const order = shuffle(works, random);
     const options = order.map(id => {
       const correct = keywordOf(recordById(id));
-      const wrong = [...new Set(others(era).map(keywordOf))].filter(word => word !== correct);
+      const wrong = [...new Set(others(era, open).map(keywordOf))].filter(word => word !== correct);
       return shuffle([correct, ...shuffle(wrong, random).slice(0, 2)], random);
     });
     return { ...base, order, options, stage: 0, complete: false };
@@ -48,11 +49,11 @@ export function createExtraRound(era, type, random = Math.random) {
     const claims = shuffle(records.map((r, i) => ({ id: r.id, author: (i % 2 ? records[(i + 1) % records.length] : r).author, answer: i % 2 === 0 })), random);
     return { ...base, claims, stage: 0, complete: false };
   }
-  if (type === 'mail') return { ...base, order: shuffle([...works, ...shuffle(others(era), random).slice(0, 3).map(r => r.id)], random), stage: 0, complete: false };
+  if (type === 'mail') return { ...base, drawers: open, order: shuffle([...works, ...shuffle(others(era, open), random).slice(0, 3).map(r => r.id)], random), stage: 0, complete: false };
   if (type === 'cooking') return { ...base, order: shuffle(COOKING[era].steps.map((_, i) => i), random), picked: [], complete: false };
   if (type === 'fishing') {
     const words = concepts.map(r => r.word);
-    return { ...base, pond: shuffle([...words, ...shuffle(foreignWords(era, words), random).slice(0, 3)], random), caught: [], complete: false };
+    return { ...base, pond: shuffle([...words, ...shuffle(foreignWords(era, words, open), random).slice(0, 3)], random), caught: [], complete: false };
   }
   if (type === 'puzzle') {
     const chosen = records[Math.floor(random() * records.length)];

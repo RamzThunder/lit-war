@@ -101,6 +101,11 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:264px minmax(0,1fr) 
 .split b{flex:1 1 auto;padding:3px 6px 4px;font:800 14px/1 var(--number);background:#3d97f5}.split b:last-child{text-align:right;background:#e14c36;border-left:2px solid #05080b}.era-tile.long .split b{padding-inline:3px;font-size:11px}.era-tile.empty .split b{color:#8fa1b0;background:#0e1821}
 .flag{position:absolute;right:5px;top:7px;padding:3px 5px 4px;font:800 11px/1 var(--face);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
 .flag.close{color:var(--ink);background:var(--gold)}.flag.contam{background:#8a4fd8}
+.era-tile.shut{align-content:center;background:repeating-linear-gradient(180deg,#ffffff12 0 2px,transparent 2px 7px,#00000059 7px 9px),#141d25}.era-tile.shut :is(.yr,.owner){color:#8495a2}
+button.era-tile{border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}button.era-tile:is(:hover,:focus-visible){outline:0;background-color:#345672}
+.choose .split{margin-top:6px}.choose .split b{flex:1 1 0;padding:7px 2px 8px;font:800 13px/1 var(--face);text-align:center!important;color:#8fa1b0;background:#0e1821}
+.choose:not(.shut) .split b:first-child{color:#0b0f16;background:#e4f1fa}.choose.shut .split b:last-child{color:var(--ink);background:var(--gold)}
+.erasnote{flex:none;margin:-4px 0 0;font-size:13px;color:var(--muted)}
 
 /* 가운데: 긴급 기록 검증 */
 .quizset{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px 14px;padding:9px 12px 10px 14px;background:var(--panel);border-left:4px solid var(--gold)}

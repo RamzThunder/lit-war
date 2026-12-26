@@ -183,7 +183,7 @@ function statsSlide(r) {
   const eras = el('div', 'rs-eras');
   for (const item of r.eras) {
     const tile = el('div', `rs-era ${item.owner}`);
-    tile.append(el('b', '', item.era), el('span', '', `${item.blue} : ${item.red}`));
+    tile.append(el('b', '', item.era), el('span', '', item.owner === 'closed' ? '폐쇄' : `${item.blue} : ${item.red}`));
     eras.append(tile);
   }
   const lower = el('div', 'rs-lower');

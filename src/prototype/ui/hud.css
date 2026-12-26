@@ -54,6 +54,7 @@ body[data-team=red] .me-text{background:repeating-linear-gradient(0deg,#ff5c4214
 .s-game .point.blue i{background:#2f7fdb}.s-game .point.red i{background:#d8452f}
 .s-game .point.tie i{background:linear-gradient(105deg,#2f7fdb 50%,#d8452f 50.5%)}
 .s-game .point.empty i{color:#c4d0da}
+.s-game .point.shut i{color:#768592;background:linear-gradient(153deg,transparent calc(50% - 1px),#768592 0 calc(50% + 1px),transparent 0),#141c24}
 .point.close i{box-shadow:inset 0 -3px 0 var(--gold)!important}
 .point.recommended::after{content:'';position:absolute;top:calc(100% + 4px);left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#fff}
 .versus.solo{width:auto}.versus.solo :is(.clock,.half.red,.half i){display:none}.versus.solo .versus-row{display:flex;justify-content:center}

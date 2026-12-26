@@ -16,7 +16,8 @@ export const AWARDS = Object.freeze([
 const MAX_AWARDS = 6;
 const TEAM_KEYS = ['shocks', 'stolen', 'escapes', 'sabotages', 'repairs', 'cleansed', 'baits'];
 
-export function buildResults({ scores, eras, profiles, highlight, blow = null, film, at }) {
+// `closed`: eras this class did not play. They are without points and only named.
+export function buildResults({ scores, eras, closed = [], profiles, highlight, blow = null, film, at }) {
   const players = [...profiles].map(([token, profile]) => ({ token, profile: { ...profile, stats: { ...newStats(), ...profile.stats } } }));
   const team = side => {
     const list = players.filter(p => p.profile.team === side);
@@ -43,7 +44,7 @@ export function buildResults({ scores, eras, profiles, highlight, blow = null, f
   return {
     results: {
       at, film, winner, teams, awards,
-      eras: eras.map(era => ({ era, ...scores[era], owner: eraOwner(scores[era]) })),
+      eras: eras.map(era => ({ era, ...scores[era], owner: closed.includes(era) ? 'closed' : eraOwner(scores[era]) })),
       blow,
       highlight: highlight?.name ? { kind: highlight.kind, name: highlight.name, team: highlight.team, line: highlight.line, other: highlight.other ?? null } : null,
     },

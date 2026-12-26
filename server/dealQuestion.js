@@ -7,7 +7,8 @@ import { fourOptions } from './quiz.js';
 const STORIES = Object.values(storyBank).map(story => ({ ...story, id: allRecords.find(r => r.title === story.title && r.author === story.author).id }));
 
 // `asked`: works this lesson has used. An era is drawn first, because the last one has far more works.
-export function dealQuestion({ eras = ERAS, asked = [] } = {}, random = Math.random) {
+// `shown`: the eras an option may come from. A teacher may have closed some.
+export function dealQuestion({ eras = ERAS, asked = [], shown = ERAS } = {}, random = Math.random) {
   const draw = list => list[Math.floor(random() * list.length)];
   const fresh = era => allRecords.filter(r => r.era === era && !asked.includes(r.id));
   const open = eras.filter(era => fresh(era).length);
@@ -23,6 +24,6 @@ export function dealQuestion({ eras = ERAS, asked = [] } = {}, random = Math.ran
     // Only works with a story here, so no other option has the same scene.
     scene: () => ({ question: `‘${draw(story.steps.filter(step => !step.includes(work.title)))}’ 이 장면이 나오는 작품은?`, right: work.title, pool: STORIES.map(s => recordById(s.id)), value: title, lead: work.author }),
   }[kind]();
-  const list = fourOptions(work, pool, value, eras, random);
+  const list = fourOptions(work, pool.filter(r => shown.includes(r.era)), value, eras, random);
   return { work: work.id, question, options: list, answer: list.indexOf(right), note: `${lead}, ${when}. ${note}` };
 }

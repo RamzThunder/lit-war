@@ -23,6 +23,8 @@ export const map={
 export const DOOR_RANGE=52;
 export const terminalFor=era=>map.terminals.find(t=>t.era===era);
 export const doorFor=era=>map.doors.find(d=>d.era===era);
+// The room of an era as it is seen, from the top of its back wall down to where the next wall begins.
+export const roomFor=era=>{const i=ERAS.indexOf(era),row=Math.floor(i/2),top=row?ROWS[row]-30:0;return wall(i%2?396:0,top,180,(row<3?ROWS[row+1]-30:HEIGHT-34)-top);};
 // Walkable path from the central hall through the room's door to the spot below its terminal.
 export const terminalRoute=era=>{const t=terminalFor(era),d=doorFor(era),y=d.y+d.height/2,door=d.x+d.width/2,inside=door+(t.x<WIDTH/2?-26:26),stand={x:t.x,y:t.y+30};return[{x:WIDTH/2,y},{x:door,y},{x:inside,y},{x:inside,y:stand.y},stand];};
 export const terminalSolid=t=>({x:t.x-32,y:t.y-18,width:t.width,height:t.height});

@@ -123,6 +123,7 @@ function setQuiz(patch) {
 function renderQuiz() {
   const plan = view.quizPlan; if (!plan || !view.lesson) return;
   $('#quiz-auto').setAttribute('aria-checked', String(plan.auto));
+  for (const button of $('#quiz-eras').children) button.hidden = Boolean(view.lesson.closed?.includes(button.dataset.era));
   for (const button of $('#quiz-eras').children) button.setAttribute('aria-pressed', String(button.dataset.era ? Boolean(plan.eras?.includes(button.dataset.era)) : !plan.eras));
   $('#event').disabled = Boolean(view.lesson.event || view.quiz || plan.due);
   renderQuizTime();
@@ -157,7 +158,19 @@ function renderScores() {
   $('#tug').classList.toggle('empty', !sum); $('#tug span').style.width = `${sum ? (total.blue / sum) * 100 : 50}%`;
   const gap = total.blue - total.red;
   $('#lead').className = `lead ${gap ? (gap > 0 ? 'blue' : 'red') : ''}`; $('#lead').textContent = gap ? `${teamShort(gap > 0 ? 'blue' : 'red')} 우세 +${Math.abs(gap)}` : '동점';
+  const closed = view.lesson?.closed ?? [], choosing = view.lesson?.phase === 'lobby' || view.lesson?.phase === 'opening';
+  $('#eras-note').hidden = !choosing;
   $('#eras').replaceChildren(...ERAS.map(era => {
+    const shut = closed.includes(era);
+    // Before the game a tile is the switch of its era.
+    if (choosing) {
+      const tile = document.createElement('button'); tile.type = 'button'; tile.dataset.era = era;
+      tile.className = `era-tile choose${shut ? ' shut' : ''}`; tile.setAttribute('aria-pressed', String(shut)); tile.setAttribute('aria-label', `${eraLabel(era)} 폐쇄`);
+      tile.innerHTML = `<b class="yr">${era}</b><span class="split"><b>열림</b><b>폐쇄</b></span>`;
+      tile.addEventListener('click', () => tell({ type: 'eras-set', closed: shut ? closed.filter(e => e !== era) : [...closed, era] }));
+      return tile;
+    }
+    if (shut) { const tile = document.createElement('div'); tile.className = 'era-tile shut'; tile.title = `${eraLabel(era)} · 폐쇄`; tile.innerHTML = `<b class="yr">${era}</b><span class="owner">폐쇄</span>`; return tile; }
     const s = scores[era], owner = eraOwner(s);
     const contam = view.contam.some(c => c.era === era && c.status === 'planted');
     const tile = document.createElement('div');
@@ -364,7 +377,7 @@ room.subscribe(async (type, detail) => {
         if (!openTv()) flash('새 창 차단됨 · 오른쪽 위 TV 화면 열기 버튼 누르기');
       }
       break;
-    case 'lesson': if (askBox.open && view.lesson.phase !== askedIn) askBox.close('no'); renderLesson(); renderQuiz(); break;
+    case 'lesson': if (askBox.open && view.lesson.phase !== askedIn) askBox.close('no'); renderLesson(); renderQuiz(); renderScores(); break;
     case 'quiz-plan': case 'quiz-count': renderQuiz(); break;
     case 'sound': receiveSound(); break;
     case 'names': renderNames(); if (namesDialog.open) { namesDialog.close(); flash(view.names ? `명렬 저장 · ${view.names.length}명만 입장 가능` : '명렬 해제 · 자유 입장'); } break;

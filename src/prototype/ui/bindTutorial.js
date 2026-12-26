@@ -18,7 +18,7 @@ export function bindTutorial(state, menu) {
   function start(onComplete) {
     done = onComplete;
     frame.dataset.who = state.online ? state.name : '';
-    frame.src = './?training=1&team=' + (state.me?.team || 'blue') + (done ? '&required=1' : '');
+    frame.src = './?training=1&team=' + (state.me?.team || 'blue') + (done ? '&required=1' : '') + (state.closed.length ? '&closed=' + state.closed.join() : '');
     host.showModal();
     frame.focus();
   }

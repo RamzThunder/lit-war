@@ -47,7 +47,7 @@ export function callFor(score, team) {
 export class Recommender {
   constructor(random = Math.random) { this.random = random; this.era = null; this.key = ''; this.missions = null; }
   blockedEras(state) {
-    const blocked = new Set();
+    const blocked = new Set(state.closed);
     for (const s of state.roomSabotages()) if (s.kind === 'broken' || s.kind === 'barricade') blocked.add(s.era);
     return blocked;
   }

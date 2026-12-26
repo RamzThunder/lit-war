@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { createTerminalWear } from './terminalWear.js';
-import { map, solids, doorFor, terminalFor } from '../map.js';
+import { map, solids, doorFor, roomFor, terminalFor } from '../map.js';
 import { archiveDepth } from './archiveDepth.js';
 import { FLOOR_LIGHT, smoothText } from './characterLight.js';
 import { createEraSign } from './eraSign.js';
@@ -31,7 +31,7 @@ export function preloadArchive(scene) {
 }
 
 // What a console throws on the floor: working, broken or holding a contaminated record.
-const CONSOLE_LIGHT = { on: [0x4fd8c0, .26], broken: [0xffa24a, .1], contam: [0xb06cff, .34] };
+const CONSOLE_LIGHT = { on: [0x4fd8c0, .26], broken: [0xffa24a, .1], contam: [0xb06cff, .34], closed: [0x4fd8c0, 0] };
 
 // The lamp hangs to the upper left: walls shade the floor below them and to their right.
 function lightFloor(scene) {
@@ -156,11 +156,35 @@ export function drawArchive(scene, solid = () => {}) {
   // Who holds each era: { 1910: 'blue' | 'red' | 'tie' | 'on' | anything else for dark }.
   return owners => { for (const [era, light] of Object.entries(signs)) light(owners[era]); };
 }
-// Barricades and broken terminals of the room on screen. Returns the created labels;
-// `onBarricade` receives each barricaded door rectangle.
+// The steel that shuts the doorway of an era nobody plays: ribbed plates between two rails, and a lock with a red lamp.
+function shutter(scene, x, y, width, height) {
+  const key = 'era-shutter';
+  if (!scene.textures.exists(key)) canvasArt(scene, key, width, height, 6).paint(ctx => {
+    const across = stops => { const g = ctx.createLinearGradient(0, 0, width, 0); stops.forEach(([at, colour]) => g.addColorStop(at, colour)); return g; };
+    ctx.fillStyle = across([[0, '#11171b'], [.12, '#39444c'], [.5, '#2c363d'], [.88, '#20282e'], [1, '#0b0f12']]); ctx.fillRect(0, 0, width, height);
+    for (let top = 1; top < height; top += 4.2) {
+      const rib = ctx.createLinearGradient(0, top, 0, top + 4.2);
+      rib.addColorStop(0, '#6b7982'); rib.addColorStop(.16, '#424e56'); rib.addColorStop(.7, '#2a333a'); rib.addColorStop(.86, '#0c1114'); rib.addColorStop(1, '#080b0e');
+      ctx.fillStyle = rib; ctx.fillRect(3, top, width - 6, 4.2);
+    }
+    ctx.fillStyle = across([[0, '#00000000'], [.45, '#ffffff10'], [.55, '#ffffff06'], [1, '#00000066']]); ctx.fillRect(3, 0, width - 6, height);
+    for (const rail of [0, width - 3]) {
+      const steel = ctx.createLinearGradient(rail, 0, rail + 3, 0); steel.addColorStop(0, '#586670'); steel.addColorStop(.3, '#3c474f'); steel.addColorStop(1, '#161c20');
+      ctx.fillStyle = steel; ctx.fillRect(rail, 0, 3, height);
+    }
+    const mid = height / 2, plate = ctx.createLinearGradient(0, mid - 8, 0, mid + 8); plate.addColorStop(0, '#7b8992'); plate.addColorStop(.12, '#48545c'); plate.addColorStop(1, '#232b31');
+    ctx.fillStyle = '#05080a'; ctx.fillRect(1.4, mid - 8.6, width - 2.8, 17.4); ctx.fillStyle = plate; ctx.fillRect(2, mid - 8, width - 4, 16);
+    for (const [bx, by] of [[3.6, -6.4], [width - 3.6, -6.4], [3.6, 6.4], [width - 3.6, 6.4]]) { ctx.fillStyle = '#12181c'; ctx.beginPath(); ctx.arc(bx, mid + by, .85, 0, 7); ctx.fill(); ctx.fillStyle = '#8c99a1'; ctx.beginPath(); ctx.arc(bx - .15, mid + by - .15, .45, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#07090b'; ctx.fillRect(width / 2 - 4.4, mid - 1.9, 8.8, 3.8);
+    ctx.shadowColor = '#ff4a30'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff5a3c'; ctx.fillRect(width / 2 - 3.7, mid - 1.2, 7.4, 2.4); ctx.shadowBlur = 0; ctx.fillStyle = '#ffd2c4'; ctx.fillRect(width / 2 - 3.1, mid - .6, 6.2, .8);
+  });
+  return scene.add.image(x, y, key).setOrigin(0).setDisplaySize(width, height);
+}
+// Barricades and broken terminals of the room on screen, and the eras this class does not play (`closed`).
+// Returns the created labels; `onBarricade` receives each door rectangle nobody gets through.
 export function drawSabotages(scene, list, onBarricade = () => {}) {
   const labels = [];
-  scene.closedDoors = list.filter(s => s.kind === 'barricade').map(s => doorFor(s.era));  // For the shadows (characterLight.js).
+  scene.closedDoors = list.filter(s => s.kind === 'barricade' || s.kind === 'closed').map(s => doorFor(s.era));  // For the shadows (characterLight.js).
   // Drawn at four pixels to a world unit; `y` is where the piece meets the floor.
   const piece = (key, x, y) => {
     const image = scene.add.image(x, y, key).setOrigin(.5, 1).setScale(1 / 4);
@@ -172,8 +196,9 @@ export function drawSabotages(scene, list, onBarricade = () => {}) {
     // A broken terminal must be repaired before the contaminated record can be cleansed.
     const broken = list.some(s => s.era === t.era && s.kind === 'broken');
     const contam = list.some(s => s.era === t.era && s.kind === 'contam');
-    scene.children.getByName(`console-scan-${t.era}`)?.setVisible(!broken && !contam);
-    const [colour, strength] = CONSOLE_LIGHT[broken ? 'broken' : contam ? 'contam' : 'on'];
+    const closed = list.some(s => s.era === t.era && s.kind === 'closed');
+    scene.children.getByName(`console-scan-${t.era}`)?.setVisible(!broken && !contam && !closed);
+    const [colour, strength] = CONSOLE_LIGHT[closed ? 'closed' : broken ? 'broken' : contam ? 'contam' : 'on'];
     scene.children.getByName(`console-light-${t.era}`)?.setTint(colour).setAlpha(strength);
     if (!broken && !contam) continue;
     labels.push(scene.add.image(t.x, t.y, broken ? 'console-broken' : 'console-contam')
@@ -186,6 +211,15 @@ export function drawSabotages(scene, list, onBarricade = () => {}) {
       const d = doorFor(s.era), base = d.y + d.height;
       onBarricade(d);
       piece('barricade', d.x + d.width / 2, base + 4).setDepth(archiveDepth(base));
+    } else if (s.kind === 'closed') {
+      const d = doorFor(s.era), r = roomFor(s.era), t = terminalFor(s.era), depth = archiveDepth(map.terminals.indexOf(t) < 2 ? 64 : r.y + 34) + .001;
+      onBarricade(d);
+      labels.push(
+        // The lights are out, on the back wall too, but never over a figure in the hall.
+        scene.add.rectangle(r.x, r.y, r.width, r.height, 0x04070b, .7).setOrigin(0).setDepth(depth),
+        shutter(scene, d.x, d.y, d.width, d.height).setTint(0xd2d2d6).setDepth(archiveDepth(d.y + d.height)),
+        wordPlate(scene, `plate-closed-${s.era}`, `${s.era}년대 폐쇄`, { ground: '#a9b8c5' }).setPosition(t.x, t.y + 29).setDepth(depth + .001),
+      );
     } else if (s.kind === 'trap') {
       const t = terminalFor(s.era);
       // Set into the floor beside the terminal, on the side an intruder comes from.

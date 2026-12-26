@@ -115,6 +115,13 @@ function renderLobby() {
   knownNames = names;
 }
 
+// An era this class does not play: shut on the board too.
+function shutTile(era) {
+  const tile = document.createElement('div'); tile.className = 'era-tile shut';
+  tile.innerHTML = `<b class="yr">${era}</b><span class="owner">폐쇄</span>`;
+  return tile;
+}
+const isShut = era => Boolean(view.lesson.closed?.includes(era));
 // ---- board -------------------------------------------------------------------------------
 const PHASE_LABEL = { playing: '남은 시간', paused: '일시 정지', ended: '게임 종료' };
 // The TV shares the teacher socket, so it receives live scores and must mask them here.
@@ -125,6 +132,7 @@ function renderSealed() {
   for (const bar of [$('#tug'), $('#raid-tug')]) { bar.classList.add('empty'); bar.firstElementChild.style.width = '50%'; }
   $('#lead').className = 'lead'; $('#lead').replaceChildren(iconNode('lock', 30), '점수 비공개');
   $('#eras').replaceChildren(...ERAS.map(era => {
+    if (isShut(era)) return shutTile(era);
     const tile = document.createElement('div'); tile.className = 'era-tile sealed';
     tile.innerHTML = `<b class="yr">${era}</b><span class="owner">집계 중</span>`; tile.append(iconNode('lock', 92));
     return tile;
@@ -159,6 +167,7 @@ function renderBoard() {
     lastOwners = owners;
   }
   $('#eras').replaceChildren(...ERAS.map(era => {
+    if (isShut(era)) return shutTile(era);
     const s = scores[era], owner = eraOwner(s), sum = s.blue + s.red;
     const tile = document.createElement('div');
     tile.className = `era-tile ${owner}`;
