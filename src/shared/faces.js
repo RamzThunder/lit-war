@@ -4,7 +4,7 @@
 // Whoever shows a figure asks for a size of the face, not of the picture: .film-who in opening.css, and cutin.css. The TV
 // (tv/results.css) has them as backgrounds, with heights worked out from these numbers.
 export const FACES = {
-  'cut/guardian-attack': [.447, .058], 'cut/luddite-attack': [.394, .096],
+  'cut/guardian-attack': [.433, .063], 'cut/luddite-attack': [.394, .096],
   'cut/guardian-win': [.403, .065], 'cut/luddite-win': [.409, .127],
   'cut/guardian-hit': [.463, .059], 'cut/luddite-hit': [.433, .127],
   'cut/guardian-dodge': [.375, .093], 'cut/luddite-dodge': [.422, .068],

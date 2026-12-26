@@ -18,7 +18,7 @@ from assemble import COATS, ROOT, SOURCE, coat, cut_green
 MODEL = {'guardian': '01-guardian-model.png', 'luddite': '02-luddite-model.png'}
 # The pictures the game shows. To change one, name its new drawing here and run --build again.
 PICTURES = {
-    'guardian-attack': '23-guardian-cut-attack-4', 'guardian-hit': '24-guardian-cut-hit-2', 'guardian-win': '28-guardian-cut-win-2',
+    'guardian-attack': '23-guardian-cut-attack-6-tone', 'guardian-hit': '24-guardian-cut-hit-2', 'guardian-win': '28-guardian-cut-win-2',
     'guardian-sabotage': '30-guardian-cut-sabotage-8a', 'guardian-trap': '31-guardian-cut-trap',
     'guardian-dodge': '33-guardian-cut-dodge',
     'guardian-taint': '42-guardian-cut-taint-n', 'guardian-taintwon': '44-guardian-cut-taintwon-g', 'guardian-taintlost': '45-guardian-cut-taintlost-a',
