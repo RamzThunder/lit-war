@@ -5,6 +5,11 @@ import { lessonClock } from './lessonClock.js';
 import { SETTLE_MS } from './bindMistakes.js';
 const FIELD = { era: '시대', author: '작가' };
 const LONG_TITLE = 12;
+// Whose window it is, and that student's face before the choice and after it (cutin.js).
+const FACES = {
+  bait: { team: 'red', open: 'taint', won: 'taintwon', lost: 'taintlost' },
+  cleanse: { team: 'blue', open: 'taint', won: 'taintwon', lost: 'taintlost' },
+};
 
 // Contamination alert: bait for Luddites, cleansing for Guardians.
 // Every outcome ends on the true record, so a fake is never the last thing a student sees.
@@ -57,18 +62,25 @@ export function bindContam(state) {
     if (alertLeft == null && state.lesson && !picked) finish({ won: false, title: '미끼 실패', note: '오염 경보 종료' });
     else $('#contam-top').textContent = `남은 시간 ${alertLeft ?? 0}초`;
   };
-  const show = picture => { if (actor.src !== picture) actor.src = picture; };
+  const show = when => { const { team, [when]: face } = FACES[mode]; actor.dataset.face = face; actor.src = pictureOf(team, face); };
+  // The window opens at once: its pictures are fetched as soon as the alert is on.
+  let fetched = null;
+  state.events.addEventListener('lesson', ({ detail }) => {
+    const { team, ...faces } = Object.values(FACES).find(entry => entry.team === state.me?.team) ?? {};
+    if (detail?.event && team) fetched ??= Object.values(faces).map(face => Object.assign(new Image(), { src: pictureOf(team, face) }));
+  });
   // The offer opens right where the last answer was pressed: a double press must not choose a fake unread.
-  const open = (next, { tag, top, title, rules, ask, picture }) => {
+  const open = (next, { tag, top, title, rules, ask }) => {
     mode = next; picked = false; done = false; settledAt = performance.now() + SETTLE_MS;
     $('#contam-tag').textContent = tag; $('#contam-top').textContent = top; $('#contam-title').textContent = title;
-    $('#contam-rules').replaceChildren(...rules.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+    // Under the title, or above the record where the figure needs that place (contam.css).
+    for (const list of dialog.querySelectorAll('.aim-rules')) list.replaceChildren(...rules.map(text => Object.assign(document.createElement('li'), { textContent: text })));
     $('#contam-desc').innerHTML = ask;
     $('#contam-top').parentElement.hidden = false;
     $('#contam-ask').hidden = false; $('#contam-end').hidden = true; $('#contam-end').replaceChildren();
     // The bait offer cannot be dismissed without a choice (it is one minute only).
     $('#close-contam').hidden = mode === 'bait';
-    show(picture);
+    show('open');
     clearInterval(timer); timer = setInterval(drawClock, 250); drawClock();
     if (!dialog.open) dialog.showModal();
     dialog.focus({ preventScroll: true });
@@ -85,7 +97,7 @@ export function bindContam(state) {
     // A clock that no longer runs says nothing.
     $('#contam-top').parentElement.hidden = mode === 'bait';
     $('#contam-ask').hidden = true; end.hidden = false; end.replaceChildren(verdict, line, button);
-    if (!won) show(pictureOf(mode === 'bait' ? 'red' : 'blue', 'hit'));
+    show(won ? 'won' : 'lost');
     $('#close-contam').hidden = false;
     dialog.focus({ preventScroll: true });
   }
@@ -102,7 +114,7 @@ export function bindContam(state) {
     showRecord(offer.card, offer.field, 'empty', '변조할 기록');
     choices(offer.options, offer.field, value => state.plantBait(value));
     open('bait', {
-      tag: '오염 경보', top: '', title: '미끼 심기', ask: `<em>가짜 ${what}</em> 선택`, picture: pictureOf('red', 'win'),
+      tag: '오염 경보', top: '', title: '미끼 심기', ask: `<em>가짜 ${what}</em> 선택`,
       rules: [`${what}를 바꿔 보존관 단말기에 설치`, `성공 시 +${offer.points}`, `진짜 ${what} 선택 시 실패 · 기회 소멸`],
     });
   });
@@ -119,7 +131,7 @@ export function bindContam(state) {
     showRecord(item.card, item.field, 'fake', '오염된 기록');
     choices(item.options, item.field, value => state.cleanse(item.id, value, at));
     open('cleanse', {
-      tag: '기록 오염', top: `범인 ${item.by}`, title: '기록 정화', ask: `<em>진짜 ${what}</em> 선택`, picture: pictureOf('blue', 'attack'),
+      tag: '기록 오염', top: `범인 ${item.by}`, title: '기록 정화', ask: `<em>진짜 ${what}</em> 선택`,
       rules: [`변조된 칸 · ${what}`, `정화 성공 시 +${CLEANSE_POINTS}`, '기회 한 번 · 오답이면 점수 없음'],
     });
   });

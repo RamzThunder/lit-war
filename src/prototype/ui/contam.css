@@ -1,15 +1,24 @@
 /* The contaminated record (bindContam.js): a Luddite forges one field of it, a Guardian puts that field right.
    The frame is that of the target windows (aim.css): on the left what is being done and by whom, on the right the
    record on a screen and the values to choose from. Nothing here blinks. */
-#contam.aim{--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--act:#4a9bf5;--deep:#0e1e36;--fake:#b98cff;--true:#6fe3ac;--gold:#ffd46b;
+#contam.aim{--work:max(500px,41vw);--high:163px;--face:CutNote,'Pretendard Variable',Pretendard,sans-serif;--act:#4a9bf5;--deep:#0e1e36;--fake:#b98cff;--true:#6fe3ac;--gold:#ffd46b;
   inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;box-shadow:none;overflow:hidden;color:#fff;font-family:var(--plain);
   background:repeating-linear-gradient(98deg,transparent 0 90px,#ffffff06 90px 94px,transparent 94px 150px,#ffffff08 150px 151px),radial-gradient(70% 80% at 70% 42%,#2c1b52 0,transparent 80%),#070a0f}
 body[data-team=red] #contam.aim{--act:#ff5c42;--deep:#2a0f0e}
 #contam:focus{outline:none}
 #contam .aim-tag span{min-width:0}#contam-top{display:block;overflow:hidden;text-overflow:ellipsis}
 #contam .aim-rules{margin-top:26px}
-body[data-team=red] #contam .aim-actor{left:34px} /* the whole sheet of paper on the screen */
-.ct-work{position:absolute;left:max(500px,41vw);right:max(28px,5vw);top:76px;bottom:40px;display:flex;flex-direction:column;font-size:clamp(15px,min(1.46vw,2.7vh),28px)}
+/* What they hold stays on the screen as a whole. The upright pictures run on below the screen. */
+body[data-team=red] #contam .aim-actor{left:34px}
+#contam .aim-actor[data-face=taintlost],body[data-team=red] #contam .aim-actor[data-face=taintlost]{left:8px}
+body[data-team=red] #contam .aim-actor[data-face=taintwon]{left:14px;bottom:0;height:calc(var(--h)*.9);-webkit-mask:linear-gradient(0deg,transparent,#000 20%);mask:linear-gradient(0deg,transparent,#000 20%)}
+body[data-team=blue] #contam .aim-actor[data-face=taintlost]{bottom:calc(var(--h)*-.13);height:calc(var(--h)*1.1)}
+/* The Guardian fills the place under the title. */
+body[data-team=blue] #contam .aim-actor:is([data-face=taint],[data-face=taintwon]){left:calc(var(--work)*.48);bottom:0;height:min(100dvh - var(--high),(var(--work) - 14px)*1.33);translate:-50%;-webkit-mask:linear-gradient(0deg,transparent,#000 10%);mask:linear-gradient(0deg,transparent,#000 10%)}
+body[data-team=blue] #contam .aim-actor[data-face=taint]{left:auto;right:calc(100% - var(--work) + 14px);bottom:-12px;translate:none;rotate:-3deg;transform-origin:50% 100%}
+/* The finger is at the height of the record, never at that of a choice. */
+body[data-team=blue] .ct-work:has(#contam-ask:not([hidden]))::after{flex:0}
+.ct-work{position:absolute;left:var(--work);right:max(28px,5vw);top:76px;bottom:40px;display:flex;flex-direction:column;font-size:clamp(15px,min(1.46vw,2.7vh),28px)}
 .ct-work::before,.ct-work::after{content:'';flex:1}
 
 /* The record */
@@ -54,7 +63,14 @@ body[data-team=red] #contam .aim-actor{left:34px} /* the whole sheet of paper on
 #contam-done{grid-area:1/2/3/3;min-width:8.4em;height:3em;padding:0 1.6em;border:0;color:#231a05;font:800 1.3em/1 var(--face);background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(.7em 0,100% 0,calc(100% - .7em) 100%,0 100%);cursor:pointer}
 #contam-done:is(:hover,:focus-visible){outline:0;background:linear-gradient(180deg,#fff3c8,#ffd66a)}
 
-@media(max-width:1180px){.ct-work{left:404px}}
+/* The Guardian's rules lie over the record, to leave that place to the figure. */
+body[data-team=blue] #contam.aim::before{left:0;height:76vh}
+#contam .ct-rules{display:none;flex-wrap:wrap;gap:.4em 1.5em;flex:none;margin:0 0 1em;font-size:.82em}
+@media(min-height:481px) and (min-width:901px),(min-height:481px) and (orientation:landscape){body[data-team=blue] #contam .aim-side .aim-rules{display:none}body[data-team=blue] #contam .ct-rules{display:flex}}
+@media(max-width:1180px){#contam.aim{--work:404px;--high:136px}}
+@media(min-width:1700px) and (min-height:900px){#contam.aim{--high:208px}}
+/* Low windows */
+@media(min-height:481px) and (max-height:600px) and (orientation:landscape){.ct-work{top:56px;bottom:14px;font-size:clamp(13px,2.65vh,15px)}#contam .aim-actor{--h:50vh}}
 /* Upright screens: the words on top, the rules at the bottom. */
 @media(max-width:900px) and (orientation:portrait){
   .ct-work{left:18px;right:18px;top:112px;bottom:112px;font-size:clamp(14px,2.3vw,19px)}

@@ -18,12 +18,16 @@ from assemble import COATS, ROOT, SOURCE, coat, cut_green
 MODEL = {'guardian': '01-guardian-model.png', 'luddite': '02-luddite-model.png'}
 # The pictures the game shows. To change one, name its new drawing here and run --build again.
 PICTURES = {
-    'guardian-attack': '23-guardian-cut-attack-4', 'guardian-hit': '24-guardian-cut-hit-2', 'guardian-win': '28-guardian-cut-win',
+    'guardian-attack': '23-guardian-cut-attack-4', 'guardian-hit': '24-guardian-cut-hit-2', 'guardian-win': '28-guardian-cut-win-2',
     'guardian-sabotage': '30-guardian-cut-sabotage-8a', 'guardian-trap': '31-guardian-cut-trap',
     'guardian-dodge': '33-guardian-cut-dodge',
+    'guardian-taint': '42-guardian-cut-taint-n', 'guardian-taintwon': '44-guardian-cut-taintwon-g', 'guardian-taintlost': '45-guardian-cut-taintlost-a',
     'luddite-attack': '25-luddite-cut-attack-2', 'luddite-hit': '26-luddite-cut-hit-2', 'luddite-win': '27-luddite-cut-win',
     'luddite-sabotage': '29-luddite-cut-sabotage-9a', 'luddite-dodge': '32-luddite-cut-dodge',
+    'luddite-taint': '43-luddite-cut-taint-a', 'luddite-taintwon': '46-luddite-cut-taintwon-d', 'luddite-taintlost': '47-luddite-cut-taintlost-a-logo',
 }
+# The upright pictures (docs/ART-ORDER-CONTAM-2.md) reach down to the thighs: the game shows them to here, like the others.
+WAIST = {'guardian-taint': 1030, 'guardian-taintwon': 1030, 'luddite-taintwon': 870}
 GAME = ROOT / 'src/shared/cutins'
 CANVAS, ZOOM, TOP = (1536, 1024), 3.1, 70  # The guide: how much larger than the model, and where the hair begins.
 # An attacker stands on the left of the screen and looks right, a victim the other way round. The pictures are
@@ -111,12 +115,14 @@ def preview(cut, team, moment, path):
 
 
 def build():
-    """Cut to the figure from side to side only: the full height keeps the heads of all pictures the same size."""
+    """Cut to the figure from side to side only: the full height keeps the heads of all pictures the same size.
+    Those of WAIST go from the hair to the waist: the page sizes and places them."""
     GAME.mkdir(parents=True, exist_ok=True)
     for name, source in PICTURES.items():
         cut = cut_green(Image.open(SOURCE / f'{source}.png').convert('RGB'))
-        left, _, right, _ = figure_mask(cut).getbbox()
-        cut = cut.crop((max(0, left - 2), 0, min(cut.width, right + 2), cut.height))
+        left, top, right, _ = figure_mask(cut).getbbox()
+        high, low = (max(0, top - 2), WAIST[name]) if name in WAIST else (0, cut.height)
+        cut = cut.crop((max(0, left - 2), high, min(cut.width, right + 2), low))
         path = GAME / f'{name}.webp'
         cut.save(path, quality=90, alpha_quality=95, method=6)
         print(f'{path.relative_to(ROOT)}  {cut.width} x {cut.height}  {path.stat().st_size // 1024} KB')

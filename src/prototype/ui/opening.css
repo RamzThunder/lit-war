@@ -20,8 +20,8 @@
 .film-side::before{background:#fff;translate:calc(.7*var(--u))}
 .film-side::after{background:var(--band)}
 .film-mark{position:absolute;z-index:1;left:4%;top:5%;width:calc(64*var(--u));height:calc(64*var(--u));background:#fff;opacity:.13;-webkit-mask:var(--own) center/contain no-repeat;mask:var(--own) center/contain no-repeat}
-.film-who{position:absolute;z-index:1;left:10%;bottom:0;height:95%;max-width:none;filter:drop-shadow(0 0 calc(2.6*var(--u)) #0009);animation:film-who .5s cubic-bezier(.2,.8,.3,1)}
-.red .film-who{left:2%;height:90%}
+.film-who{position:absolute;z-index:1;left:10%;bottom:0;height:min(95%,60vw);max-width:none;filter:drop-shadow(0 0 calc(2.6*var(--u)) #0009);animation:film-who .5s cubic-bezier(.2,.8,.3,1)}
+.red .film-who{left:2%;height:min(90%,55vw)} /* by the width too: clear of the words on a 4:3 screen */
 @keyframes film-side{from{transform:translateX(-30%)}}@keyframes film-who{from{transform:translateX(-12%);opacity:0}}
 
 .film-words{position:absolute;left:51%;right:5%;top:47%;translate:0 -50%;display:grid;justify-items:start;max-width:calc(78*var(--u))}

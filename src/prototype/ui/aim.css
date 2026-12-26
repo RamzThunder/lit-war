@@ -10,7 +10,7 @@ body[data-team=red] #sabotage.aim{--act:#ff5c42;--deep:#2a0f0e;--flag:#ff5c42;--
 @keyframes aim-in{from{opacity:0}}
 /* The figure of the cut-ins stands beside the choice, on a slab like theirs. */
 .aim::before{content:'';position:absolute;left:-60px;bottom:-40px;width:560px;height:430px;opacity:.65;background:linear-gradient(0deg,var(--deep),var(--act) 180%);clip-path:polygon(12% 100%,30% 12%,86% 0,68% 100%)}
-.aim-actor{position:absolute;left:-30px;bottom:-60px;height:min(500px,64vh);pointer-events:none;-webkit-mask:linear-gradient(0deg,transparent 8%,#000 34%);mask:linear-gradient(0deg,transparent 8%,#000 34%);filter:drop-shadow(-10px 4px 0 var(--act))}
+.aim-actor{--h:min(500px,64vh);position:absolute;left:-30px;bottom:-60px;height:var(--h);pointer-events:none;-webkit-mask:linear-gradient(0deg,transparent 8%,#000 34%);mask:linear-gradient(0deg,transparent 8%,#000 34%);filter:drop-shadow(-10px 4px 0 var(--act))}
 body[data-team=red] #sabotage .aim-actor{left:14px} /* the whole spanner on the screen */
 .aim[open] .aim-actor{animation:aim-actor .26s cubic-bezier(.12,.8,.3,1)}
 @keyframes aim-actor{from{transform:translateX(-45%);opacity:0}}
@@ -73,9 +73,9 @@ body[data-team=red] #sabotage .aim-actor{left:14px} /* the whole spanner on the 
 @keyframes slam{from{transform:scale(2);opacity:0}}
 
 /* Narrow windows: the figure makes room. */
-@media(max-width:1180px){.aim-side{left:32px;width:340px}.aim h2{font-size:58px}.aim-room{left:auto;right:12px}.aim-actor{height:min(380px,50vh)}body[data-team=blue] #sabotage .aim-actor{left:-48px;height:min(350px,45vh)}.aim::before{width:420px;height:330px}.aim-stock{gap:9px}.aim-stock>span{gap:5px}.aim-stock i{width:36px;height:34px}.aim-foot{flex-wrap:wrap}}
+@media(max-width:1180px){.aim-side{left:32px;width:340px}.aim h2{font-size:58px}.aim-room{left:auto;right:12px}.aim-actor{--h:min(380px,50vh)}body[data-team=blue] #sabotage .aim-actor{left:-48px;height:min(350px,45vh)}.aim::before{width:420px;height:330px}.aim-stock{gap:9px}.aim-stock>span{gap:5px}.aim-stock i{width:36px;height:34px}.aim-foot{flex-wrap:wrap}}
 /* Large monitors */
-@media(min-width:1700px) and (min-height:900px){.aim-side,.aim-close{zoom:1.3}.aim-actor{height:640px}.aim::before{width:720px;height:560px}.aim-era b{font-size:34px}.aim-era span{font-size:16px;padding:4px 12px}.spot-call{font-size:23px;padding:13px 25px}.spot-tag{font-size:15px}}
+@media(min-width:1700px) and (min-height:900px){.aim-side,.aim-close{zoom:1.3}.aim-actor{--h:min(640px,60vh)}.aim::before{width:720px;height:560px}.aim-era b{font-size:34px}.aim-era span{font-size:16px;padding:4px 12px}.spot-call{font-size:23px;padding:13px 25px}.spot-tag{font-size:15px}}
 /* Upright screens: words on top, the room under them, the count at the bottom. --head, --tail: what those take. */
 @media(max-width:900px) and (orientation:portrait){
   #sabotage.aim,#trap.aim{--head:84px;--tail:100px;--u:min(100vw/540,(100dvh - var(--head) - var(--tail))/720)}

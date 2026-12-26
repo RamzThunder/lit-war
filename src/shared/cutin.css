@@ -58,6 +58,7 @@ body.touch #game .cutin-scene{--h:min(46cqh,66cqw,var(--cut-cap,460px));bottom:a
   .cutin.red[data-face=sabotage] .cutin-face{left:-.5cqw}
   .cutin.red[data-face=sabotage] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.12 + 2cqw)}
   .cutin.blue[data-face=dodge] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.32)} /* clear of the flying card */
+  .cutin.blue[data-face=win] .cutin-words{left:calc(var(--h)*var(--w,.9)*1.12 + 2cqw)} /* clear of the badge */
   .cutin.red[data-face=dodge] .cutin-face{left:-10cqw}
   .cutin.red[data-face=dodge] .cutin-words{left:calc(var(--h)*var(--w,.9)*.94)}
   .cutin.blue.hit .cutin-words{right:calc(var(--h)*var(--w,.9)*1.19)} /* clear of the raised hand */

@@ -6,15 +6,21 @@ import blueWin from './cutins/guardian-win.webp';
 import blueDodge from './cutins/guardian-dodge.webp';
 import blueSabotage from './cutins/guardian-sabotage.webp';
 import blueTrap from './cutins/guardian-trap.webp';
+import blueTaint from './cutins/guardian-taint.webp';
+import blueTaintWon from './cutins/guardian-taintwon.webp';
+import blueTaintLost from './cutins/guardian-taintlost.webp';
 import redAttack from './cutins/luddite-attack.webp';
 import redHit from './cutins/luddite-hit.webp';
 import redWin from './cutins/luddite-win.webp';
 import redDodge from './cutins/luddite-dodge.webp';
 import redSabotage from './cutins/luddite-sabotage.webp';
+import redTaint from './cutins/luddite-taint.webp';
+import redTaintWon from './cutins/luddite-taintwon.webp';
+import redTaintLost from './cutins/luddite-taintlost.webp';
 
 const PICTURES = {
-  blue: { attack: blueAttack, hit: blueHit, win: blueWin, dodge: blueDodge, sabotage: blueSabotage, trap: blueTrap },
-  red: { attack: redAttack, hit: redHit, win: redWin, dodge: redDodge, sabotage: redSabotage },
+  blue: { attack: blueAttack, hit: blueHit, win: blueWin, dodge: blueDodge, sabotage: blueSabotage, trap: blueTrap, taint: blueTaint, taintwon: blueTaintWon, taintlost: blueTaintLost },
+  red: { attack: redAttack, hit: redHit, win: redWin, dodge: redDodge, sabotage: redSabotage, taint: redTaint, taintwon: redTaintWon, taintlost: redTaintLost },
 };
 export const pictureOf = (team, face) => PICTURES[team]?.[face];
 // One action often arrives as two messages (a trap, then the raid that answers it): the last one is shown.
