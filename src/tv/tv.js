@@ -8,7 +8,7 @@ import { ERAS } from '../prototype/minigames/wiring.js';
 import { teamName, teamShort } from '../prototype/teams.js';
 import { eraOwner, isClose, teamTotal, heldCount } from '../shared/eras.js';
 import { BAIT_POINTS, CLEANSE_POINTS } from '../shared/rules.js';
-import { BOARD_MS, createRoom, savedLogin, clock, timeLeft, joinHost, awayList } from '../teacher/room.js';
+import { BOARD_MS, createRoom, savedLogin, tvChannel, clock, timeLeft, joinHost, awayList } from '../teacher/room.js';
 import { createQuizView } from '../shared/quizView.js';
 import { createResults } from './results.js';
 import { createSound } from './sound.js';
@@ -52,6 +52,13 @@ function start(code, key) { $('#login').hidden = true; $('#frame').hidden = fals
 $('#login-form').addEventListener('submit', event => { event.preventDefault(); $('#login-error').textContent = ''; start($('#room').value.trim().toUpperCase(), $('#key').value); });
 if (login.key && (!roomParam || roomParam === login.room)) start(login.room, login.key);
 else { $('#login').hidden = false; $('#room').value = roomParam ?? login.room; }
+
+// The console on this computer has opened another room.
+tvChannel()?.addEventListener('message', ({ data }) => {
+  if (!data?.room || !data.key || data.room === view.room) return;
+  sessionStorage.setItem('teacher-room', data.room); sessionStorage.setItem('teacher-key', data.key);
+  location.replace(`/tv.html?room=${data.room}`);
+});
 
 // ---- which screen ---------------------------------------------------------------------
 function screen() {

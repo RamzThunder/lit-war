@@ -11,7 +11,7 @@ import { quizFits, quizMarks } from '../shared/rules.js';
 import { MAX_NAMES, nameKey, readNames } from '../shared/names.js';
 import { iconNode } from '../shared/icons.js';
 import { newsLook } from '../tv/newsLook.js';
-import { DEFAULT_SOUND, createRoom, savedLogin, clock, timeLeft, feedTime, joinHost, newCode, awayList } from './room.js';
+import { DEFAULT_SOUND, createRoom, forgetRoom, savedLogin, tvChannel, clock, timeLeft, feedTime, joinHost, newCode, awayList } from './room.js';
 // Teacher console. The classroom TV is a separate view-only page (tv.html).
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -81,9 +81,10 @@ function renderLesson() {
   const awaiting = phase === 'ended' && view.lesson.sealed;
   $('#ending').hidden = !awaiting; $('#reveal').hidden = !awaiting;
   label('#ending', view.ending ? '엔딩 다시 재생' : '엔딩 재생');
-  // One thing to do next: the film for everybody, the two sides' own, the game.
-  const next = awaiting ? '#ending' : phase !== 'lobby' ? '#start' : !prologue ? '#prologue' : prologue.on ? null : '#opening';
-  for (const button of ['#prologue', '#opening', '#start']) $(button).classList.toggle('primary', button === next);
+  // One thing to do next: the film for everybody, the two sides' own, the game; after the results a clean room.
+  const next = awaiting ? '#ending' : phase === 'ended' ? '#reset' : phase !== 'lobby' ? '#start' : !prologue ? '#prologue' : prologue.on ? null : '#opening';
+  label('#reset', next === '#reset' ? '새 게임 준비' : '초기화');
+  for (const button of ['#prologue', '#opening', '#start', '#reset']) $(button).classList.toggle('primary', button === next);
   const seal = $('#seal-chip');
   seal.hidden = !view.lesson.sealed;
   seal.textContent = view.ending ? `TV에서 ${ENDING_NAME[view.ending.film]} 엔딩 재생 중` : awaiting ? 'TV·학생 화면 결과 비공개' : '마지막 30초 · 점수는 교사에게만 공개';
@@ -383,8 +384,14 @@ function renderEntry() {
 $('#qr-big').addEventListener('click', () => $('#qr-dialog').showModal());
 $('#qr-close').addEventListener('click', () => $('#qr-dialog').close());
 $('#copy-code').addEventListener('click', async () => { const address = `${joinHost(view.room)}/${view.room}`; try { await navigator.clipboard.writeText(address); flash('학생 입장 주소 복사 완료'); } catch { flash(`학생 입장 주소: ${address}`); } });
-// The TV window inherits this tab's sessionStorage (room + password), so it logs in by itself.
-const openTv = () => window.open(`/tv.html?room=${view.room}`, 'lit-war-tv');
+// A new TV window inherits this tab's sessionStorage (room + password), so it logs in by itself. One that is open
+// already has kept those of the room before.
+function openTv() {
+  const tv = window.open(`/tv.html?room=${view.room}`, 'lit-war-tv'), login = savedLogin();
+  try { tv?.sessionStorage.setItem('teacher-room', login.room); tv?.sessionStorage.setItem('teacher-key', login.key); } catch { /* it asks for them */ }
+  return tv;
+}
+const channel = tvChannel();
 $('#open-tv').addEventListener('click', openTv);
 
 // ---- socket events -------------------------------------------------------------------
@@ -394,6 +401,7 @@ room.subscribe(async (type, detail) => {
     case 'welcome':
       $('#join').hidden = true; $('#dash').hidden = false; $('#bar').hidden = false;
       renderEntry(); renderLesson(); renderQuiz(); renderScores(); renderRoster(); renderFeed(); renderContam(); renderRaid(); receiveSound();
+      if (chosen) { chosen = false; channel?.postMessage(savedLogin()); }
       if (made) {  // a room opened just now: its TV screen with the QR code comes right along
         made = null; history.replaceState(null, '', location.pathname);
         if (!openTv()) flash('새 창 차단됨 · 오른쪽 위 TV 화면 열기 버튼 누르기');
@@ -444,14 +452,21 @@ $('#end').addEventListener('click', async () => { if (await ask('게임 종료',
 $('#ending').addEventListener('click', () => tell({ type: 'ending' }));
 $('#reveal').addEventListener('click', async () => { if (await ask('결과 바로 공개', '엔딩 생략 · TV와 학생 화면에 최종 결과 공개', '공개')) tell({ type: 'reveal' }); });
 $('#event').addEventListener('click', async () => { if (await ask('오염 경보 발동', '지금부터 1분 동안 진행', '발동')) tell({ type: 'event' }); });
-$('#reset').addEventListener('click', async () => { if (await ask('초기화', `모든 점수와 미션 기록 삭제 · 되돌리기 불가\n${view.names ? '접속 중인 학생만 진영 유지, 나간 학생은 다시 배정' : '팀 배정은 유지'}`, '초기화', { danger: true })) tell({ type: 'reset' }); });
+$('#reset').addEventListener('click', async () => { if (await ask($('#reset').textContent, `모든 점수와 미션 기록 삭제 · 되돌리기 불가\n${view.names ? '접속 중인 학생만 진영 유지, 나간 학생은 다시 배정' : '팀 배정은 유지'}`, '초기화', { danger: true })) tell({ type: 'reset' }); });
+// Back to the door. The room goes on without the console; the page is loaded anew, so nothing of it stays behind.
+$('#leave').addEventListener('click', async () => {
+  const here = view.roster.filter(p => p.online).length, running = ['playing', 'paused'].includes(view.lesson?.phase);
+  if ((here || running) && !await ask('방 나가기', `${running ? '게임은 끝나지 않고 계속 진행' : `학생 ${here}명은 접속 유지`}\n같은 코드와 비밀번호로 다시 접속 가능`, '나가기')) return;
+  forgetRoom(); location.replace(location.pathname);
+});
 $('#join-form').addEventListener('submit', event => {
   event.preventDefault();
   $('#join-error').textContent = ''; tries = 0;
   openRoom();
 });
 // `made` is the code this page suggested. Opening it makes a new room; any other code is a room to go back to.
-let made = null, tries = 0;
+// `chosen`: opened by hand, not by coming back after a reload.
+let made = null, tries = 0, chosen = true;
 function suggestCode() { made = newCode(); $('#room').value = made; }
 function openRoom() {
   const code = $('#room').value.trim().toUpperCase();
@@ -465,5 +480,5 @@ if (params.has('new') || !(params.get('room') ?? saved.room)) {  // gugeo.party'
   suggestCode(); $(saved.key ? '#enter' : '#key').focus();
 } else {
   $('#room').value = params.get('room') ?? saved.room;
-  if (saved.key && !params.has('tv')) $('#join-form').requestSubmit();
+  if (saved.key && !params.has('tv')) { chosen = false; $('#join-form').requestSubmit(); }
 }

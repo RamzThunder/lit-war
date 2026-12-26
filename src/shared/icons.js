@@ -34,6 +34,7 @@ const SHAPES = {
   film: '<path d="M2.5 5h19v14h-19z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m9.7 8.4 6 3.6-6 3.6z" fill="currentColor"/>',
   chart: '<path d="M3.5 12.5h4.4V21H3.5zM9.8 3h4.4v18H9.8zM16.1 8.5h4.4V21h-4.4z" fill="currentColor"/>',
   alert: '<path d="M12 2 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6V19h2.4v-2.4z" fill="currentColor" fill-rule="evenodd"/>',
+  exit: line('M10 4H4v16h6M9.5 12h10M15.5 7.5 20 12l-4.5 4.5'),
   tv: line('M2.5 4.5h19V17h-19zM8 20.5h8'),
   list: line('M9 6h12M9 12h12M9 18h12M4 6v.1M4 12v.1M4 18v.1'),
   more: '<path d="M10.4 3.5h3.2v3.2h-3.2zM10.4 10.4h3.2v3.2h-3.2zM10.4 17.3h3.2v3.2h-3.2z" fill="currentColor"/>',

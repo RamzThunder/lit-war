@@ -15,6 +15,10 @@ const store = {
   get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { sessionStorage.setItem(key, value); } catch { /* private mode */ } },
 };
+// Out of the room: the password stays for the next one.
+export const forgetRoom = () => store.set('teacher-room', '');
+// The TV page on the same computer follows the console from room to room.
+export const tvChannel = () => ('BroadcastChannel' in globalThis ? new BroadcastChannel('lit-war-tv') : null);
 export const savedLogin = () => ({ room: store.get('teacher-room') ?? '', key: store.get('teacher-key') ?? '' });
 
 // Students away from the game tab: the server sends how long; keep a local start time.

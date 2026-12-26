@@ -77,6 +77,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:264px minmax(0,1fr) 
 .controls .primary{min-height:52px;font-size:19px}
 /* Which screen the button starts something on */
 .btn[data-where]{padding-right:14px}.btn[data-where]::after{content:attr(data-where);margin-left:auto;font:700 13px/1 var(--plain);opacity:.78}
+.row:has(#end[hidden]) #reset.primary{grid-column:1/-1}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:3px}.row .btn{padding:0 8px}.controls .row{margin-top:7px}
 .minutes{display:flex;align-items:center;gap:10px;padding:0 4px 0 8px;font-size:15px;color:#d5e0e8}.minutes input{width:78px;height:40px;margin-left:auto;padding:0 6px 0 12px;font:800 20px/1 var(--number)}
 .entry{display:grid;grid-template-columns:92px minmax(0,1fr);gap:9px 14px;align-items:center;margin-top:4px;padding-top:14px;border-top:2px solid var(--line)}
@@ -211,7 +212,7 @@ main{grid-template-columns:240px minmax(0,1fr) 290px}.offstage{width:258px}#time
 .entry{gap:7px 12px;padding-top:10px}.entry .qr{width:76px;height:76px}.entry{grid-template-columns:76px minmax(0,1fr)}.note{display:none}.arena{height:140px}
 }
 /* 태블릿, 휴대폰: 위에서 아래로 */
-@media(max-width:1100px){main{display:block;overflow:auto}.col{overflow:visible}.left{display:grid;grid-template-columns:1fr 1fr;align-items:start}.note{display:none}.entry{border:0;margin:0;padding:0}.state{border:0}.offstage{width:400px}.held small{display:block}.arena{height:260px}}
+@media(max-width:1100px){#leave{padding:0 13px}#leave span{display:none}main{display:block;overflow:auto}.col{overflow:visible}.left{display:grid;grid-template-columns:1fr 1fr;align-items:start}.note{display:none}.entry{border:0;margin:0;padding:0}.state{border:0}.offstage{width:400px}.held small{display:block}.arena{height:260px}}
 @media(max-width:700px){.sound,.conn{display:none}.brand{padding:0 28px 0 14px;font-size:17px}#bar{gap:12px;padding-right:10px}.left,.roster,.names-both{grid-template-columns:minmax(0,1fr)}.names-both{height:auto}.names-both textarea{height:180px}
 .match{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.held small{display:none}#open-tv .g-icon,.room{font-size:0}#open-tv{padding:0 14px}#open-tv .g-icon{display:none}.match .lead{grid-area:2/1/3/3;margin:5px 30px}.side{height:58px}.side .total{font-size:32px}.side .mark{width:28px;height:28px}
 .eras{grid-template-columns:repeat(4,minmax(0,1fr))}.quizset{grid-template-columns:auto 1fr}.quizset>*{grid-column:1/-1!important;justify-self:start}.quizeras{flex-wrap:wrap}
