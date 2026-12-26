@@ -58,7 +58,7 @@ export function flowGraph({ points, marks, played }, blow = null) {
     svg.append(mark);
   }
   const figure = document.createElement('figure'), caption = document.createElement('figcaption'), title = document.createElement('b'), note = document.createElement('span');
-  figure.className = 'rs-flow'; title.textContent = '경기 흐름'; note.textContent = '두 진영의 점수 차 · 승패는 점령한 시대 수로 정한다';
+  figure.className = 'rs-flow'; title.textContent = '경기 흐름'; note.textContent = '두 진영의 점수 차 · 승패 기준은 점령한 시대 수';
   caption.append(title, note); figure.append(caption, svg);
   return figure;
 }

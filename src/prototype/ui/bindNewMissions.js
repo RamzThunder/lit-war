@@ -9,7 +9,7 @@ export function bindNewMissions(state) {
  const $=q=>document.querySelector(q);
 const panels={memory:$('#memory-panel'),shooter:$('#shooter-panel'),identity:$('#identity-panel'),filter:$('#filter-panel'),chronology:$('#chronology-panel')};
  let signature='',timer=null;
- const WRONG={memory:['#memory-hint','순서가 다르다. 첫 낱말부터 다시 눌러라.'],shooter:['#shooter-hint','정상 신호를 쐈다. 목록에 없는 낱말을 쏴라.'],identity:['.badge-hint','이 작가의 작품이 아니다. 다시 골라라.'],filter:['#filter-hint','분류가 틀렸다. 작품이 나온 시대를 다시 확인하라.'],chronology:['#chronology-hint','순서가 다르다. 첫 권부터 다시 꽂아라.']};
+ const WRONG={memory:['#memory-hint','흠... 순서가 아니다. 첫 낱말부터 다시 누르자.'],shooter:['#shooter-hint','앗, 정상 신호다. 목록에 없는 낱말을 쏘자.'],identity:['.badge-hint','흠... 아니다. 다시 고르자.'],filter:['#filter-hint','흠... 아니다. 나온 시대를 다시 보자.'],chronology:['#chronology-hint','흠... 순서가 아니다. 첫 권부터 다시 꽂자.']};
  const wrong=()=>{
   const round=state.snapshot.round;
   if(EXTRA_TYPES.includes(round?.type))showExtraWrong($('#extra-content'),round);
@@ -28,7 +28,7 @@ const panels={memory:$('#memory-panel'),shooter:$('#shooter-panel'),identity:$('
   if(round.type==='memory'){
    const showing=Date.now()<round.revealUntil;
    $('#memory-board').replaceChildren(memoryBoard(round,showing,word=>judge(state.recall(word))));
-   showHint($('#memory-hint'),showing?'곧 사라진다. 위에서부터 외워라.':'1번부터 차례로 채워라.');
+   showHint($('#memory-hint'),showing?'곧 사라진다. 위에서부터 외우자.':'1번부터 차례로 채우자.');
    if(showing){clearTimeout(timer);timer=setTimeout(()=>render(state.snapshot.round),Math.max(0,round.revealUntil-Date.now())+30);}
   } else if(round.type==='shooter'){
    $('#shooter-board').replaceChildren(shooterBoard(round,word=>judge(state.shoot(word))));

@@ -35,9 +35,15 @@
 .rs-winner.draw .rs-score{gap:20px;font-size:36px}.rs-winner.draw .rs-score b{font-size:130px}
 .rs-under{margin-top:22px;font-size:32px;color:#a9bac6}
 
-/* A highlight told in words */
-.rs-moment{display:grid;justify-items:center;align-content:center;gap:60px}.rs-moment>:not(.rs-hall){position:relative}.rs-moment .rs-label{justify-self:center;font-size:52px}
-.rs-moment blockquote{max-width:1560px;margin:0;padding:70px 110px;background:var(--plate,#18222d);font-size:72px;line-height:1.35;text-align:center;word-break:keep-all;clip-path:polygon(40px 0,100% 0,calc(100% - 40px) 100%,0 100%)}
+/* The best play as a poster: the figure of its cut-in (cutin.css) on the sheet of its side */
+.rs-moment .rs-figure{left:24px;width:860px;height:940px;background-position:0 100%;background-size:auto 100%}
+.blue.best-trap .rs-figure{--who:url('../shared/cutins/guardian-trap.webp')}.blue.best-cleanse .rs-figure{--who:url('../shared/cutins/guardian-taintwon.webp')}.red.best-bait .rs-figure{--who:url('../shared/cutins/luddite-taintwon.webp')}
+.blue.best-raid .rs-figure{--who:url('../shared/cutins/guardian-win.webp')}.red.best-raid .rs-figure{--who:url('../shared/cutins/luddite-win.webp')}
+.blue.best-escape .rs-figure{--who:url('../shared/cutins/guardian-dodge.webp')}.red.best-escape .rs-figure{--who:url('../shared/cutins/luddite-dodge.webp')}
+.rs-moment .rs-stand:is(.best-bait,.best-trap) .rs-figure{height:860px}.rs-moment .red.best-escape .rs-figure{width:930px;height:800px}
+.rs-moment .rs-words{left:1000px;right:50px;top:0;bottom:0;display:grid;align-content:center;justify-items:start;gap:26px}
+.rs-moment h2{margin:14px 0 38px;font-size:158px;transform-origin:0 50%;animation:rs-stamp .32s .15s cubic-bezier(.2,.8,.3,1) backwards}
+.rs-moment .rs-when{margin-top:14px;max-width:100%;font-size:52px;line-height:1.3;word-break:keep-all}
 
 /* A scene of the day, like a broadcast */
 .rs-replay .rs-words{left:88px;top:0;bottom:0;width:800px;display:grid;align-content:center;justify-items:start;gap:26px}

@@ -28,13 +28,16 @@ function winnerSlide(r) {
   slide.append(hall(), ...(r.winner ? [stand(r.winner, 'win')] : [stand('blue', 'draw'), stand('red', 'draw')]), words);
   return slide;
 }
-function momentSlide(r) {
-  const slide = el('section', `rs-slide rs-moment ${r.highlight.team ?? ''}`);
-  slide.append(hall(), el('p', 'rs-label', '오늘의 명장면'), el('blockquote', '', r.highlight.text));
-  return slide;
-}
 // The two scenes of the day look like a broadcast: what and who on the left, the scene itself on the right.
 const plate = (name, team, role) => { const node = el('p', `rs-name ${team === 'red' ? 'red' : 'blue'}`), text = el('b', '', name); text.style.fontSize = `${Math.min(76, 520 / Math.max(1, name.length))}px`; if (role) node.append(el('small', '', role)); node.append(text); return node; };
+// The best play when nothing of it can be shown moving: the figure of the cut-in, and who did what to whom.
+const MOMENT = { raid: ['실시간 공격', '공격', '방어'], escape: ['완벽 회피', '방어', '공격'], trap: ['함정 적중', '설치', '발각'], bait: ['미끼 성공'], cleanse: ['정화 성공'] };
+function momentSlide({ highlight: { kind, name, team, other, line } }) {
+  const slide = el('section', `rs-slide rs-moment ${team}`), words = el('div', 'rs-words'), [title, does, suffers] = MOMENT[kind];
+  words.append(el('p', 'rs-label', '오늘의 명장면'), el('h2', '', title), plate(name, team, does), ...(other ? [plate(other, team === 'red' ? 'blue' : 'red', suffers)] : []), el('p', 'rs-when', line));
+  slide.append(hall(), stand(team, `best-${kind}`), words);
+  return slide;
+}
 function scene({ tag, staged = false, title, lines }) {
   const slide = el('section', 'rs-slide rs-replay'), words = el('div', 'rs-words'), frame = el('div', 'rs-frame'), arena = el('div', 'rs-arena'), callout = el('div', 'rs-callout');
   callout.hidden = true;

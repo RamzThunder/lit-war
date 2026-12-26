@@ -34,10 +34,10 @@ export function bindUI(state) {
   const select = id => {
     selected = id;
     document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.author === id)));
-    showHint(feedback, `${records.find(r => r.id === id).author}의 작품을 골라라.`);
+    showHint(feedback, `${records.find(r => r.id === id).author}의 작품을 고르자.`);
   };
   const connect = id => {
-    if (!selected) { showHint(feedback, '왼쪽에서 작가를 먼저 골라라.'); return; }
+    if (!selected) { showHint(feedback, '왼쪽에서 작가를 먼저 고르자.'); return; }
     const author = selected;
     selected = null;
     document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
@@ -50,7 +50,7 @@ export function bindUI(state) {
       showHint(feedback, `연결 복구 · ${r.author} 「${r.title}」 · ${r.keyword}`);
     }
   };
-  const wrongPair = () => showWrong(feedback, '잘못된 연결이다. 작가와 작품을 다시 확인하라.');
+  const wrongPair = () => showWrong(feedback, '흠... 이 짝이 아니다. 다시 연결하자.');
   state.events.addEventListener('wrong', () => { if (state.snapshot.round?.type === 'wiring') wrongPair(); });
   const makePort = (record, side) => {
     const button = document.createElement('button');
@@ -69,7 +69,7 @@ export function bindUI(state) {
     onCancel: () => {
       selected = null;
       document.querySelectorAll('[data-author]').forEach(button => button.setAttribute('aria-pressed', 'false'));
-      showHint(feedback, '연결 취소. 반대편 단자 위에서 놓아라.');
+      showHint(feedback, '연결 취소. 반대편 단자 위에서 놓자.');
     },
   });
   // ---- completion screen: what was earned and where to go next ----
@@ -87,7 +87,7 @@ export function bindUI(state) {
     $('#earned-rights').replaceChildren(
       node('strong', 'earned-title', `미션 ${state.me.missions}개 달성 · ${earned.length > 1 ? `권한 ${earned.length}개` : '새 권한'} 획득`),
       node('div', 'earned-list', ...earned.map(({ icon, name, use, press }) => node('div', 'earned-right', node('b', '', iconNode(icon, 26), name), node('span', '', use), node('span', 'earned-key', ...press)))),
-      node('small', '', '기록실로 돌아가 키를 누르거나 아래쪽 버튼으로 쓴다.'),
+      node('small', '', '기록실로 돌아가서 쓰자. 키나 아래쪽 버튼을 누르면 된다.'),
     );
     return true;
   };
@@ -126,7 +126,7 @@ export function bindUI(state) {
       selected = null;
       $('#author-ports').replaceChildren(...records.map(r => makePort(r, 'author')));
       $('#work-ports').replaceChildren(...round.order.map(id => makePort(records.find(r => r.id === id), 'work')));
-      showHint(feedback, '작가를 먼저 누른다. 작품까지 끌어도 된다.');
+      showHint(feedback, '작가를 먼저 누르자. 작품까지 끌어도 된다.');
     }
     previousRound = signature;
     $('#wiring-board').hidden = !round;
@@ -148,7 +148,7 @@ export function bindUI(state) {
     // Sabotage or bait can republish the state while the result is on screen; draw it once.
     if (!complete) finished = null;
     else if (!finished) {
-      showHint(feedback, `${state.me?.team === 'red' ? '원본 탈취 완료 · 인간의 기록으로 빼돌렸다' : `${MISSION_LABEL[missionRound.type]} 완료`} · ${eraLabel(era)} +${missionRound.points}점`);
+      showHint(feedback, `${state.me?.team === 'red' ? '원본 탈취 완료' : `${MISSION_LABEL[missionRound.type]} 완료`} · ${eraLabel(era)} +${missionRound.points}점`);
       if (!missionRound.mistakes) feedback.append(' ', node('span', 'bonus-sum', `완료 ${MISSION_POINTS} + 실수 없음 ${FLAWLESS_POINTS}`));
       $('#restored-records').replaceChildren(...reviewLines(missionRound).map(line => node('p', '', line)));
       finished = { era, earned: showEarned() };

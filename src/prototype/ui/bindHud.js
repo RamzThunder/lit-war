@@ -40,7 +40,7 @@ export function bindHud(state) {
       const s = scores[era], cell = document.createElement('span'), owner = sealed ? 'empty' : teams ? eraOwner(s) : s.blue ? 'blue' : 'empty';
       cell.className = `point ${owner}${teams && !sealed && isClose(s) ? ' close' : ''}${era === recommended ? ' recommended' : ''}`;
       cell.append(Object.assign(document.createElement('i'), { textContent: era.slice(2) }));
-      cell.title = sealed ? `${eraLabel(era)} · 결과는 교실 TV에서 공개한다`
+      cell.title = sealed ? `${eraLabel(era)} · 결과는 교실 TV에서 공개`
         : teams ? `${eraLabel(era)} · ${teamShort('blue')} ${s.blue} : ${s.red} ${teamShort('red')}${isClose(s) ? ' · 접전' : ''}${era === recommended ? ' · 추천 단말기' : ''}` : `${eraLabel(era)} · ${s.blue}점`;
       return cell;
     }));
@@ -77,7 +77,7 @@ export function bindHud(state) {
     // Traps belong to the team: show how many of its places are taken, and by whom on hover.
     const traps = me?.traps ?? [];
     count('#use-trap', `${traps.length}/${MAX_TRAP_ERAS}`, false);
-    $('#use-trap').title = traps.length ? `우리 팀 함정: ${traps.map(t => `${eraLabel(t.era)}(${t.by})`).join(', ')}` : '우리 팀 함정이 아직 없다';
+    $('#use-trap').title = traps.length ? `우리 팀 함정: ${traps.map(t => `${eraLabel(t.era)}(${t.by})`).join(', ')}` : '우리 팀 함정 없음';
     $('#use-trap').disabled = busy;
     const boardNow = JSON.stringify(state.board);
     if (boardNow !== boardKey) { boardKey = boardNow; renderBoard(); }

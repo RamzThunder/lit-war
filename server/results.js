@@ -45,7 +45,7 @@ export function buildResults({ scores, eras, profiles, highlight, blow = null, f
       at, film, winner, teams, awards,
       eras: eras.map(era => ({ era, ...scores[era], owner: eraOwner(scores[era]) })),
       blow,
-      highlight: highlight ? { text: highlight.text, team: highlight.team, kind: highlight.kind } : null,
+      highlight: highlight?.name ? { kind: highlight.kind, name: highlight.name, team: highlight.team, line: highlight.line, other: highlight.other ?? null } : null,
     },
     awardTokens,
   };

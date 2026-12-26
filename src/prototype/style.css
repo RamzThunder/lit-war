@@ -82,7 +82,7 @@ body[data-team=red]{--side:var(--red);--side-dim:var(--red-dim)}
 .framed .stage{--h:clamp(300px,calc(min(704px,100dvh - 24px) - 206px),498px)}
 .framed .mission-top{background:#141b20;border-color:#2b3338}
 .mission-task{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 28px 12px;border-block:1px solid #6b5a35;background:#1b2328}
-.task-say{outline:0;margin:0;font-size:29px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:#f3efe4;word-break:keep-all}
+.task-say{text-wrap:balance;outline:0;margin:0;font-size:29px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:#f3efe4;word-break:keep-all}
 .task-say em{font-style:normal;color:#f0cf8e}
 .mission-task>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 18px}.task-note{margin:0;font-size:16px;color:#a3aeb0}.task-note:empty{display:none}
 .task-steps{flex:none;display:flex;gap:7px}

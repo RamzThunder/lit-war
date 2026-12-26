@@ -7,21 +7,21 @@ import { node } from './recordInstruments.js';
 const sameYear = round => { const years = round.order.map(id => recordById(id).year); return new Set(years).size < years.length; };
 // The order on top of every mission window. *Stars* mark the words that decide the answer.
 const TASKS = {
-  memory: () => ['세 낱말을 외운 뒤 *순서대로* 눌러라'],
-  shooter: () => ['*정상 신호가 아닌* 낱말 3개를 격추하라'],
-  identity: () => ['*이 작가의 작품*을 고르고 카드를 판독기에 넣어라'],
-  filter: round => [`*${eraLabel(round.era)}* 작품인지 분류하라`],
-  chronology: round => ['*먼저 나온 책*부터 순서대로 꽂아라', sameYear(round) ? '같은 해에 나온 책은 제목 가나다순' : ''],
-  engine: () => ['작품이 나온 *연도*에 눈금을 맞춰라', `${ENGINE_TOLERANCE}년 차이까지 정답`],
-  upload: () => ['*이 작품의 키워드*를 꽂아 전송하라'],
-  truth: () => ['작품과 지은이가 *맞는 짝*인지 판정하라'],
-  mail: () => ['작품을 *나온 시대*의 우편함에 넣어라'],
-  cooking: round => [`「${COOKING[round.era].title}」의 사건을 *일어난 순서대로* 배열하라`],
-  fishing: round => [`*${eraLabel(round.era)} 키워드*만 낚아라`],
-  puzzle: round => [`조각을 맞춰 *${recordById(round.work).author}의 작품 제목*을 복원하라`],
-  wiring: () => ['작가와 *그 작가의 작품*을 연결하라'],
-  frequency: () => ['*두 파형을 겹쳐* 신호를 복구하라', '점선은 목표, 실선은 내 신호 · 방향키로도 조정'],
-  repair: () => ['*먼저 나온 작품*부터 눌러라'],
+  memory: () => ['세 낱말을 외운 뒤 *순서대로* 누르자'],
+  shooter: () => ['*정상 신호가 아닌* 낱말 3개를 격추하자'],
+  identity: () => ['*이 작가의 작품*을 고르고 카드를 판독기에 넣자'],
+  filter: round => [`*${eraLabel(round.era)}* 작품인지 분류하자`],
+  chronology: round => ['*먼저 나온 책*부터 순서대로 꽂자', sameYear(round) ? '같은 해에 나온 책은 제목 가나다순' : ''],
+  engine: () => ['작품이 나온 *연도*에 눈금을 맞추자', `${ENGINE_TOLERANCE}년 차이까지 정답`],
+  upload: () => ['*이 작품의 키워드*를 꽂아 전송하자'],
+  truth: () => ['작품과 지은이가 *맞는 짝*인지 판정하자'],
+  mail: () => ['작품을 *나온 시대*의 우편함에 넣자'],
+  cooking: round => [`「${COOKING[round.era].title}」의 사건을 *일어난 순서대로* 배열하자`],
+  fishing: round => [`*${eraLabel(round.era)} 키워드*만 낚자`],
+  puzzle: round => [`조각을 맞춰 *${recordById(round.work).author}의 작품 제목*을 복원하자`],
+  wiring: () => ['작가와 *그 작가의 작품*을 연결하자'],
+  frequency: () => ['*두 파형을 겹쳐* 신호를 복구하자', '점선은 목표, 실선은 내 신호 · 방향키로도 조정'],
+  repair: () => ['*먼저 나온 작품*부터 누르자'],
 };
 export const missionTask = round => TASKS[round.type](round);
 export const plainTask = round => missionTask(round)[0].replaceAll('*', '');

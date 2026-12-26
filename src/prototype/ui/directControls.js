@@ -101,7 +101,7 @@ export function identityBoard(round, verify) {
   const options = node('div', 'plates');
   const card = control('swipe-badge', ''), title = node('span', '', '작품 미확인');
   card.append(node('strong', '', author.author), title);
-  const hint = node('p', 'mission-line badge-hint', '작품을 고르면 카드에 적힌다.');
+  const hint = node('p', 'mission-line badge-hint', '작품부터 고르자. 카드에 적힌다.');
   hint.setAttribute('role', 'status');
   const track = node('div', 'badge-track', node('span', 'badge-way', '➤ ➤ ➤'), node('span', 'badge-slot', '판독기'), card);
   const board = node('div', 'stage station art-identity', track, options);
@@ -113,7 +113,7 @@ export function identityBoard(round, verify) {
   const travel = () => Math.max(1, track.clientWidth - card.offsetWidth);
   function read() {
     setOffset(0);
-    if (!selected) { hint.textContent = '작품을 먼저 골라라.'; return; }
+    if (!selected) { hint.textContent = '작품을 먼저 고르자.'; return; }
     verify(author.id, selected, true);
   }
   for (const record of roundRecords(round)) {
@@ -122,7 +122,7 @@ export function identityBoard(round, verify) {
       title.textContent = `「${record.title}」`;
       board.classList.add('ready');
       for (const other of options.children) other.setAttribute('aria-pressed', String(key === other));
-      showHint(hint, '카드를 끌어 판독기에 넣어라. 키보드는 카드에서 Enter.');
+      showHint(hint, '카드를 끌어 판독기에 넣자. 키보드는 카드에서 Enter.');
     });
     key.setAttribute('aria-pressed', 'false');
     options.append(key);
@@ -131,7 +131,7 @@ export function identityBoard(round, verify) {
   card.ondragstart = () => false;
   card.onpointerdown = e => {
     if (pointer != null || e.button !== 0) return;
-    if (!selected) { hint.textContent = '작품을 먼저 골라라.'; return; }
+    if (!selected) { hint.textContent = '작품을 먼저 고르자.'; return; }
     e.preventDefault();
     card.focus({ preventScroll: true });
     pointer = e.pointerId; start = e.clientX;

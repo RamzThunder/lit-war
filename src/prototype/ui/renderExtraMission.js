@@ -20,7 +20,7 @@ function chipReader(options, send) {
   let reader, selected, mountTimer;
   const phase = (name, label) => { reader.dataset.phase = name; commit.textContent = label; commit.disabled = name !== 'mounted'; };
   const mounted = () => phase('mounted', '전송');
-  const commit = plate('칩을 먼저 꽂아라', () => {
+  const commit = plate('칩을 먼저 꽂자', () => {
     if (reader.dataset.phase !== 'mounted') return;
     phase('sending', '전송 중');
     for (const key of bay.children) key.disabled = true;
@@ -56,15 +56,15 @@ function chipReader(options, send) {
 
 const yearOf = record => `「${record.title}」 ${record.year}년${record.yearNote ? ` ${record.yearNote}` : ''}`;
 const WRONG = {
-  upload: '이 작품의 키워드가 아니다. 다른 칩을 꽂아라.',
-  truth: '판정이 틀렸다. 작품과 지은이를 다시 확인하라.',
-  mail: '시대가 다르다. 다른 우편함을 골라라.',
-  cooking: '순서가 다르다. 맨 처음 사건부터 다시 골라라.',
-  fishing: '다른 시대의 키워드다. 이 시대 것만 낚아라.',
-  puzzle: '순서가 다르다. 첫 조각부터 다시 맞춰라.',
+  upload: '흠... 이 키워드가 아니다. 다른 칩을 꽂자.',
+  truth: '흠... 아니다. 작품과 지은이를 다시 보자.',
+  mail: '흠... 이 시대가 아니다. 다른 우편함에 넣자.',
+  cooking: '흠... 순서가 아니다. 맨 처음 사건부터 다시 고르자.',
+  fishing: '흠... 다른 시대다. 놓아주고 다시 낚자.',
+  puzzle: '흠... 순서가 아니다. 첫 조각부터 다시 맞추자.',
 };
 // The dial says which way to turn from the year that was judged.
-const engineWrong = round => `${round.miss}년보다 ${round.miss < recordById(round.order[round.stage]).year ? '뒤다' : '앞이다'}. 눈금을 다시 맞춰라.`;
+const engineWrong = round => `흠... ${round.miss}년보다 ${round.miss < recordById(round.order[round.stage]).year ? '뒤다' : '앞이다'}. 눈금을 다시 맞추자.`;
 export function showExtraWrong(root, round) {
   const line = root.querySelector('.mission-line');
   if (line) showWrong(line, round.type === 'engine' ? engineWrong(round) : WRONG[round.type]);

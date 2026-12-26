@@ -15,7 +15,7 @@ const types = ['memory', 'shooter', 'identity', 'filter', 'chronology', 'engine'
 const requestedMission = new URLSearchParams(location.search).get('mission');
 let era = '1930', type = types.includes(requestedMission) ? requestedMission : 'memory', game, selected = null, memoryTimer, restTimer;
 const feedback = message => { $('#feedback').textContent = message; };
-const tryAction = result => feedback(result === 'incorrect' ? `틀렸다. 버튼이 ${WRONG_PAUSE_MS / 1000}초 쉰다.` : result === 'complete' ? '완료' : '정답');
+const tryAction = result => feedback(result === 'incorrect' ? `흠... 아니다. ${WRONG_PAUSE_MS / 1000}초 뒤에 다시 고르자.` : result === 'complete' ? '완료' : '정답');
 const svg = (name, attributes) => { const element = document.createElementNS('http://www.w3.org/2000/svg', name); for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value); return element; };
 
 function createRound() {
@@ -69,7 +69,7 @@ function wiringBoard(round) {
     return key;
   };
   for (const r of roundRecords(round)) authors.append(port('author', r.id, r.author, ({ target }) => { selected = r.id; for (const other of authors.children) other.setAttribute('aria-pressed', String(other === target)); }));
-  for (const id of round.order) works.append(port('work', id, recordById(id).title, () => { if (!selected) { feedback('왼쪽에서 작가를 먼저 골라라.'); return; } const answer = selected; selected = null; tryAction(game.connect(answer, id)); }));
+  for (const id of round.order) works.append(port('work', id, recordById(id).title, () => { if (!selected) { feedback('왼쪽에서 작가를 먼저 고르자.'); return; } const answer = selected; selected = null; tryAction(game.connect(answer, id)); }));
   for (const id of round.matched) {
     const from = round.works.indexOf(id) * 78 + 32, to = round.order.indexOf(id) * 78 + 32;
     cables.append(svg('path', { d: `M0 ${from} C45 ${from} 55 ${to} 100 ${to}` }));

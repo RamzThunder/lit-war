@@ -32,7 +32,7 @@ export function bindRepair(state) {
   const fetchFor = kind => { for (const url of [...PLACES[kind].pictures, ...PLACES[kind].parts]) if (!fetched.has(url)) { fetched.add(url); new Image().src = url; } };
   let signature = null, lastPicked = 0, settling = 0;
   state.events.addEventListener('wrong', () => {
-    if (signature !== null) showWrong(say, '순서가 다르다. 처음부터 다시 맞춰라.');
+    if (signature !== null) showWrong(say, '흠... 순서가 아니다. 처음부터 다시 누르자.');
   });
   state.subscribe(({ terminalOpen, round, sabotages = [] }) => {
     for (const { kind } of sabotages) if (kind in PLACES) fetchFor(kind);
@@ -58,7 +58,7 @@ export function bindRepair(state) {
       }));
       showHint(say);
     }
-    if (picked.length > lastPicked && !complete) showHint(say, '정답 · 다음으로 먼저 나온 작품을 골라라.');
+    if (picked.length > lastPicked && !complete) showHint(say, '정답! 다음으로 먼저 나온 작품을 고르자.');
     const opened = picked.length > lastPicked ? picked.length - 1 : -1;
     lastPicked = picked.length;
     for (const card of $('#repair-cards').children) card.disabled = picked.includes(card.dataset.id) || complete;

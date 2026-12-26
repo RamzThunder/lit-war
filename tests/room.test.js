@@ -185,7 +185,7 @@ test('live raid: positions relayed only between the pair, shock range/cooldown/s
   const move = { type: 'move', x: map.entry.x, y: map.entry.y - 60, direction: 'up', moving: true };
   assert.ok(data(room.command(defenderId, move, 2000), 'peer', 'a'), 'defender can escape');
   assert.ok(data(room.command('a', move, 2000), 'correction'), 'attacker cannot follow during recovery');
-  assert.equal(data(room.command('a', { type: 'shock' }, 2500), 'shock-miss').reason.includes('감전되지'), true, 'invulnerable right after stun');
+  assert.equal(data(room.command('a', { type: 'shock' }, 2500), 'shock-miss').reason.includes('무적'), true, 'invulnerable right after stun');
   assert.equal(data(room.command('a', { type: 'shock' }, 4000), 'shock', 'a').shocks, 2);
   const blue = room.scores['1950'][a.profile.team]; assert.equal(blue, 10);
   assert.deepEqual(room.tick(15999), []);
@@ -200,7 +200,7 @@ test('raid without a free target keeps the right; disconnect ends the raid for t
   assert.equal(room.me('a').raidRights, 1);
   room.join('b', 'B', 'tb', 0);
   room.command('a', { type: 'raid' }, 20);
-  assert.equal(data(room.remove('b', 30), 'raid-end', 'a').reason.includes('끊어'), true);
+  assert.equal(data(room.remove('b', 30), 'raid-end', 'a').reason.includes('끊김'), true);
   assert.equal(room.raids.size, 0);
 });
 test('hibernation restore keeps open rounds and profiles', () => {
@@ -399,6 +399,7 @@ test('guardian trap: breaking the decoy fails and triggers a counter raid, or au
   const away = room.command('b', { type: 'sabotage', kind: 'broken', era: '1940' }, 20000);
   assert.equal(data(away, 'trap-penalty', 'b').stolen, RULES.trapSteal);
   assert.equal(room.scores['1920'].red, before - RULES.trapSteal);
+  assert.deepEqual(room.lesson.highlight, { weight: 55, kind: 'trap', name: 'C', team: 'blue', line: `${RULES.trapSteal}점 탈취`, other: 'B' });
   assert.equal(room.profiles.get('ta').stats.traps, 1, 'a counter raid counts as a sprung trap'); assert.equal(room.profiles.get('tc').stats.traps, 1);
 });
 test('a guardian trap covers its era in every guardian room, is used up, and stays hidden from luddites', () => {
@@ -453,6 +454,7 @@ test('contamination alert: luddite bait (one try) lands in a guardian room, guar
   const blue = room.scores['1920'].blue;
   const fixed = room.command(victimId, { type: 'cleanse', id: contam.id, value: truth, ...near(contam.era) }, 3000);
   assert.equal(data(fixed, 'cleanse-result', victimId).correct, true);
+  assert.deepEqual([room.lesson.highlight.kind, room.lesson.highlight.team, /^「.+」 (시대|작가) 복원$/.test(room.lesson.highlight.line)], ['cleanse', 'blue', true]);
   assert.equal(room.scores['1920'].blue, blue + RULES.cleansePoints); assert.deepEqual([RULES.baitPoints, RULES.cleansePoints], [20, 30]);
   assert.equal(room.state(victimId, 3000).sabotages.some(x => x.kind === 'contam'), false);
   // Picking the true value wastes the bait.
@@ -590,6 +592,7 @@ test('the best raid becomes a clipped replay that only teachers receive', () => 
   assert.equal(data(out, 'results', 't').results.replay.weight, undefined);
   assert.equal(data(out, 'results', 't').results.replay.defender.name, 'B');
   assert.equal(data(out, 'results', 'a').results.replay, undefined);
+  assert.deepEqual(data(out, 'results', 't').results.highlight, { kind: 'raid', name: 'A', team: 'blue', line: '감전 1회 · 5점 탈취', other: 'B' });
   assert.equal(room.welcome('a', 22000).results.replay, undefined);
   assert.equal(room.teacherWelcome(22000).results.replay.kind, 'shock');
   room.command('t', { type: 'reset' }, 23000);
