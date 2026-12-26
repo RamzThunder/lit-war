@@ -84,14 +84,14 @@
 .rs-flow{left:64px;right:64px;top:188px;margin:0;padding:16px 26px 8px;background:#08111ad9}
 .rs-flow figcaption{display:flex;align-items:baseline;gap:20px}.rs-flow figcaption b{font:800 34px/1.1 var(--face)}.rs-flow figcaption span{color:#a9bac6;font-size:25px}
 .rs-flow svg{display:block;width:100%;height:auto;overflow:visible;font-family:var(--plain)}
-.rs-lower{left:64px;right:64px;bottom:44px;display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:end}
+.rs-lower{left:64px;right:64px;bottom:44px;display:grid;grid-template-columns:8fr 9fr;gap:52px;align-items:end}
 .rs-compare{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
 .rs-row{display:grid;grid-template-columns:80px 1fr 80px;row-gap:6px;align-items:baseline;text-align:center}
 .rs-row>b{font:800 40px/1 var(--number);text-align:left;color:#7cc0ff}.rs-row>b:nth-of-type(2){text-align:right;color:#ff8f7b}.rs-row>span{font-size:27px;color:#d5e0e8}
 .rs-bar{grid-column:1/-1;height:12px;background:#d8452f;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}.rs-bar div{height:100%;background:#3d97f5;box-shadow:3px 0 #05080b}
-.rs-eras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
-.rs-era{display:grid;gap:8px;padding:18px 26px 20px 30px;background:#22303c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.rs-era:is(.blue,.red){background:var(--plate)}.rs-era.closed{background:repeating-linear-gradient(180deg,#ffffff12 0 2px,transparent 2px 12px,#00000059 12px 15px),#141d25}.rs-era.closed :is(b,span){color:#7d8d99}
-.rs-era b{font:800 42px/1 var(--number)}.rs-era span{font-size:29px;color:#e0e8ee;font-variant-numeric:tabular-nums}
+.rs-eras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}
+.rs-era{display:grid;gap:8px;padding:18px 14px 20px 26px;white-space:nowrap;background:#22303c;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}.rs-era:is(.blue,.red){background:var(--plate)}.rs-era.closed{background:repeating-linear-gradient(180deg,#ffffff12 0 2px,transparent 2px 12px,#00000059 12px 15px),#141d25}.rs-era.closed :is(b,span){color:#7d8d99}
+.rs-era b{font:800 42px/1 var(--number)}.rs-era span{font-size:29px;color:#e0e8ee;font-variant-numeric:tabular-nums;word-spacing:-3px}
 /* The course of the game (flowGraph.js) draws itself from start to end, then the winning blow shows. */
 .fg-note{fill:#a9bac6;font-size:24px}.fg-side{fill:#fff;font-size:26px}
 .fg-mark{fill:#fff;fill-opacity:.08}.fg-middle{stroke:#6d7f8e;stroke-width:2}

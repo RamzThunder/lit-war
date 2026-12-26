@@ -10,3 +10,5 @@ build-worker/
 output/work/
 # 재배포 조건이 불분명해 각자 받는 글꼴
 scripts/films/fonts/GriunMyoeunHeullim.*
+# 블로그에 쓸 글과 그림을 모은 곳. 공개 레포에 올리지 않는다
+/블로그/
