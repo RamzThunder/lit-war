@@ -3,6 +3,7 @@ import { map, terminalFor, terminalRoute } from '../prototype/map.js';
 import { animateCharacter, playShock, createTextures, preloadCharacters, sizeCharacter } from '../prototype/assets/createTextures.js';
 import { createNameTag, preloadNameTags } from '../prototype/scenes/nameTag.js';
 import { strike } from '../prototype/scenes/strike.js';
+import { archiveDepth } from '../prototype/scenes/archiveDepth.js';
 import { drawArchive, drawSabotages, preloadArchive } from '../prototype/scenes/drawArchive.js';
 import { createSharpGame, density } from '../prototype/scenes/sharpCanvas.js';
 // Read-only view of one live raid: the defender's archive, both players, shocks.
@@ -84,9 +85,11 @@ class Spectator extends Phaser.Scene {
     };
     const flip = () => {
       // Team-coloured copies peek out around a clean copy, so the glow follows the console's shape.
+      // They stand where the console stands: whoever works in front of it stays in front.
+      const depth = archiveDepth(terminal.y + terminal.height / 2);
       const copy = (x, y) => this.add.image(terminal.x + x, terminal.y + y, 'restoration-console').setDisplaySize(terminal.width, terminal.height);
-      const outline = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, y]) => copy(x, y).setTintFill(color).setDepth(25));
-      const face = copy(0, 0).setDepth(26);
+      const outline = [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, y]) => copy(x, y).setTintFill(color).setDepth(depth));
+      const face = copy(0, 0).setDepth(depth + .0001);
       this.stageParts.push(...outline, face);
       this.tweens.add({ targets: outline, alpha: .12, duration: 240, yoyo: true, repeat: 4, ease: 'Sine.easeInOut' });
       this.cameras.main.flash(320, (color >> 16) & 255, (color >> 8) & 255, color & 255);
@@ -104,6 +107,12 @@ class Spectator extends Phaser.Scene {
       this.tweens.addCounter({ from: 1, to: 50, duration: 1500, onUpdate: tween => { bar.width = tween.getValue(); }, onComplete: () => { back.destroy(); bar.destroy(); flip(); } });
     };
     this.tweens.addCounter({ from: 0, to: total, duration: total / 150 * 1000, onUpdate: tween => walkTo(tween.getValue()), onComplete: type });
+  }
+  // Whether the players stand where the TV puts its big words, near the bottom edge, and the top is free.
+  low() {
+    const view = this.cameras.main.worldView, ys = Object.values(this.actors).filter(actor => actor.target).map(actor => actor.sprite.y);
+    const at = y => (y - view.y) / view.height;
+    return ys.length > 0 && at(Math.max(...ys) + 45) > .77 && at(Math.min(...ys) - 60) > .27;
   }
   update(time, delta) {
     const alpha = 1 - Math.exp(-delta / 65);
@@ -149,6 +158,7 @@ export function createSpectator(parent, { names = NAMES_FROM } = {}) {
     shock: event => run(s => s.shock(event)),
     clear: () => run(s => s.clear()),
     ready: fn => run(() => fn()),
+    low: () => Boolean(scene?.low()),
     stageFlip: (plan, hooks) => run(s => s.stageFlip(plan, hooks)),
     destroy: () => { queue.length = 0; scene = null; game.destroy(true); },
   };

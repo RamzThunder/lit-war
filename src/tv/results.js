@@ -44,7 +44,7 @@ function scene({ tag, staged = false, title, lines }) {
   words.append(el('p', 'rs-label', '오늘의 명장면'), el('h2', '', title), ...lines);
   frame.append(arena);
   slide.append(hall(), frame, el('p', `rs-tag${staged ? ' staged' : ''}`, tag), callout, words);
-  const shout = (text, tone) => { callout.textContent = text; callout.className = `rs-callout ${tone}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
+  const shout = (text, tone, high = false) => { callout.textContent = text; callout.className = `rs-callout ${tone}${high ? ' high' : ''}`; callout.hidden = false; callout.style.animation = 'none'; void callout.offsetWidth; callout.style.animation = ''; };
   return { slide, arena, callout, shout };
 }
 // The raid was recorded as a position about every tenth of a second. In between, and in slow
@@ -86,10 +86,10 @@ function replaySlide(replay, { onShock, onEscape }) {
         const shock = replay.shocks[shockAt++];
         spectator.shock({ stolen: shock.stolen, defender: now.defender });
         stolen += shock.stolen;
-        shout(`누적 ${stolen}점 탈취!`, 'hit');
+        shout(`누적 ${stolen}점 탈취!`, 'hit', spectator.low());
         onShock?.({ count: shockAt, team: replay.attacker.team });
       }
-      if (replay.kind === 'escape' && clock >= replay.durationMs - 900 && callout.hidden) { shout('완벽 회피!', 'safe'); onEscape?.({ team: replay.defender.team }); }
+      if (replay.kind === 'escape' && clock >= replay.durationMs - 900 && callout.hidden) { shout('완벽 회피!', 'safe', spectator.low()); onEscape?.({ team: replay.defender.team }); }
       if (clock < replay.durationMs + LEAD_OUT_MS) ticker = requestAnimationFrame(frame); else done();
     };
     ticker = requestAnimationFrame(frame);
@@ -135,8 +135,8 @@ function blowSlide({ blow }, { onFlip }) {
           if (cancelled) return;
           clearTimeout(limit);
           spectator.stageFlip({ name, team, era }, {
-            onArrive: () => shout(`${era}년대 복원 중…`, 'typing'),
-            onFlip: () => { shout(`${era}년대 ${from === 'empty' ? '점령' : '탈환'}!`, 'hit'); onFlip?.({ team }); },
+            onArrive: () => shout(`${era}년대 복원 중…`, 'typing', spectator.low()),
+            onFlip: () => { shout(`${era}년대 ${from === 'empty' ? '점령' : '탈환'}!`, 'hit', spectator.low()); onFlip?.({ team }); },
             onDone: () => { if (!cancelled) done(); },
           });
         });

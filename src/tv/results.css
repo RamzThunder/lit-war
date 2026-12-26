@@ -61,6 +61,8 @@
 .rs-callout{z-index:1;right:70px;bottom:84px;padding:20px 64px 24px;font:800 96px/1 var(--title);white-space:nowrap;color:#231a05;background:linear-gradient(180deg,#ffe493,#ffc540);clip-path:polygon(24px 0,100% 0,calc(100% - 24px) 100%,0 100%);animation:rs-stamp .3s cubic-bezier(.2,.8,.3,1) both}
 .rs-callout.safe{color:#04261a;background:linear-gradient(180deg,#c9ffe4,#5fe0a6)}
 .rs-callout.typing{color:#fff;background:#0d1823e6;font:800 58px/1.1 var(--face)}
+/* The players stand at the bottom edge: the words go above them. */
+.rs-callout.high{top:128px;bottom:auto}
 
 /* The keepers of the day */
 .rs-awards>.rs-label{left:92px;top:38px}.rs-awards h2{left:92px;top:146px;font-size:108px;transform-origin:0 50%}
