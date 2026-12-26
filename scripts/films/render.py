@@ -18,9 +18,9 @@ FILMS = ('guardian', 'luddite', 'draw', 'common', 'opening_guardian', 'opening_l
 OPENINGS = {'common': 'title', 'opening_guardian': 'opening_guardian', 'opening_luddite': 'opening_luddite'}  # film: module with picture(t) and CUT
 # film: (full-quality file, file the classroom TV plays)
 PUBLISH = {
-    'guardian': ('output/endings/original/guardian-v7.mp4', 'output/endings/guardian.mp4'),
-    'luddite': ('output/endings/original/luddite-v5.mp4', 'output/endings/luddite.mp4'),
-    'draw': ('output/endings/original/draw-v4.mp4', 'output/endings/draw.mp4'),
+    'guardian': ('output/endings/original/guardian-v8.mp4', 'output/endings/guardian.mp4'),
+    'luddite': ('output/endings/original/luddite-v6.mp4', 'output/endings/luddite.mp4'),
+    'draw': ('output/endings/original/draw-v5.mp4', 'output/endings/draw.mp4'),
     'common': ('output/openings/common-v4/common-v4-sound.mp4', 'public/openings/common.mp4'),
     'opening_guardian': ('output/openings/guardian-v2/guardian-v2-sound.mp4', None),
     'opening_luddite': ('output/openings/luddite-v14/luddite-v14-sound.mp4', None),
